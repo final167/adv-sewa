@@ -14,30 +14,188 @@ export type Database = {
   }
   public: {
     Tables: {
-      profiles: {
+      courts: {
+        Row: {
+          address: string | null
+          code: string
+          court_type: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+        }
+        Insert: {
+          address?: string | null
+          code: string
+          court_type: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+        }
+        Update: {
+          address?: string | null
+          code?: string
+          court_type?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
+      order_proofs: {
         Row: {
           created_at: string
+          file_name: string
+          file_type: string | null
+          file_url: string
+          id: string
+          notes: string | null
+          order_id: string
+          uploaded_by: string
+        }
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_type?: string | null
+          file_url: string
+          id?: string
+          notes?: string | null
+          order_id: string
+          uploaded_by: string
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_type?: string | null
+          file_url?: string
+          id?: string
+          notes?: string | null
+          order_id?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_proofs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          advocate_id: string
+          assigned_at: string | null
+          clerk_id: string | null
+          commission: number
+          completed_at: string | null
+          court_id: string
+          created_at: string
+          description: string | null
+          id: string
+          instructions: string | null
+          is_urgent: boolean
+          order_number: string
+          price: number
+          status: Database["public"]["Enums"]["order_status"]
+          updated_at: string
+          work_type_id: string
+        }
+        Insert: {
+          advocate_id: string
+          assigned_at?: string | null
+          clerk_id?: string | null
+          commission?: number
+          completed_at?: string | null
+          court_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          instructions?: string | null
+          is_urgent?: boolean
+          order_number: string
+          price?: number
+          status?: Database["public"]["Enums"]["order_status"]
+          updated_at?: string
+          work_type_id: string
+        }
+        Update: {
+          advocate_id?: string
+          assigned_at?: string | null
+          clerk_id?: string | null
+          commission?: number
+          completed_at?: string | null
+          court_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          instructions?: string | null
+          is_urgent?: boolean
+          order_number?: string
+          price?: number
+          status?: Database["public"]["Enums"]["order_status"]
+          updated_at?: string
+          work_type_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_court_id_fkey"
+            columns: ["court_id"]
+            isOneToOne: false
+            referencedRelation: "courts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_work_type_id_fkey"
+            columns: ["work_type_id"]
+            isOneToOne: false
+            referencedRelation: "work_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          clerk_id_url: string | null
+          created_at: string
+          email: string | null
+          enrollment_number: string | null
           full_name: string | null
           id: string
           phone_number: string
           updated_at: string
           user_id: string
+          verification_status: string | null
         }
         Insert: {
+          avatar_url?: string | null
+          clerk_id_url?: string | null
           created_at?: string
+          email?: string | null
+          enrollment_number?: string | null
           full_name?: string | null
           id?: string
           phone_number: string
           updated_at?: string
           user_id: string
+          verification_status?: string | null
         }
         Update: {
+          avatar_url?: string | null
+          clerk_id_url?: string | null
           created_at?: string
+          email?: string | null
+          enrollment_number?: string | null
           full_name?: string | null
           id?: string
           phone_number?: string
           updated_at?: string
           user_id?: string
+          verification_status?: string | null
         }
         Relationships: []
       }
@@ -59,6 +217,39 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      work_types: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          normal_price: number
+          updated_at: string
+          urgent_price: number
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          normal_price?: number
+          updated_at?: string
+          urgent_price?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          normal_price?: number
+          updated_at?: string
+          urgent_price?: number
         }
         Relationships: []
       }
@@ -88,6 +279,14 @@ export type Database = {
     }
     Enums: {
       app_role: "advocate" | "clerk" | "admin"
+      order_status:
+        | "pending"
+        | "assigned"
+        | "in_process"
+        | "proof_uploaded"
+        | "completed"
+        | "payment_initiated"
+        | "payment_received"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -216,6 +415,15 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["advocate", "clerk", "admin"],
+      order_status: [
+        "pending",
+        "assigned",
+        "in_process",
+        "proof_uploaded",
+        "completed",
+        "payment_initiated",
+        "payment_received",
+      ],
     },
   },
 } as const
