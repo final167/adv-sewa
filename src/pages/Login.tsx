@@ -4,21 +4,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import AdminLoginDialog from '@/components/auth/AdminLoginDialog';
+import { User, Briefcase, ArrowLeft } from 'lucide-react';
 
 type UserRole = 'advocate' | 'clerk';
-type LoginStep = 'phone' | 'otp' | 'role';
+type LoginStep = 'role' | 'phone' | 'otp';
 
 export default function Login() {
   const navigate = useNavigate();
-  const [step, setStep] = useState<LoginStep>('phone');
+  const [step, setStep] = useState<LoginStep>('role');
+  const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
-  const [selectedRole, setSelectedRole] = useState<UserRole>('advocate');
   const [loading, setLoading] = useState(false);
   const [demoOtp, setDemoOtp] = useState('');
   const [logoTapCount, setLogoTapCount] = useState(0);
@@ -37,6 +37,11 @@ export default function Login() {
     setTimeout(() => setLogoTapCount(0), 2000);
   };
 
+  const handleRoleSelect = (role: UserRole) => {
+    setSelectedRole(role);
+    setStep('phone');
+  };
+
   const sendOTP = async () => {
     if (!phone || phone.length < 10) {
       toast.error('Please enter a valid 10-digit phone number');
@@ -46,7 +51,7 @@ export default function Login() {
     setLoading(true);
     try {
       const response = await supabase.functions.invoke('send-otp', {
-        body: { phone, action: 'send' }
+        body: { phone, action: 'send', role: selectedRole }
       });
 
       if (response.error) {
@@ -68,31 +73,23 @@ export default function Login() {
     }
   };
 
-  const verifyOTP = async () => {
+  const verifyAndLogin = async () => {
     if (otp.length !== 6) {
       toast.error('Please enter a valid 6-digit OTP');
       return;
     }
 
-    setLoading(true);
-    try {
-      // For demo, check against stored OTP
-      if (otp !== demoOtp) {
-        throw new Error('Invalid OTP');
-      }
-
-      // OTP verified, move to role selection
-      setStep('role');
-      toast.success('OTP verified successfully!');
-    } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : 'OTP verification failed';
-      toast.error(errorMessage);
-    } finally {
-      setLoading(false);
+    // For demo, check against stored OTP
+    if (otp !== demoOtp) {
+      toast.error('Invalid OTP');
+      return;
     }
-  };
 
-  const completeLogin = async () => {
+    if (!selectedRole) {
+      toast.error('Please select a role');
+      return;
+    }
+
     setLoading(true);
     try {
       // Create user with phone-based email (workaround for Supabase auth)
@@ -131,21 +128,21 @@ export default function Login() {
 
         if (!existingProfile) {
           // Create profile
-          await supabase.from('profiles').insert({
+          await supabase.from('profiles').insert([{
             user_id: signUpData.user.id,
             phone_number: phone
-          });
+          }]);
         }
 
         // Check if role exists
         const { data: existingRole } = await supabase
           .from('user_roles')
-          .select('id')
+          .select('id, role')
           .eq('user_id', signUpData.user.id)
           .maybeSingle();
 
         if (!existingRole) {
-          // Assign initial role using the security definer function
+          // Assign the selected role
           await supabase.rpc('assign_initial_role' as never, {
             p_user_id: signUpData.user.id,
             p_role: selectedRole
@@ -153,13 +150,30 @@ export default function Login() {
         }
 
         toast.success('Login successful!');
-        navigate('/');
+        
+        // Redirect based on role
+        if (selectedRole === 'advocate') {
+          navigate('/advocate');
+        } else {
+          navigate('/clerk');
+        }
       }
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Login failed';
       toast.error(errorMessage);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const goBack = () => {
+    if (step === 'otp') {
+      setStep('phone');
+      setOtp('');
+    } else if (step === 'phone') {
+      setStep('role');
+      setSelectedRole(null);
+      setPhone('');
     }
   };
 
@@ -177,13 +191,49 @@ export default function Login() {
           </div>
           <CardTitle className="text-2xl font-bold">Adv Sewa</CardTitle>
           <CardDescription>
-            {step === 'phone' && 'Enter your mobile number to continue'}
-            {step === 'otp' && 'Enter the OTP sent to your phone'}
             {step === 'role' && 'Select your role to continue'}
+            {step === 'phone' && `Login as ${selectedRole === 'advocate' ? 'Advocate' : 'Clerk'}`}
+            {step === 'otp' && 'Enter the OTP sent to your phone'}
           </CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-6">
+          {/* Step 1: Role Selection */}
+          {step === 'role' && (
+            <div className="space-y-4">
+              <button
+                onClick={() => handleRoleSelect('advocate')}
+                className="w-full p-6 border-2 rounded-xl hover:border-primary hover:bg-accent transition-all flex items-center gap-4 text-left"
+              >
+                <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center">
+                  <User className="w-7 h-7 text-primary" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-lg">Advocate Login</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Create court work requests and manage tasks
+                  </p>
+                </div>
+              </button>
+
+              <button
+                onClick={() => handleRoleSelect('clerk')}
+                className="w-full p-6 border-2 rounded-xl hover:border-primary hover:bg-accent transition-all flex items-center gap-4 text-left"
+              >
+                <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center">
+                  <Briefcase className="w-7 h-7 text-primary" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-lg">Clerk Login</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Complete assigned tasks and upload proofs
+                  </p>
+                </div>
+              </button>
+            </div>
+          )}
+
+          {/* Step 2: Phone Number */}
           {step === 'phone' && (
             <>
               <div className="space-y-2">
@@ -203,16 +253,23 @@ export default function Login() {
                   />
                 </div>
               </div>
-              <Button 
-                onClick={sendOTP} 
-                disabled={loading || phone.length !== 10}
-                className="w-full"
-              >
-                {loading ? 'Sending OTP...' : 'Send OTP'}
-              </Button>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={goBack} className="flex-1">
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Back
+                </Button>
+                <Button 
+                  onClick={sendOTP} 
+                  disabled={loading || phone.length !== 10}
+                  className="flex-1"
+                >
+                  {loading ? 'Sending...' : 'Send OTP'}
+                </Button>
+              </div>
             </>
           )}
 
+          {/* Step 3: OTP Verification */}
           {step === 'otp' && (
             <>
               <div className="space-y-4">
@@ -236,59 +293,16 @@ export default function Login() {
                 )}
               </div>
               <div className="flex gap-2">
-                <Button variant="outline" onClick={() => setStep('phone')} className="flex-1">
+                <Button variant="outline" onClick={goBack} className="flex-1">
+                  <ArrowLeft className="w-4 h-4 mr-2" />
                   Back
                 </Button>
                 <Button 
-                  onClick={verifyOTP} 
+                  onClick={verifyAndLogin} 
                   disabled={loading || otp.length !== 6}
                   className="flex-1"
                 >
-                  {loading ? 'Verifying...' : 'Verify OTP'}
-                </Button>
-              </div>
-            </>
-          )}
-
-          {step === 'role' && (
-            <>
-              <div className="space-y-4">
-                <Label>Select Your Role</Label>
-                <RadioGroup 
-                  value={selectedRole} 
-                  onValueChange={(v) => setSelectedRole(v as UserRole)}
-                  className="space-y-3"
-                >
-                  <div className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-accent cursor-pointer">
-                    <RadioGroupItem value="advocate" id="advocate" />
-                    <Label htmlFor="advocate" className="flex-1 cursor-pointer">
-                      <span className="font-medium">Advocate</span>
-                      <p className="text-sm text-muted-foreground">
-                        Create court work requests and manage tasks
-                      </p>
-                    </Label>
-                  </div>
-                  <div className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-accent cursor-pointer">
-                    <RadioGroupItem value="clerk" id="clerk" />
-                    <Label htmlFor="clerk" className="flex-1 cursor-pointer">
-                      <span className="font-medium">Clerk</span>
-                      <p className="text-sm text-muted-foreground">
-                        Complete assigned tasks and upload proofs
-                      </p>
-                    </Label>
-                  </div>
-                </RadioGroup>
-              </div>
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={() => setStep('otp')} className="flex-1">
-                  Back
-                </Button>
-                <Button 
-                  onClick={completeLogin} 
-                  disabled={loading}
-                  className="flex-1"
-                >
-                  {loading ? 'Logging in...' : 'Continue'}
+                  {loading ? 'Verifying...' : 'Verify & Login'}
                 </Button>
               </div>
             </>
