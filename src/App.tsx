@@ -8,6 +8,20 @@ import Index from "./pages/Index";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 
+// Advocate pages
+import AdvocateHome from "./pages/advocate/AdvocateHome";
+import AdvocateOrders from "./pages/advocate/AdvocateOrders";
+import AdvocatePayments from "./pages/advocate/AdvocatePayments";
+import AdvocateProfile from "./pages/advocate/AdvocateProfile";
+
+// Clerk pages
+import ClerkHome from "./pages/clerk/ClerkHome";
+import ClerkTasks from "./pages/clerk/ClerkTasks";
+import ClerkProfile from "./pages/clerk/ClerkProfile";
+
+// Admin pages
+import AdminDashboard from "./pages/admin/AdminDashboard";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -20,7 +34,22 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/login" element={<Login />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            
+            {/* Advocate Routes */}
+            <Route path="/advocate" element={<AdvocateHome />} />
+            <Route path="/advocate/orders" element={<AdvocateOrders />} />
+            <Route path="/advocate/payments" element={<AdvocatePayments />} />
+            <Route path="/advocate/profile" element={<AdvocateProfile />} />
+            
+            {/* Clerk Routes */}
+            <Route path="/clerk" element={<ClerkHome />} />
+            <Route path="/clerk/tasks" element={<ClerkTasks />} />
+            <Route path="/clerk/profile" element={<ClerkProfile />} />
+            
+            {/* Admin Routes */}
+            <Route path="/admin" element={<AdminDashboard />} />
+            
+            {/* Catch-all */}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
