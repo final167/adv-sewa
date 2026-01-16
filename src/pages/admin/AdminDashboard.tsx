@@ -2,12 +2,13 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Shield, LogOut, Users, FileText, Settings, RefreshCw } from 'lucide-react';
+import { Shield, LogOut, Users, FileText, Settings, RefreshCw, CreditCard } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { AdminStats } from './components/AdminStats';
 import { UserVerification } from './components/UserVerification';
 import { OrdersManagement } from './components/OrdersManagement';
 import { WorkTypeManagement } from './components/WorkTypeManagement';
+import { PaymentSettings } from './components/PaymentSettings';
 import type { Database } from '@/integrations/supabase/types';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
@@ -144,21 +145,25 @@ export default function AdminDashboard() {
       {/* Content */}
       <div className="max-w-2xl mx-auto px-4 py-4">
         <Tabs defaultValue="overview" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 mb-4">
-            <TabsTrigger value="overview" className="text-xs">
+          <TabsList className="grid w-full grid-cols-5 mb-4">
+            <TabsTrigger value="overview" className="text-xs px-1">
               Overview
             </TabsTrigger>
-            <TabsTrigger value="users" className="text-xs">
+            <TabsTrigger value="users" className="text-xs px-1">
               <Users className="w-3 h-3 mr-1" />
               Users
             </TabsTrigger>
-            <TabsTrigger value="orders" className="text-xs">
+            <TabsTrigger value="orders" className="text-xs px-1">
               <FileText className="w-3 h-3 mr-1" />
               Orders
             </TabsTrigger>
-            <TabsTrigger value="settings" className="text-xs">
+            <TabsTrigger value="settings" className="text-xs px-1">
               <Settings className="w-3 h-3 mr-1" />
               Config
+            </TabsTrigger>
+            <TabsTrigger value="payments" className="text-xs px-1">
+              <CreditCard className="w-3 h-3 mr-1" />
+              Pay
             </TabsTrigger>
           </TabsList>
 
@@ -187,6 +192,10 @@ export default function AdminDashboard() {
               workTypes={workTypes}
               onRefresh={fetchData}
             />
+          </TabsContent>
+
+          <TabsContent value="payments">
+            <PaymentSettings onRefresh={fetchData} />
           </TabsContent>
         </Tabs>
       </div>

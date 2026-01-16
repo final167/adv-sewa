@@ -4,8 +4,15 @@ import { useAuth } from '@/hooks/useAuth';
 import BottomNav from '@/components/layout/BottomNav';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CreditCard, Clock, CheckCircle2 } from 'lucide-react';
+import { CreditCard, Clock, CheckCircle2, QrCode, Building2, Copy } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
+import { toast } from 'sonner';
+
+interface PaymentSetting {
+  setting_key: string;
+  setting_value: string;
+}
 
 export default function AdvocatePayments() {
   const { user } = useAuth();
@@ -28,11 +35,36 @@ export default function AdvocatePayments() {
     enabled: !!user?.id,
   });
 
+  const { data: paymentSettings } = useQuery({
+    queryKey: ['payment-settings'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('payment_settings')
+        .select('setting_key, setting_value');
+      if (error) throw error;
+      
+      const settingsMap: Record<string, string> = {};
+      data?.forEach((s: PaymentSetting) => {
+        settingsMap[s.setting_key] = s.setting_value;
+      });
+      return settingsMap;
+    },
+  });
+
   const pendingPayments = orders?.filter(o => o.status === 'completed' || o.status === 'payment_initiated') || [];
   const completedPayments = orders?.filter(o => o.status === 'payment_received') || [];
 
   const totalPending = pendingPayments.reduce((sum, o) => sum + Number(o.price) + Number(o.commission), 0);
   const totalCompleted = completedPayments.reduce((sum, o) => sum + Number(o.price) + Number(o.commission), 0);
+
+  const copyToClipboard = (text: string, label: string) => {
+    navigator.clipboard.writeText(text);
+    toast.success(`${label} copied!`);
+  };
+
+  const hasUpiDetails = paymentSettings?.upi_id;
+  const hasBankDetails = paymentSettings?.account_number && paymentSettings?.bank_name;
+  const hasQrCode = paymentSettings?.qr_code_url;
 
   return (
     <BottomNav>
@@ -75,15 +107,94 @@ export default function AdvocatePayments() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <div className="p-3 bg-muted rounded-lg">
-              <p className="text-muted-foreground mb-1">UPI</p>
-              <p className="font-medium">advsewa@paytm</p>
-            </div>
-            <div className="p-3 bg-muted rounded-lg">
-              <p className="text-muted-foreground mb-1">Bank Transfer</p>
-              <p className="font-medium">HDFC Bank - 50100XXXXXXX</p>
-              <p className="text-xs text-muted-foreground">IFSC: HDFC0001234</p>
-            </div>
+            {/* QR Code */}
+            {hasQrCode && (
+              <div className="flex flex-col items-center p-4 bg-muted rounded-lg">
+                <QrCode className="w-5 h-5 mb-2 text-muted-foreground" />
+                <img 
+                  src={paymentSettings.qr_code_url} 
+                  alt="Payment QR Code" 
+                  className="w-40 h-40 object-contain rounded-lg border"
+                />
+                <p className="text-xs text-muted-foreground mt-2">Scan to pay</p>
+              </div>
+            )}
+
+            {/* UPI Details */}
+            {hasUpiDetails && (
+              <div className="p-3 bg-muted rounded-lg">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <p className="text-muted-foreground mb-1">UPI ID</p>
+                    <p className="font-medium">{paymentSettings.upi_id}</p>
+                  </div>
+                  <Button 
+                    variant="ghost" 
+                    size="icon"
+                    onClick={() => copyToClipboard(paymentSettings.upi_id, 'UPI ID')}
+                  >
+                    <Copy className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Bank Details */}
+            {hasBankDetails && (
+              <div className="p-3 bg-muted rounded-lg space-y-2">
+                <div className="flex items-center gap-2 mb-2">
+                  <Building2 className="w-4 h-4 text-muted-foreground" />
+                  <span className="text-muted-foreground">Bank Transfer</span>
+                </div>
+                {paymentSettings.account_holder && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Name:</span>
+                    <span className="font-medium">{paymentSettings.account_holder}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Bank:</span>
+                  <span className="font-medium">{paymentSettings.bank_name}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-muted-foreground">A/C No:</span>
+                  <div className="flex items-center gap-1">
+                    <span className="font-medium">{paymentSettings.account_number}</span>
+                    <Button 
+                      variant="ghost" 
+                      size="icon"
+                      className="h-6 w-6"
+                      onClick={() => copyToClipboard(paymentSettings.account_number, 'Account number')}
+                    >
+                      <Copy className="w-3 h-3" />
+                    </Button>
+                  </div>
+                </div>
+                {paymentSettings.ifsc_code && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-muted-foreground">IFSC:</span>
+                    <div className="flex items-center gap-1">
+                      <span className="font-medium">{paymentSettings.ifsc_code}</span>
+                      <Button 
+                        variant="ghost" 
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={() => copyToClipboard(paymentSettings.ifsc_code, 'IFSC code')}
+                      >
+                        <Copy className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {!hasUpiDetails && !hasBankDetails && (
+              <p className="text-center text-muted-foreground py-4">
+                Payment details not configured yet
+              </p>
+            )}
+
             <p className="text-xs text-muted-foreground text-center">
               Payment is manual. Share screenshot with admin after payment.
             </p>
