@@ -157,6 +157,30 @@ export type Database = {
           },
         ]
       }
+      payment_settings: {
+        Row: {
+          created_at: string
+          id: string
+          setting_key: string
+          setting_value: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          setting_key: string
+          setting_value: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          setting_key?: string
+          setting_value?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -164,6 +188,7 @@ export type Database = {
           created_at: string
           email: string | null
           enrollment_number: string | null
+          first_order_discount_used: boolean | null
           full_name: string | null
           id: string
           phone_number: string
@@ -177,6 +202,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           enrollment_number?: string | null
+          first_order_discount_used?: boolean | null
           full_name?: string | null
           id?: string
           phone_number: string
@@ -190,6 +216,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           enrollment_number?: string | null
+          first_order_discount_used?: boolean | null
           full_name?: string | null
           id?: string
           phone_number?: string
