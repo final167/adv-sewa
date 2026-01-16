@@ -1,0 +1,203 @@
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Check, X, ExternalLink, User } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+
+interface Profile {
+  id: string;
+  user_id: string;
+  full_name: string | null;
+  phone_number: string;
+  email: string | null;
+  avatar_url: string | null;
+  enrollment_number: string | null;
+  clerk_id_url: string | null;
+  verification_status: string | null;
+}
+
+interface UserVerificationProps {
+  advocates: Profile[];
+  clerks: Profile[];
+  onRefresh: () => void;
+}
+
+export function UserVerification({ advocates, clerks, onRefresh }: UserVerificationProps) {
+  const [loading, setLoading] = useState<string | null>(null);
+
+  const handleVerification = async (userId: string, status: 'verified' | 'rejected') => {
+    setLoading(userId);
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ verification_status: status })
+        .eq('user_id', userId);
+
+      if (error) throw error;
+
+      toast.success(`User ${status === 'verified' ? 'verified' : 'rejected'} successfully`);
+      onRefresh();
+    } catch (error) {
+      toast.error('Failed to update verification status');
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const getStatusBadge = (status: string | null) => {
+    switch (status) {
+      case 'verified':
+        return <Badge className="bg-green-500">Verified</Badge>;
+      case 'rejected':
+        return <Badge variant="destructive">Rejected</Badge>;
+      default:
+        return <Badge variant="secondary">Pending</Badge>;
+    }
+  };
+
+  const renderUserCard = (profile: Profile, isClerk: boolean) => (
+    <Card key={profile.id} className="mb-3">
+      <CardContent className="pt-4">
+        <div className="flex items-start gap-3">
+          <Avatar className="w-12 h-12">
+            <AvatarImage src={profile.avatar_url || undefined} />
+            <AvatarFallback>
+              <User className="w-6 h-6" />
+            </AvatarFallback>
+          </Avatar>
+          
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between mb-1">
+              <h4 className="font-medium truncate">
+                {profile.full_name || 'No Name'}
+              </h4>
+              {getStatusBadge(profile.verification_status)}
+            </div>
+            
+            <p className="text-sm text-muted-foreground">{profile.phone_number}</p>
+            
+            {profile.email && (
+              <p className="text-sm text-muted-foreground truncate">{profile.email}</p>
+            )}
+            
+            {!isClerk && profile.enrollment_number && (
+              <p className="text-sm text-primary mt-1">
+                Enrollment: {profile.enrollment_number}
+              </p>
+            )}
+            
+            {isClerk && profile.clerk_id_url && (
+              <a
+                href={profile.clerk_id_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm text-primary flex items-center gap-1 mt-1"
+              >
+                View Clerk ID <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
+        </div>
+        
+        {profile.verification_status === 'pending' && (
+          <div className="flex gap-2 mt-3">
+            <Button
+              size="sm"
+              className="flex-1"
+              onClick={() => handleVerification(profile.user_id, 'verified')}
+              disabled={loading === profile.user_id}
+            >
+              <Check className="w-4 h-4 mr-1" />
+              Verify
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="flex-1"
+              onClick={() => handleVerification(profile.user_id, 'rejected')}
+              disabled={loading === profile.user_id}
+            >
+              <X className="w-4 h-4 mr-1" />
+              Reject
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+
+  const pendingAdvocates = advocates.filter(a => a.verification_status === 'pending');
+  const pendingClerks = clerks.filter(c => c.verification_status === 'pending');
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">User Verification</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Tabs defaultValue="pending" className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="pending">
+                Pending ({pendingAdvocates.length + pendingClerks.length})
+              </TabsTrigger>
+              <TabsTrigger value="advocates">
+                Advocates ({advocates.length})
+              </TabsTrigger>
+              <TabsTrigger value="clerks">
+                Clerks ({clerks.length})
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="pending" className="mt-4">
+              {pendingAdvocates.length === 0 && pendingClerks.length === 0 ? (
+                <p className="text-center text-muted-foreground py-8">
+                  No pending verifications
+                </p>
+              ) : (
+                <>
+                  {pendingAdvocates.length > 0 && (
+                    <div className="mb-4">
+                      <h5 className="text-sm font-medium text-muted-foreground mb-2">Advocates</h5>
+                      {pendingAdvocates.map(a => renderUserCard(a, false))}
+                    </div>
+                  )}
+                  {pendingClerks.length > 0 && (
+                    <div>
+                      <h5 className="text-sm font-medium text-muted-foreground mb-2">Clerks</h5>
+                      {pendingClerks.map(c => renderUserCard(c, true))}
+                    </div>
+                  )}
+                </>
+              )}
+            </TabsContent>
+
+            <TabsContent value="advocates" className="mt-4">
+              {advocates.length === 0 ? (
+                <p className="text-center text-muted-foreground py-8">
+                  No advocates registered
+                </p>
+              ) : (
+                advocates.map(a => renderUserCard(a, false))
+              )}
+            </TabsContent>
+
+            <TabsContent value="clerks" className="mt-4">
+              {clerks.length === 0 ? (
+                <p className="text-center text-muted-foreground py-8">
+                  No clerks registered
+                </p>
+              ) : (
+                clerks.map(c => renderUserCard(c, true))
+              )}
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
