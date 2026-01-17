@@ -1,8 +1,10 @@
 import { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import BottomNav from '@/components/layout/BottomNav';
+import ChangePasswordDialog from '@/components/auth/ChangePasswordDialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -10,13 +12,15 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from 'sonner';
-import { User, Mail, Phone, FileText, Camera, LogOut, CheckCircle2, Loader2 } from 'lucide-react';
+import { User, Mail, Phone, FileText, Camera, LogOut, CheckCircle2, Loader2, KeyRound } from 'lucide-react';
 
 export default function AdvocateProfile() {
+  const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
 
   const { data: profile, isLoading } = useQuery({
     queryKey: ['profile', user?.id],
@@ -77,6 +81,11 @@ export default function AdvocateProfile() {
     }
   };
 
+  const handleLogout = async () => {
+    await signOut();
+    navigate('/login', { replace: true });
+  };
+
   const profileCompletion = () => {
     let completed = 0;
     let total = 4;
@@ -104,7 +113,7 @@ export default function AdvocateProfile() {
       <div className="p-4 max-w-md mx-auto space-y-4">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold">Profile</h1>
-          <Button variant="ghost" size="icon" onClick={signOut}>
+          <Button variant="ghost" size="icon" onClick={handleLogout}>
             <LogOut className="w-5 h-5" />
           </Button>
         </div>
@@ -227,6 +236,34 @@ export default function AdvocateProfile() {
           </CardContent>
         </Card>
 
+        {/* Security Settings */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <KeyRound className="w-4 h-4" />
+              Security
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Button
+              variant="outline"
+              className="w-full justify-start"
+              onClick={() => setShowChangePassword(true)}
+            >
+              <KeyRound className="w-4 h-4 mr-2" />
+              Change Password
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full justify-start text-destructive hover:text-destructive"
+              onClick={handleLogout}
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Logout
+            </Button>
+          </CardContent>
+        </Card>
+
         {/* Verified Offer */}
         {isVerified && (
           <Card className="border-primary/50 bg-primary/5">
@@ -246,6 +283,12 @@ export default function AdvocateProfile() {
           </Card>
         )}
       </div>
+
+      <ChangePasswordDialog
+        open={showChangePassword}
+        onOpenChange={setShowChangePassword}
+        phoneNumber={profile?.phone_number || ''}
+      />
     </BottomNav>
   );
 }
