@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -49,6 +50,7 @@ interface WorkType {
 }
 
 export default function AdminDashboard() {
+  const navigate = useNavigate();
   const { signOut } = useAuth();
   const [loading, setLoading] = useState(true);
   const [advocates, setAdvocates] = useState<Profile[]>([]);
@@ -135,7 +137,10 @@ export default function AdminDashboard() {
             <Button variant="ghost" size="icon" onClick={fetchData} disabled={loading}>
               <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
             </Button>
-            <Button variant="ghost" size="icon" onClick={signOut}>
+            <Button variant="ghost" size="icon" onClick={async () => {
+              await signOut();
+              navigate('/login', { replace: true });
+            }}>
               <LogOut className="w-5 h-5" />
             </Button>
           </div>

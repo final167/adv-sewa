@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import AdminLoginDialog from '@/components/auth/AdminLoginDialog';
+import ForgotPasswordDialog from '@/components/auth/ForgotPasswordDialog';
 import { User, Briefcase, ArrowLeft } from 'lucide-react';
 
 type UserRole = 'advocate' | 'clerk';
@@ -23,6 +24,7 @@ export default function Login() {
   const [demoOtp, setDemoOtp] = useState('');
   const [logoTapCount, setLogoTapCount] = useState(0);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
 
   const handleLogoTap = () => {
     const newCount = logoTapCount + 1;
@@ -266,6 +268,14 @@ export default function Login() {
                   {loading ? 'Sending...' : 'Send OTP'}
                 </Button>
               </div>
+              <div className="text-center">
+                <button
+                  onClick={() => setShowForgotPassword(true)}
+                  className="text-sm text-primary hover:underline"
+                >
+                  Forgot Password?
+                </button>
+              </div>
             </>
           )}
 
@@ -313,6 +323,11 @@ export default function Login() {
       <AdminLoginDialog 
         open={showAdminLogin} 
         onOpenChange={setShowAdminLogin} 
+      />
+
+      <ForgotPasswordDialog
+        open={showForgotPassword}
+        onOpenChange={setShowForgotPassword}
       />
     </div>
   );
