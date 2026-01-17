@@ -21,6 +21,7 @@ import ClerkProfile from "./pages/clerk/ClerkProfile";
 
 // Admin pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import TestingDashboard from "./pages/admin/TestingDashboard";
 
 const queryClient = new QueryClient();
 
@@ -48,6 +49,7 @@ const App = () => (
             
             {/* Admin Routes */}
             <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/testing" element={<TestingDashboard />} />
             
             {/* Catch-all */}
             <Route path="*" element={<NotFound />} />
