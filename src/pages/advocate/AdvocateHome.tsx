@@ -318,7 +318,7 @@ export default function AdvocateHome() {
                 </div>
               )}
 
-              {/* Price Breakdown */}
+              {/* Price Breakdown - Advocate sees only work charges (platform fee hidden) */}
               <div className="border-t pt-4 space-y-2">
                 <div className="flex justify-between text-sm">
                   <span>Work Charges</span>
@@ -330,13 +330,9 @@ export default function AdvocateHome() {
                     <span>-₹{discount.toFixed(2)}</span>
                   </div>
                 )}
-                <div className="flex justify-between text-sm text-muted-foreground">
-                  <span>Platform Fee ({(commissionRate * 100).toFixed(0)}%)</span>
-                  <span>₹{commission.toFixed(2)}</span>
-                </div>
                 <div className="flex justify-between font-medium text-lg pt-2 border-t">
                   <span>Total</span>
-                  <span>₹{total.toFixed(2)}</span>
+                  <span>₹{price.toFixed(2)}</span>
                 </div>
               </div>
 
