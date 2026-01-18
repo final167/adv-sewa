@@ -3,28 +3,28 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import AdminLoginDialog from '@/components/auth/AdminLoginDialog';
 import ForgotPasswordDialog from '@/components/auth/ForgotPasswordDialog';
+import SignupDialog from '@/components/auth/SignupDialog';
 import { User, Briefcase, ArrowLeft } from 'lucide-react';
 
 type UserRole = 'advocate' | 'clerk';
-type LoginStep = 'role' | 'phone' | 'otp';
+type LoginStep = 'role' | 'credentials';
 
 export default function Login() {
   const navigate = useNavigate();
   const [step, setStep] = useState<LoginStep>('role');
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   const [phone, setPhone] = useState('');
-  const [otp, setOtp] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [demoOtp, setDemoOtp] = useState('');
   const [logoTapCount, setLogoTapCount] = useState(0);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [showSignup, setShowSignup] = useState(false);
 
   const handleLogoTap = () => {
     const newCount = logoTapCount + 1;
@@ -41,49 +41,16 @@ export default function Login() {
 
   const handleRoleSelect = (role: UserRole) => {
     setSelectedRole(role);
-    setStep('phone');
+    setStep('credentials');
   };
 
-  const sendOTP = async () => {
-    if (!phone || phone.length < 10) {
+  const handleLogin = async () => {
+    if (!phone || phone.length !== 10) {
       toast.error('Please enter a valid 10-digit phone number');
       return;
     }
-
-    setLoading(true);
-    try {
-      const response = await supabase.functions.invoke('send-otp', {
-        body: { phone, action: 'send', role: selectedRole }
-      });
-
-      if (response.error) {
-        throw new Error(response.error.message);
-      }
-
-      // For demo, store the OTP
-      if (response.data?.demo_otp) {
-        setDemoOtp(response.data.demo_otp);
-      }
-
-      toast.success('OTP sent successfully!');
-      setStep('otp');
-    } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to send OTP';
-      toast.error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const verifyAndLogin = async () => {
-    if (otp.length !== 6) {
-      toast.error('Please enter a valid 6-digit OTP');
-      return;
-    }
-
-    // For demo, check against stored OTP
-    if (otp !== demoOtp) {
-      toast.error('Invalid OTP');
+    if (!password || password.length < 6) {
+      toast.error('Please enter your password (minimum 6 characters)');
       return;
     }
 
@@ -94,70 +61,42 @@ export default function Login() {
 
     setLoading(true);
     try {
-      // Create user with phone-based email (workaround for Supabase auth)
       const email = `${phone}@advsewa.app`;
-      const password = `${phone}_secure_pwd_2024`;
 
-      // Try to sign up first
-      let { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
         email,
-        password,
-        options: {
-          data: { phone_number: phone, role: selectedRole }
-        }
+        password
       });
 
-      // If user exists, sign in instead
-      if (signUpError?.message?.includes('already registered')) {
-        const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-          email,
-          password
-        });
-
-        if (signInError) throw signInError;
-        signUpData = signInData;
-      } else if (signUpError) {
-        throw signUpError;
+      if (signInError) {
+        if (signInError.message?.includes('Invalid login credentials')) {
+          toast.error('Invalid phone number or password');
+        } else {
+          throw signInError;
+        }
+        return;
       }
 
-      if (signUpData?.user) {
-        // Check if profile exists
-        const { data: existingProfile } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('user_id', signUpData.user.id)
-          .maybeSingle();
-
-        if (!existingProfile) {
-          // Create profile
-          await supabase.from('profiles').insert([{
-            user_id: signUpData.user.id,
-            phone_number: phone
-          }]);
-        }
-
-        // Check if role exists
-        const { data: existingRole } = await supabase
+      if (signInData?.user) {
+        // Verify user has the selected role
+        const { data: userRole } = await supabase
           .from('user_roles')
-          .select('id, role')
-          .eq('user_id', signUpData.user.id)
+          .select('role')
+          .eq('user_id', signInData.user.id)
           .maybeSingle();
 
-        if (!existingRole) {
-          // Assign the selected role
-          await supabase.rpc('assign_initial_role' as never, {
-            p_user_id: signUpData.user.id,
-            p_role: selectedRole
-          } as never);
+        if (userRole?.role !== selectedRole) {
+          await supabase.auth.signOut();
+          toast.error(`You are not registered as ${selectedRole === 'advocate' ? 'an Advocate' : 'a Clerk'}`);
+          return;
         }
 
         toast.success('Login successful!');
         
-        // Redirect based on role
         if (selectedRole === 'advocate') {
-          navigate('/advocate');
+          navigate('/advocate', { replace: true });
         } else {
-          navigate('/clerk');
+          navigate('/clerk', { replace: true });
         }
       }
     } catch (error: unknown) {
@@ -169,14 +108,10 @@ export default function Login() {
   };
 
   const goBack = () => {
-    if (step === 'otp') {
-      setStep('phone');
-      setOtp('');
-    } else if (step === 'phone') {
-      setStep('role');
-      setSelectedRole(null);
-      setPhone('');
-    }
+    setStep('role');
+    setSelectedRole(null);
+    setPhone('');
+    setPassword('');
   };
 
   return (
@@ -194,8 +129,7 @@ export default function Login() {
           <CardTitle className="text-2xl font-bold">Adv Sewa</CardTitle>
           <CardDescription>
             {step === 'role' && 'Select your role to continue'}
-            {step === 'phone' && `Login as ${selectedRole === 'advocate' ? 'Advocate' : 'Clerk'}`}
-            {step === 'otp' && 'Enter the OTP sent to your phone'}
+            {step === 'credentials' && `Login as ${selectedRole === 'advocate' ? 'Advocate' : 'Clerk'}`}
           </CardDescription>
         </CardHeader>
 
@@ -235,8 +169,8 @@ export default function Login() {
             </div>
           )}
 
-          {/* Step 2: Phone Number */}
-          {step === 'phone' && (
+          {/* Step 2: Phone + Password */}
+          {step === 'credentials' && (
             <>
               <div className="space-y-2">
                 <Label htmlFor="phone">Mobile Number</Label>
@@ -255,65 +189,46 @@ export default function Login() {
                   />
                 </div>
               </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
+                />
+              </div>
+
               <div className="flex gap-2">
                 <Button variant="outline" onClick={goBack} className="flex-1">
                   <ArrowLeft className="w-4 h-4 mr-2" />
                   Back
                 </Button>
                 <Button 
-                  onClick={sendOTP} 
-                  disabled={loading || phone.length !== 10}
+                  onClick={handleLogin} 
+                  disabled={loading || phone.length !== 10 || password.length < 6}
                   className="flex-1"
                 >
-                  {loading ? 'Sending...' : 'Send OTP'}
+                  {loading ? 'Logging in...' : 'Login'}
                 </Button>
               </div>
-              <div className="text-center">
+
+              <div className="flex items-center justify-between text-sm">
                 <button
                   onClick={() => setShowForgotPassword(true)}
-                  className="text-sm text-primary hover:underline"
+                  className="text-primary hover:underline"
                 >
                   Forgot Password?
                 </button>
-              </div>
-            </>
-          )}
-
-          {/* Step 3: OTP Verification */}
-          {step === 'otp' && (
-            <>
-              <div className="space-y-4">
-                <Label>Enter OTP</Label>
-                <div className="flex justify-center">
-                  <InputOTP value={otp} onChange={setOtp} maxLength={6}>
-                    <InputOTPGroup>
-                      <InputOTPSlot index={0} />
-                      <InputOTPSlot index={1} />
-                      <InputOTPSlot index={2} />
-                      <InputOTPSlot index={3} />
-                      <InputOTPSlot index={4} />
-                      <InputOTPSlot index={5} />
-                    </InputOTPGroup>
-                  </InputOTP>
-                </div>
-                {demoOtp && (
-                  <p className="text-center text-sm text-muted-foreground">
-                    Demo OTP: <span className="font-mono font-bold">{demoOtp}</span>
-                  </p>
-                )}
-              </div>
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={goBack} className="flex-1">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back
-                </Button>
-                <Button 
-                  onClick={verifyAndLogin} 
-                  disabled={loading || otp.length !== 6}
-                  className="flex-1"
+                <button
+                  onClick={() => setShowSignup(true)}
+                  className="text-primary hover:underline font-medium"
                 >
-                  {loading ? 'Verifying...' : 'Verify & Login'}
-                </Button>
+                  Sign Up
+                </button>
               </div>
             </>
           )}
@@ -329,6 +244,14 @@ export default function Login() {
         open={showForgotPassword}
         onOpenChange={setShowForgotPassword}
       />
+
+      {selectedRole && (
+        <SignupDialog
+          open={showSignup}
+          onOpenChange={setShowSignup}
+          role={selectedRole}
+        />
+      )}
     </div>
   );
 }
