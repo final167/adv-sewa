@@ -10,18 +10,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { Building2, FileText, AlertCircle, ChevronRight, Loader2, Gift } from 'lucide-react';
 
-type CreateStep = 'court' | 'work' | 'details' | 'confirm';
+type CreateStep = 'request' | 'confirm';
 
 const FIRST_ORDER_DISCOUNT = 0.20; // 20%
 
 export default function AdvocateHome() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [step, setStep] = useState<CreateStep>('court');
+  const [step, setStep] = useState<CreateStep>('request');
+  const [courtType, setCourtType] = useState<string>('');
   const [selectedCourt, setSelectedCourt] = useState<string>('');
   const [selectedWorkType, setSelectedWorkType] = useState<string>('');
   const [description, setDescription] = useState('');
@@ -84,6 +84,18 @@ export default function AdvocateHome() {
     },
   });
 
+  // Reset court selection when court type changes
+  useEffect(() => {
+    setSelectedCourt('');
+  }, [courtType]);
+
+  // Filter courts by selected type
+  const filteredCourts = courts?.filter(c => {
+    if (courtType === 'high_court') return c.court_type === 'high_court';
+    if (courtType === 'district_court') return c.court_type === 'district_court';
+    return false;
+  });
+
   const selectedCourtData = courts?.find(c => c.id === selectedCourt);
   const selectedWorkTypeData = workTypes?.find(w => w.id === selectedWorkType);
   
@@ -98,6 +110,8 @@ export default function AdvocateHome() {
   const price = basePrice - discount;
   const commission = price * commissionRate;
   const total = price + commission;
+
+  const canContinue = selectedCourt && selectedWorkType;
 
   const handleSubmit = async () => {
     if (!user || !selectedCourt || !selectedWorkType) return;
@@ -139,44 +153,90 @@ export default function AdvocateHome() {
 
   const renderStep = () => {
     switch (step) {
-      case 'court':
+      case 'request':
         return (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Building2 className="w-5 h-5" />
-                Select Court
+                Request Details
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <Select value={selectedCourt} onValueChange={setSelectedCourt}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose a court" />
-                </SelectTrigger>
-                <SelectContent>
-                  {courts?.filter(c => c.court_type === 'high_court').map(court => (
-                    <SelectItem key={court.id} value={court.id}>
-                      <span className="font-medium">{court.name}</span>
-                    </SelectItem>
-                  ))}
-                  <div className="px-2 py-1 text-xs text-muted-foreground">District Courts</div>
-                  {courts?.filter(c => c.court_type === 'district_court').map(court => (
-                    <SelectItem key={court.id} value={court.id}>
-                      {court.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {/* Court Type Selection */}
+              <div className="space-y-2">
+                <Label>Court Type</Label>
+                <Select value={courtType} onValueChange={setCourtType}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select court type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="high_court">High Court</SelectItem>
+                    <SelectItem value="district_court">District Court</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-              {selectedCourtData && (
-                <div className="p-3 bg-muted rounded-lg text-sm">
-                  <p className="text-muted-foreground">{selectedCourtData.address}</p>
+              {/* Court Selection - filtered by type */}
+              <div className="space-y-2">
+                <Label>Select Court</Label>
+                <Select 
+                  value={selectedCourt} 
+                  onValueChange={setSelectedCourt}
+                  disabled={!courtType}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={courtType ? "Choose a court" : "Select court type first"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {filteredCourts?.map(court => (
+                      <SelectItem key={court.id} value={court.id}>
+                        {court.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {selectedCourtData?.address && (
+                  <p className="text-xs text-muted-foreground">{selectedCourtData.address}</p>
+                )}
+              </div>
+
+              {/* Work Type Selection */}
+              <div className="space-y-2">
+                <Label>Work Type</Label>
+                <Select value={selectedWorkType} onValueChange={setSelectedWorkType}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose work type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {workTypes?.map(work => (
+                      <SelectItem key={work.id} value={work.id}>
+                        <div className="flex justify-between items-center w-full">
+                          <span>{work.name}</span>
+                          <span className="text-muted-foreground ml-2">₹{work.normal_price}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Price Preview */}
+              {selectedWorkTypeData && (
+                <div className="p-3 bg-muted rounded-lg text-sm space-y-1">
+                  {selectedWorkTypeData.description && (
+                    <p className="text-muted-foreground">{selectedWorkTypeData.description}</p>
+                  )}
+                  <div className="flex justify-between pt-2 font-medium">
+                    <span>Normal: ₹{selectedWorkTypeData.normal_price}</span>
+                    <span className="text-destructive">Urgent: ₹{selectedWorkTypeData.urgent_price}</span>
+                  </div>
                 </div>
               )}
 
               <Button 
-                onClick={() => setStep('work')} 
-                disabled={!selectedCourt}
+                onClick={() => setStep('confirm')} 
+                disabled={!canContinue}
                 className="w-full"
               >
                 Continue <ChevronRight className="w-4 h-4 ml-2" />
@@ -185,65 +245,17 @@ export default function AdvocateHome() {
           </Card>
         );
 
-      case 'work':
+      case 'confirm':
         return (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <FileText className="w-5 h-5" />
-                Select Work Type
+                Details & Confirmation
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <Select value={selectedWorkType} onValueChange={setSelectedWorkType}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose work type" />
-                </SelectTrigger>
-                <SelectContent>
-                  {workTypes?.map(work => (
-                    <SelectItem key={work.id} value={work.id}>
-                      <div className="flex justify-between items-center w-full">
-                        <span>{work.name}</span>
-                        <span className="text-muted-foreground ml-2">₹{work.normal_price}</span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              {selectedWorkTypeData && (
-                <div className="p-3 bg-muted rounded-lg text-sm space-y-1">
-                  <p>{selectedWorkTypeData.description}</p>
-                  <div className="flex justify-between pt-2">
-                    <span>Normal: ₹{selectedWorkTypeData.normal_price}</span>
-                    <span className="text-destructive">Urgent: ₹{selectedWorkTypeData.urgent_price}</span>
-                  </div>
-                </div>
-              )}
-
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={() => setStep('court')} className="flex-1">
-                  Back
-                </Button>
-                <Button 
-                  onClick={() => setStep('details')} 
-                  disabled={!selectedWorkType}
-                  className="flex-1"
-                >
-                  Continue <ChevronRight className="w-4 h-4 ml-2" />
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        );
-
-      case 'details':
-        return (
-          <Card>
-            <CardHeader>
-              <CardTitle>Work Details</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+              {/* Description */}
               <div className="space-y-2">
                 <Label>Description</Label>
                 <Textarea 
@@ -254,6 +266,7 @@ export default function AdvocateHome() {
                 />
               </div>
 
+              {/* Special Instructions */}
               <div className="space-y-2">
                 <Label>Special Instructions (Optional)</Label>
                 <Textarea 
@@ -264,6 +277,7 @@ export default function AdvocateHome() {
                 />
               </div>
 
+              {/* Urgent Toggle */}
               <div className="flex items-center justify-between p-4 bg-destructive/10 rounded-lg">
                 <div className="flex items-center gap-2">
                   <AlertCircle className="w-5 h-5 text-destructive" />
@@ -275,26 +289,8 @@ export default function AdvocateHome() {
                 <Switch checked={isUrgent} onCheckedChange={setIsUrgent} />
               </div>
 
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={() => setStep('work')} className="flex-1">
-                  Back
-                </Button>
-                <Button onClick={() => setStep('confirm')} className="flex-1">
-                  Continue <ChevronRight className="w-4 h-4 ml-2" />
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        );
-
-      case 'confirm':
-        return (
-          <Card>
-            <CardHeader>
-              <CardTitle>Confirm Order</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-3">
+              {/* Order Summary */}
+              <div className="border-t pt-4 space-y-3">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Court</span>
                   <span className="font-medium">{selectedCourtData?.name}</span>
@@ -311,6 +307,7 @@ export default function AdvocateHome() {
                 </div>
               </div>
 
+              {/* First Order Discount */}
               {canGetDiscount && (
                 <div className="p-3 bg-green-50 dark:bg-green-950 rounded-lg border border-green-200 dark:border-green-800 flex items-center gap-2">
                   <Gift className="w-5 h-5 text-green-600" />
@@ -321,6 +318,7 @@ export default function AdvocateHome() {
                 </div>
               )}
 
+              {/* Price Breakdown */}
               <div className="border-t pt-4 space-y-2">
                 <div className="flex justify-between text-sm">
                   <span>Work Charges</span>
@@ -342,8 +340,9 @@ export default function AdvocateHome() {
                 </div>
               </div>
 
+              {/* Action Buttons */}
               <div className="flex gap-2">
-                <Button variant="outline" onClick={() => setStep('details')} className="flex-1">
+                <Button variant="outline" onClick={() => setStep('request')} className="flex-1">
                   Back
                 </Button>
                 <Button 
@@ -372,20 +371,18 @@ export default function AdvocateHome() {
       <div className="p-4 max-w-md mx-auto space-y-4">
         <div>
           <h1 className="text-2xl font-bold">Create Request</h1>
-          <p className="text-muted-foreground text-sm">Step {
-            step === 'court' ? '1/4' : 
-            step === 'work' ? '2/4' : 
-            step === 'details' ? '3/4' : '4/4'
-          }</p>
+          <p className="text-muted-foreground text-sm">
+            Step {step === 'request' ? '1' : '2'} of 2
+          </p>
         </div>
 
-        {/* Progress indicator */}
+        {/* Progress indicator - 2 steps */}
         <div className="flex gap-1">
-          {['court', 'work', 'details', 'confirm'].map((s, i) => (
+          {['request', 'confirm'].map((s, i) => (
             <div 
               key={s}
               className={`h-1 flex-1 rounded-full ${
-                ['court', 'work', 'details', 'confirm'].indexOf(step) >= i 
+                ['request', 'confirm'].indexOf(step) >= i 
                   ? 'bg-primary' 
                   : 'bg-muted'
               }`}
