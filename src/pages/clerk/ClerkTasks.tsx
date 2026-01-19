@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -10,8 +10,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Loader2, FileText, Upload, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+import { Loader2, FileText, Upload, CheckCircle2, Clock, AlertCircle, IndianRupee } from 'lucide-react';
 import { format } from 'date-fns';
+
+const PLATFORM_FEE_RATE = 0.18; // 18% platform fee
 
 interface Order {
   id: string;
@@ -32,6 +34,29 @@ export default function ClerkTasks() {
   const [selectedTask, setSelectedTask] = useState<Order | null>(null);
   const [proofNotes, setProofNotes] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [commissionRate, setCommissionRate] = useState(PLATFORM_FEE_RATE);
+
+  // Fetch commission rate from payment_settings
+  useEffect(() => {
+    const fetchCommission = async () => {
+      const { data } = await supabase
+        .from('payment_settings')
+        .select('setting_value')
+        .eq('setting_key', 'commission_percent')
+        .maybeSingle();
+      if (data?.setting_value) {
+        setCommissionRate(parseFloat(data.setting_value) / 100);
+      }
+    };
+    fetchCommission();
+  }, []);
+
+  // Calculate clerk earnings (work amount - platform fee)
+  const calculateClerkEarnings = (workAmount: number) => {
+    const platformFee = workAmount * commissionRate;
+    const clerkReceivable = workAmount - platformFee;
+    return { platformFee, clerkReceivable };
+  };
 
   const { data: tasks, isLoading } = useQuery({
     queryKey: ['clerk-tasks', user?.id],
@@ -198,6 +223,26 @@ export default function ClerkTasks() {
                             📝 {task.instructions}
                           </p>
                         )}
+                        
+                        {/* Clerk Payment Breakdown - shows platform fee deduction */}
+                        <div className="mt-3 p-3 bg-muted/50 rounded-lg border space-y-2">
+                          <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                            <IndianRupee className="w-3 h-3" />
+                            Payment Breakdown
+                          </div>
+                          <div className="flex justify-between text-xs">
+                            <span>Work Amount</span>
+                            <span>₹{task.price.toFixed(2)}</span>
+                          </div>
+                          <div className="flex justify-between text-xs text-destructive">
+                            <span>Platform Fee ({(commissionRate * 100).toFixed(0)}%)</span>
+                            <span>-₹{calculateClerkEarnings(task.price).platformFee.toFixed(2)}</span>
+                          </div>
+                          <div className="flex justify-between text-sm font-medium pt-1 border-t">
+                            <span>Your Earnings</span>
+                            <span className="text-green-600">₹{calculateClerkEarnings(task.price).clerkReceivable.toFixed(2)}</span>
+                          </div>
+                        </div>
                       </div>
 
                       <div className="flex gap-2">
