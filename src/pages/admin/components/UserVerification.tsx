@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Check, X, ExternalLink, User } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Check, X, ExternalLink, User, Eye, ShieldCheck, ShieldX, ShieldAlert } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -28,6 +29,7 @@ interface UserVerificationProps {
 
 export function UserVerification({ advocates, clerks, onRefresh }: UserVerificationProps) {
   const [loading, setLoading] = useState<string | null>(null);
+  const [viewingDocument, setViewingDocument] = useState<{ url: string; name: string } | null>(null);
 
   const handleVerification = async (userId: string, status: 'verified' | 'rejected') => {
     setLoading(userId);
@@ -51,11 +53,26 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
   const getStatusBadge = (status: string | null) => {
     switch (status) {
       case 'verified':
-        return <Badge className="bg-green-500">Verified</Badge>;
+        return (
+          <Badge className="bg-green-500">
+            <ShieldCheck className="w-3 h-3 mr-1" />
+            Verified
+          </Badge>
+        );
       case 'rejected':
-        return <Badge variant="destructive">Rejected</Badge>;
+        return (
+          <Badge variant="destructive">
+            <ShieldX className="w-3 h-3 mr-1" />
+            Rejected
+          </Badge>
+        );
       default:
-        return <Badge variant="secondary">Pending</Badge>;
+        return (
+          <Badge variant="secondary">
+            <ShieldAlert className="w-3 h-3 mr-1" />
+            Pending
+          </Badge>
+        );
     }
   };
 
@@ -90,15 +107,28 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
               </p>
             )}
             
+            {/* Clerk ID Document Preview */}
             {isClerk && profile.clerk_id_url && (
-              <a
-                href={profile.clerk_id_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm text-primary flex items-center gap-1 mt-1"
-              >
-                View Clerk ID <ExternalLink className="w-3 h-3" />
-              </a>
+              <div className="mt-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setViewingDocument({ 
+                    url: profile.clerk_id_url!, 
+                    name: profile.full_name || 'Clerk' 
+                  })}
+                  className="text-xs"
+                >
+                  <Eye className="w-3 h-3 mr-1" />
+                  View Clerk ID
+                </Button>
+              </div>
+            )}
+            
+            {isClerk && !profile.clerk_id_url && (
+              <p className="text-xs text-amber-600 mt-1">
+                ⚠️ No ID document uploaded
+              </p>
             )}
           </div>
         </div>
@@ -109,7 +139,7 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
               size="sm"
               className="flex-1"
               onClick={() => handleVerification(profile.user_id, 'verified')}
-              disabled={loading === profile.user_id}
+              disabled={loading === profile.user_id || (isClerk && !profile.clerk_id_url)}
             >
               <Check className="w-4 h-4 mr-1" />
               Verify
@@ -123,6 +153,22 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
             >
               <X className="w-4 h-4 mr-1" />
               Reject
+            </Button>
+          </div>
+        )}
+        
+        {/* Re-verify option for rejected users */}
+        {profile.verification_status === 'rejected' && isClerk && profile.clerk_id_url && (
+          <div className="flex gap-2 mt-3">
+            <Button
+              size="sm"
+              variant="outline"
+              className="flex-1"
+              onClick={() => handleVerification(profile.user_id, 'verified')}
+              disabled={loading === profile.user_id}
+            >
+              <Check className="w-4 h-4 mr-1" />
+              Re-verify
             </Button>
           </div>
         )}
@@ -198,6 +244,51 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
           </Tabs>
         </CardContent>
       </Card>
+
+      {/* Document Preview Dialog */}
+      <Dialog open={!!viewingDocument} onOpenChange={() => setViewingDocument(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Clerk ID - {viewingDocument?.name}</DialogTitle>
+          </DialogHeader>
+          <div className="mt-4">
+            {viewingDocument?.url && (
+              <div className="space-y-4">
+                <img 
+                  src={viewingDocument.url} 
+                  alt="Clerk ID Document"
+                  className="w-full max-h-[60vh] object-contain rounded-lg border"
+                  onError={(e) => {
+                    // If image fails to load, show as link
+                    e.currentTarget.style.display = 'none';
+                    const parent = e.currentTarget.parentElement;
+                    if (parent) {
+                      const fallback = document.createElement('div');
+                      fallback.className = 'text-center py-8';
+                      fallback.innerHTML = `
+                        <p class="text-muted-foreground mb-4">Unable to preview document</p>
+                        <a href="${viewingDocument.url}" target="_blank" rel="noopener noreferrer" 
+                           class="text-primary underline">Open in new tab</a>
+                      `;
+                      parent.appendChild(fallback);
+                    }
+                  }}
+                />
+                <div className="flex justify-center">
+                  <a 
+                    href={viewingDocument.url} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="text-sm text-primary flex items-center gap-1 hover:underline"
+                  >
+                    Open in new tab <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

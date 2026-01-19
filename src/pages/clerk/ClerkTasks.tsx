@@ -10,7 +10,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Loader2, FileText, Upload, CheckCircle2, Clock, AlertCircle, IndianRupee } from 'lucide-react';
+import { Loader2, FileText, Upload, CheckCircle2, Clock, AlertCircle, IndianRupee, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 
 const PLATFORM_FEE_RATE = 0.18; // 18% platform fee
@@ -35,6 +36,23 @@ export default function ClerkTasks() {
   const [proofNotes, setProofNotes] = useState('');
   const [uploading, setUploading] = useState(false);
   const [commissionRate, setCommissionRate] = useState(PLATFORM_FEE_RATE);
+
+  // Fetch clerk profile to check verification status
+  const { data: profile, isLoading: profileLoading } = useQuery({
+    queryKey: ['clerk-profile', user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('verification_status')
+        .eq('user_id', user?.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user?.id,
+  });
+
+  const isVerified = profile?.verification_status === 'verified';
 
   // Fetch commission rate from payment_settings
   useEffect(() => {
@@ -165,6 +183,8 @@ export default function ClerkTasks() {
   const activeTasks = tasks?.filter(t => ['assigned', 'in_process'].includes(t.status)) || [];
   const completedTasks = tasks?.filter(t => !['assigned', 'in_process'].includes(t.status)) || [];
 
+  const navigate = useNavigate();
+
   return (
     <BottomNav>
       <div className="p-4 max-w-md mx-auto space-y-4">
@@ -173,7 +193,44 @@ export default function ClerkTasks() {
           <p className="text-muted-foreground text-sm">Tasks assigned to you</p>
         </div>
 
-        {isLoading ? (
+        {/* Verification Warning Banner */}
+        {!profileLoading && !isVerified && (
+          <Card className="border-amber-300 bg-amber-50 dark:bg-amber-950/20">
+            <CardContent className="py-4">
+              <div className="flex items-start gap-3">
+                <ShieldAlert className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <div className="space-y-2">
+                  <p className="font-medium text-amber-800 dark:text-amber-200">
+                    Verification Required
+                  </p>
+                  <p className="text-sm text-amber-700 dark:text-amber-300">
+                    {profile?.verification_status === 'rejected' 
+                      ? 'Your verification was rejected. Please upload a valid ID document.'
+                      : 'Please upload your Clerk ID / Court Pass to get verified and start working on tasks.'}
+                  </p>
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    className="border-amber-500 text-amber-700 hover:bg-amber-100"
+                    onClick={() => navigate('/clerk/profile')}
+                  >
+                    Go to Profile
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Verified Badge */}
+        {!profileLoading && isVerified && (
+          <div className="flex items-center gap-2 text-sm text-green-600">
+            <ShieldCheck className="w-4 h-4" />
+            <span>Verified Clerk</span>
+          </div>
+        )}
+
+        {isLoading || profileLoading ? (
           <div className="flex items-center justify-center py-12">
             <Loader2 className="w-6 h-6 animate-spin" />
           </div>
@@ -182,7 +239,11 @@ export default function ClerkTasks() {
             <CardContent className="py-12 text-center">
               <FileText className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
               <p className="text-muted-foreground">No tasks assigned yet</p>
-              <p className="text-sm text-muted-foreground">Wait for admin to assign tasks</p>
+              <p className="text-sm text-muted-foreground">
+                {isVerified 
+                  ? 'Wait for admin to assign tasks' 
+                  : 'Get verified first to receive task assignments'}
+              </p>
             </CardContent>
           </Card>
         ) : (
@@ -252,6 +313,8 @@ export default function ClerkTasks() {
                             variant="outline"
                             onClick={() => updateStatus.mutate({ orderId: task.id, status: 'in_process' })}
                             className="flex-1"
+                            disabled={!isVerified}
+                            title={!isVerified ? 'Verification required' : undefined}
                           >
                             Start Work
                           </Button>
@@ -261,12 +324,19 @@ export default function ClerkTasks() {
                             size="sm"
                             onClick={() => setSelectedTask(task)}
                             className="flex-1"
+                            disabled={!isVerified}
+                            title={!isVerified ? 'Verification required' : undefined}
                           >
                             <Upload className="w-4 h-4 mr-2" />
                             Upload Proof
                           </Button>
                         )}
                       </div>
+                      {!isVerified && task.status !== 'proof_uploaded' && (
+                        <p className="text-xs text-amber-600 mt-2">
+                          ⚠️ Complete verification to perform actions
+                        </p>
+                      )}
                     </CardContent>
                   </Card>
                 ))}
