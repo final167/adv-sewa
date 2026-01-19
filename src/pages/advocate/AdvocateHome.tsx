@@ -108,8 +108,6 @@ export default function AdvocateHome() {
     : 0;
   const discount = canGetDiscount ? basePrice * FIRST_ORDER_DISCOUNT : 0;
   const price = basePrice - discount;
-  const commission = price * commissionRate;
-  const total = price + commission;
 
   const canContinue = selectedCourt && selectedWorkType;
 
@@ -118,7 +116,8 @@ export default function AdvocateHome() {
 
     setLoading(true);
     try {
-      // Create order
+      // Create order - store only work price, no platform fee added
+      // Platform fee (commission) will be calculated on Clerk side
       const { error: orderError } = await supabase.from('orders').insert({
         advocate_id: user.id,
         court_id: selectedCourt,
@@ -126,8 +125,8 @@ export default function AdvocateHome() {
         description: description || null,
         instructions: instructions || null,
         is_urgent: isUrgent,
-        price,
-        commission,
+        price, // Work charge only
+        commission: 0, // Platform fee not added to order - calculated on Clerk side
         order_number: '', // Placeholder - trigger will generate actual value
       } as never);
 
