@@ -112,37 +112,63 @@ export default function AdvocateHome() {
   const canContinue = selectedCourt && selectedWorkType;
 
   const handleSubmit = async () => {
-    if (!user || !selectedCourt || !selectedWorkType) return;
+    if (!user || !selectedCourt || !selectedWorkType) {
+      console.error('Missing required fields:', { user: !!user, selectedCourt, selectedWorkType });
+      toast.error('Please fill all required fields');
+      return;
+    }
 
     setLoading(true);
+    console.log('Creating order with data:', {
+      advocate_id: user.id,
+      court_id: selectedCourt,
+      work_type_id: selectedWorkType,
+      is_urgent: isUrgent,
+      price,
+    });
+
     try {
       // Create order - store only work price, no platform fee added
       // Platform fee (commission) will be calculated on Clerk side
-      const { error: orderError } = await supabase.from('orders').insert({
-        advocate_id: user.id,
-        court_id: selectedCourt,
-        work_type_id: selectedWorkType,
-        description: description || null,
-        instructions: instructions || null,
-        is_urgent: isUrgent,
-        price, // Work charge only
-        commission: 0, // Platform fee not added to order - calculated on Clerk side
-        order_number: '', // Placeholder - trigger will generate actual value
-      } as never);
+      const { data: orderData, error: orderError } = await supabase
+        .from('orders')
+        .insert({
+          advocate_id: user.id,
+          court_id: selectedCourt,
+          work_type_id: selectedWorkType,
+          description: description || null,
+          instructions: instructions || null,
+          is_urgent: isUrgent,
+          price, // Work charge only
+          commission: 0, // Platform fee not added to order - calculated on Clerk side
+          order_number: `ADV${Date.now()}`, // Temporary - trigger will replace with proper value
+        } as never)
+        .select()
+        .single();
 
-      if (orderError) throw orderError;
+      if (orderError) {
+        console.error('Supabase insert error:', orderError);
+        throw orderError;
+      }
+
+      console.log('Order created successfully:', orderData);
 
       // If discount was used, mark it in profile
       if (canGetDiscount) {
-        await supabase
+        const { error: profileError } = await supabase
           .from('profiles')
           .update({ first_order_discount_used: true })
           .eq('user_id', user.id);
+        
+        if (profileError) {
+          console.warn('Profile update warning:', profileError);
+        }
       }
 
       toast.success('Order created successfully!');
       navigate('/advocate/orders');
     } catch (error: unknown) {
+      console.error('Order creation failed:', error);
       const msg = error instanceof Error ? error.message : 'Failed to create order';
       toast.error(msg);
     } finally {

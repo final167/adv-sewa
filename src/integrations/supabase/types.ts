@@ -116,7 +116,7 @@ export type Database = {
           id?: string
           instructions?: string | null
           is_urgent?: boolean
-          order_number: string
+          order_number?: string
           price?: number
           status?: Database["public"]["Enums"]["order_status"]
           updated_at?: string
