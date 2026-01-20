@@ -84,7 +84,7 @@ export default function AdvocateOrders() {
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Amount</span>
-                        <span className="font-medium">₹{Number(order.price) + Number(order.commission)}</span>
+                        <span className="font-medium">₹{Number(order.price)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Created</span>
