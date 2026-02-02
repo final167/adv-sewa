@@ -14,6 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      advocate_payment_proofs: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_type: string | null
+          file_url: string
+          id: string
+          notes: string | null
+          order_id: string
+          uploaded_by: string
+        }
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_type?: string | null
+          file_url: string
+          id?: string
+          notes?: string | null
+          order_id: string
+          uploaded_by: string
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_type?: string | null
+          file_url?: string
+          id?: string
+          notes?: string | null
+          order_id?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "advocate_payment_proofs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       courts: {
         Row: {
           address: string | null
@@ -90,6 +131,7 @@ export type Database = {
           advocate_id: string
           assigned_at: string | null
           clerk_id: string | null
+          clerk_payment_received: boolean | null
           commission: number
           completed_at: string | null
           court_id: string
@@ -108,6 +150,7 @@ export type Database = {
           advocate_id: string
           assigned_at?: string | null
           clerk_id?: string | null
+          clerk_payment_received?: boolean | null
           commission?: number
           completed_at?: string | null
           court_id: string
@@ -126,6 +169,7 @@ export type Database = {
           advocate_id?: string
           assigned_at?: string | null
           clerk_id?: string | null
+          clerk_payment_received?: boolean | null
           commission?: number
           completed_at?: string | null
           court_id?: string

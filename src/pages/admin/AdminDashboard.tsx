@@ -36,6 +36,7 @@ interface Order {
   created_at: string;
   advocate_id: string;
   clerk_id: string | null;
+  clerk_payment_received: boolean;
   court: { name: string } | null;
   work_type: { name: string } | null;
 }

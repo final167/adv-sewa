@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
 import BottomNav from '@/components/layout/BottomNav';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, FileText, Clock, CheckCircle2, CreditCard } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Loader2, FileText, Clock, CheckCircle2, CreditCard, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
 
 const statusConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
@@ -19,6 +21,7 @@ const statusConfig: Record<string, { label: string; color: string; icon: React.E
 
 export default function AdvocateOrders() {
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const { data: orders, isLoading } = useQuery({
     queryKey: ['advocate-orders', user?.id],
@@ -63,18 +66,31 @@ export default function AdvocateOrders() {
             {orders?.map((order) => {
               const status = statusConfig[order.status] || statusConfig.pending;
               const StatusIcon = status.icon;
+              const showPaymentBadge = order.status === 'proof_uploaded';
+              
               return (
-                <Card key={order.id} className="overflow-hidden">
+                <Card 
+                  key={order.id} 
+                  className="overflow-hidden cursor-pointer hover:border-primary/50 transition-colors"
+                  onClick={() => navigate(`/advocate/orders/${order.id}`)}
+                >
                   <CardContent className="p-4">
                     <div className="flex justify-between items-start mb-3">
-                      <div>
+                      <div className="flex-1 min-w-0">
                         <p className="font-mono text-sm text-muted-foreground">{order.order_number}</p>
                         <p className="font-medium">{order.work_type?.name}</p>
                       </div>
-                      <Badge className={status.color}>
-                        <StatusIcon className="w-3 h-3 mr-1" />
-                        {status.label}
-                      </Badge>
+                      <div className="flex flex-col items-end gap-1">
+                        <Badge className={status.color}>
+                          <StatusIcon className="w-3 h-3 mr-1" />
+                          {status.label}
+                        </Badge>
+                        {showPaymentBadge && (
+                          <Badge variant="outline" className="text-primary border-primary">
+                            Payment Required
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                     
                     <div className="space-y-1 text-sm">
@@ -93,6 +109,13 @@ export default function AdvocateOrders() {
                       {order.is_urgent && (
                         <Badge variant="destructive" className="mt-2">Urgent</Badge>
                       )}
+                    </div>
+
+                    <div className="flex justify-end mt-3 pt-2 border-t">
+                      <Button variant="ghost" size="sm" className="text-primary">
+                        View Details
+                        <ChevronRight className="w-4 h-4 ml-1" />
+                      </Button>
                     </div>
                   </CardContent>
                 </Card>
