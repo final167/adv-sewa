@@ -11,6 +11,7 @@ import NotFound from "./pages/NotFound";
 // Advocate pages
 import AdvocateHome from "./pages/advocate/AdvocateHome";
 import AdvocateOrders from "./pages/advocate/AdvocateOrders";
+import AdvocateOrderDetails from "./pages/advocate/AdvocateOrderDetails";
 import AdvocatePayments from "./pages/advocate/AdvocatePayments";
 import AdvocateProfile from "./pages/advocate/AdvocateProfile";
 
@@ -39,6 +40,7 @@ const App = () => (
             {/* Advocate Routes */}
             <Route path="/advocate" element={<AdvocateHome />} />
             <Route path="/advocate/orders" element={<AdvocateOrders />} />
+            <Route path="/advocate/orders/:orderId" element={<AdvocateOrderDetails />} />
             <Route path="/advocate/payments" element={<AdvocatePayments />} />
             <Route path="/advocate/profile" element={<AdvocateProfile />} />
             

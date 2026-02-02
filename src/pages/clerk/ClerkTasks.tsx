@@ -25,6 +25,7 @@ interface Order {
   status: string;
   price: number;
   created_at: string;
+  clerk_payment_received: boolean;
   court: { name: string } | null;
   work_type: { name: string } | null;
 }
@@ -167,14 +168,21 @@ export default function ClerkTasks() {
     }
   };
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string, clerkPaymentReceived?: boolean) => {
     switch (status) {
       case 'assigned':
         return <Badge className="bg-blue-100 text-blue-800"><Clock className="w-3 h-3 mr-1" />Assigned</Badge>;
       case 'in_process':
         return <Badge className="bg-purple-100 text-purple-800"><FileText className="w-3 h-3 mr-1" />In Process</Badge>;
       case 'proof_uploaded':
-        return <Badge className="bg-green-100 text-green-800"><CheckCircle2 className="w-3 h-3 mr-1" />Proof Uploaded</Badge>;
+        return <Badge className="bg-cyan-100 text-cyan-800"><CheckCircle2 className="w-3 h-3 mr-1" />Proof Uploaded</Badge>;
+      case 'payment_initiated':
+        return <Badge className="bg-orange-100 text-orange-800"><Clock className="w-3 h-3 mr-1" />Payment Pending</Badge>;
+      case 'payment_received':
+        if (clerkPaymentReceived) {
+          return <Badge className="bg-green-100 text-green-800"><CheckCircle2 className="w-3 h-3 mr-1" />Payment Received</Badge>;
+        }
+        return <Badge className="bg-amber-100 text-amber-800"><Clock className="w-3 h-3 mr-1" />Awaiting Payment</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
@@ -264,7 +272,7 @@ export default function ClerkTasks() {
                           <p className="font-medium">{task.work_type?.name}</p>
                         </div>
                         <div className="flex flex-col items-end gap-1">
-                          {getStatusBadge(task.status)}
+                          {getStatusBadge(task.status, task.clerk_payment_received)}
                           {task.is_urgent && <Badge variant="destructive">Urgent</Badge>}
                         </div>
                       </div>
@@ -349,21 +357,54 @@ export default function ClerkTasks() {
                 <h3 className="font-medium text-muted-foreground">
                   Completed ({completedTasks.length})
                 </h3>
-                {completedTasks.map((task) => (
-                  <Card key={task.id} className="opacity-75">
-                    <CardContent className="p-3">
-                      <div className="flex justify-between items-center">
-                        <div>
-                          <p className="font-medium text-sm">{task.work_type?.name}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {format(new Date(task.created_at), 'dd MMM yyyy')}
-                          </p>
+                {completedTasks.map((task) => {
+                  const { platformFee, clerkReceivable } = calculateClerkEarnings(task.price);
+                  return (
+                    <Card key={task.id} className={task.clerk_payment_received ? 'border-green-200' : ''}>
+                      <CardContent className="p-3">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <p className="font-medium text-sm">{task.work_type?.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {format(new Date(task.created_at), 'dd MMM yyyy')}
+                            </p>
+                          </div>
+                          {getStatusBadge(task.status, task.clerk_payment_received)}
                         </div>
-                        {getStatusBadge(task.status)}
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                        
+                        {/* Payment Breakdown for Completed Tasks */}
+                        <div className="mt-2 pt-2 border-t space-y-1">
+                          <div className="flex justify-between text-xs">
+                            <span className="text-muted-foreground">Work Amount</span>
+                            <span>₹{task.price.toFixed(0)}</span>
+                          </div>
+                          <div className="flex justify-between text-xs text-destructive">
+                            <span>Platform Fee ({(commissionRate * 100).toFixed(0)}%)</span>
+                            <span>-₹{platformFee.toFixed(0)}</span>
+                          </div>
+                          <div className="flex justify-between text-sm font-medium">
+                            <span>Your Earnings</span>
+                            <span className={task.clerk_payment_received ? 'text-green-600' : ''}>
+                              ₹{clerkReceivable.toFixed(0)}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Payment Status Message */}
+                        {task.status === 'payment_received' && !task.clerk_payment_received && (
+                          <p className="text-xs text-amber-600 mt-2">
+                            ⏳ Your payment is being processed by admin
+                          </p>
+                        )}
+                        {task.clerk_payment_received && (
+                          <p className="text-xs text-green-600 mt-2">
+                            ✓ Payment credited to you
+                          </p>
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
             )}
           </>

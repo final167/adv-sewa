@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { UserPlus, Clock, CheckCircle, AlertCircle } from 'lucide-react';
+import { UserPlus, Clock, CheckCircle, AlertCircle, Eye, FileText, CreditCard } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
+import { AdminOrderDetailsDialog } from './AdminOrderDetailsDialog';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
 
@@ -21,6 +22,7 @@ interface Order {
   created_at: string;
   advocate_id: string;
   clerk_id: string | null;
+  clerk_payment_received: boolean;
   court: { name: string } | null;
   work_type: { name: string } | null;
 }
@@ -41,6 +43,8 @@ interface OrdersManagementProps {
 export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagementProps) {
   const [loading, setLoading] = useState<string | null>(null);
   const [selectedClerk, setSelectedClerk] = useState<Record<string, string>>({});
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const verifiedClerks = clerks.filter(c => c.verification_status === 'verified');
 
@@ -73,31 +77,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
     }
   };
 
-  const updateOrderStatus = async (orderId: string, status: OrderStatus) => {
-    setLoading(orderId);
-    try {
-      const updateData: Record<string, unknown> = { status };
-      if (status === 'completed') {
-        updateData.completed_at = new Date().toISOString();
-      }
-
-      const { error } = await supabase
-        .from('orders')
-        .update(updateData)
-        .eq('id', orderId);
-
-      if (error) throw error;
-
-      toast.success('Order status updated');
-      onRefresh();
-    } catch (error) {
-      toast.error('Failed to update status');
-    } finally {
-      setLoading(null);
-    }
-  };
-
-  const getStatusBadge = (status: OrderStatus, isUrgent: boolean) => {
+  const getStatusBadge = (status: OrderStatus, isUrgent: boolean, hasPaymentProof?: boolean) => {
     const badges = [];
     
     if (isUrgent) {
@@ -128,6 +108,31 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
     return <div className="flex flex-wrap gap-1">{badges}</div>;
   };
 
+  const getActionIndicator = (order: Order) => {
+    if (order.status === 'payment_initiated') {
+      return (
+        <div className="flex items-center gap-1 text-xs text-orange-600 mt-1">
+          <CreditCard className="w-3 h-3" />
+          <span>Payment verification needed</span>
+        </div>
+      );
+    }
+    if (order.status === 'payment_received' && !order.clerk_payment_received) {
+      return (
+        <div className="flex items-center gap-1 text-xs text-blue-600 mt-1">
+          <FileText className="w-3 h-3" />
+          <span>Mark clerk payment</span>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  const openDetails = (order: Order) => {
+    setSelectedOrder(order);
+    setDetailsOpen(true);
+  };
+
   const renderOrderCard = (order: Order) => (
     <Card key={order.id} className="mb-3">
       <CardContent className="pt-4">
@@ -137,6 +142,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
             <p className="text-sm text-muted-foreground">
               {order.work_type?.name} • {order.court?.name}
             </p>
+            {getActionIndicator(order)}
           </div>
           {getStatusBadge(order.status, order.is_urgent)}
         </div>
@@ -155,7 +161,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
         </div>
 
         {order.status === 'pending' && (
-          <div className="flex gap-2">
+          <div className="flex gap-2 mb-2">
             <Select
               value={selectedClerk[order.id] || ''}
               onValueChange={(value) => setSelectedClerk(prev => ({ ...prev, [order.id]: value }))}
@@ -187,53 +193,25 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
           </div>
         )}
 
-        {order.status === 'proof_uploaded' && (
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              className="flex-1"
-              onClick={() => updateOrderStatus(order.id, 'completed')}
-              disabled={loading === order.id}
-            >
-              <CheckCircle className="w-4 h-4 mr-1" />
-              Mark Complete
-            </Button>
-          </div>
-        )}
-
-        {order.status === 'completed' && (
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              className="flex-1"
-              onClick={() => updateOrderStatus(order.id, 'payment_initiated')}
-              disabled={loading === order.id}
-            >
-              Initiate Payment
-            </Button>
-          </div>
-        )}
-
-        {order.status === 'payment_initiated' && (
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              className="flex-1"
-              onClick={() => updateOrderStatus(order.id, 'payment_received')}
-              disabled={loading === order.id}
-            >
-              Confirm Payment
-            </Button>
-          </div>
+        {/* View Details Button for all orders with proofs or needing action */}
+        {['proof_uploaded', 'payment_initiated', 'payment_received', 'completed'].includes(order.status) && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="w-full"
+            onClick={() => openDetails(order)}
+          >
+            <Eye className="w-4 h-4 mr-2" />
+            View Details & Proofs
+          </Button>
         )}
       </CardContent>
     </Card>
   );
 
   const pendingOrders = orders.filter(o => o.status === 'pending');
-  const activeOrders = orders.filter(o => ['assigned', 'in_process', 'proof_uploaded'].includes(o.status));
-  const completedOrders = orders.filter(o => ['completed', 'payment_initiated', 'payment_received'].includes(o.status));
+  const activeOrders = orders.filter(o => ['assigned', 'in_process', 'proof_uploaded', 'payment_initiated'].includes(o.status));
+  const completedOrders = orders.filter(o => ['payment_received'].includes(o.status));
 
   return (
     <div className="space-y-4">
@@ -290,6 +268,14 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
           </Tabs>
         </CardContent>
       </Card>
+
+      {/* Order Details Dialog */}
+      <AdminOrderDetailsDialog
+        order={selectedOrder}
+        open={detailsOpen}
+        onOpenChange={setDetailsOpen}
+        onRefresh={onRefresh}
+      />
     </div>
   );
 }
