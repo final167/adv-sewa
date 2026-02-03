@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { toast } from 'sonner';
 import { 
   FileText, Eye, CheckCircle2, Clock, CreditCard, 
-  User, Image, Loader2, Wallet, AlertCircle
+  User, Image, Loader2, Wallet, AlertCircle, XCircle
 } from 'lucide-react';
 import { format } from 'date-fns';
 import type { Database } from '@/integrations/supabase/types';
@@ -120,6 +120,41 @@ export function AdminOrderDetailsDialog({
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
       onRefresh();
       toast.success('Clerk payment marked as received');
+    },
+    onError: (error: Error) => {
+      toast.error(error.message);
+    },
+    onSettled: () => {
+      setLoading(null);
+    },
+  });
+
+  // Reject payment proof - allows advocate to re-upload
+  const rejectPaymentProof = useMutation({
+    mutationFn: async (orderId: string) => {
+      setLoading('reject');
+      
+      // Delete existing payment proofs so advocate can re-upload
+      const { error: deleteError } = await supabase
+        .from('advocate_payment_proofs')
+        .delete()
+        .eq('order_id', orderId);
+
+      if (deleteError) throw deleteError;
+
+      // Reset status back to proof_uploaded
+      const { error: updateError } = await supabase
+        .from('orders')
+        .update({ status: 'proof_uploaded' })
+        .eq('id', orderId);
+
+      if (updateError) throw updateError;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-payment-proofs', order?.id] });
+      onRefresh();
+      toast.success('Payment proof rejected. Advocate can now re-upload.');
     },
     onError: (error: Error) => {
       toast.error(error.message);
@@ -279,23 +314,38 @@ export function AdminOrderDetailsDialog({
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                {/* Verify Advocate Payment */}
+              {/* Verify Advocate Payment */}
                 {order.status === 'payment_initiated' && hasPaymentProof && (
-                  <Button 
-                    className="w-full"
-                    onClick={() => updateOrderStatus.mutate({ 
-                      orderId: order.id, 
-                      status: 'payment_received' 
-                    })}
-                    disabled={loading !== null}
-                  >
-                    {loading === 'payment_received' ? (
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="w-4 h-4 mr-2" />
-                    )}
-                    Verify Advocate Payment
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button 
+                      className="flex-1"
+                      onClick={() => updateOrderStatus.mutate({ 
+                        orderId: order.id, 
+                        status: 'payment_received' 
+                      })}
+                      disabled={loading !== null}
+                    >
+                      {loading === 'payment_received' ? (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4 mr-2" />
+                      )}
+                      Approve Payment
+                    </Button>
+                    <Button 
+                      variant="destructive"
+                      className="flex-1"
+                      onClick={() => rejectPaymentProof.mutate(order.id)}
+                      disabled={loading !== null}
+                    >
+                      {loading === 'reject' ? (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      ) : (
+                        <XCircle className="w-4 h-4 mr-2" />
+                      )}
+                      Reject
+                    </Button>
+                  </div>
                 )}
 
                 {/* Mark Clerk Payment Received */}
