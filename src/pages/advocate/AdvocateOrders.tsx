@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Loader2, FileText, Clock, CheckCircle2, CreditCard, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
+import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner';
 
 const statusConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
   pending: { label: 'Pending', color: 'bg-yellow-100 text-yellow-800', icon: Clock },
@@ -44,6 +45,9 @@ export default function AdvocateOrders() {
   return (
     <BottomNav>
       <div className="p-4 max-w-md mx-auto space-y-4">
+        {/* Pending Payment Warning Banner */}
+        <PendingPaymentBanner />
+
         <div>
           <h1 className="text-2xl font-bold">My Orders</h1>
           <p className="text-muted-foreground text-sm">Track your court work requests</p>

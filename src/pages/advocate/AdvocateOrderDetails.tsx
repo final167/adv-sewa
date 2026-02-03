@@ -8,12 +8,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { 
   ArrowLeft, Loader2, FileText, Clock, CheckCircle2, CreditCard, 
-  Upload, Eye, X, QrCode, Building2, Copy, Image, AlertCircle
+  Upload, Eye, X, QrCode, Building2, Copy, Image, AlertCircle, AlertTriangle
 } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, addHours, differenceInHours, differenceInMinutes } from 'date-fns';
+
+const PAYMENT_DEADLINE_HOURS = 48;
 
 interface PaymentSetting {
   setting_key: string;
@@ -26,7 +29,7 @@ const statusConfig: Record<string, { label: string; color: string; icon: React.E
   in_process: { label: 'In Process', color: 'bg-purple-100 text-purple-800', icon: FileText },
   proof_uploaded: { label: 'Proof Uploaded', color: 'bg-indigo-100 text-indigo-800', icon: FileText },
   completed: { label: 'Completed', color: 'bg-green-100 text-green-800', icon: CheckCircle2 },
-  payment_initiated: { label: 'Payment Initiated', color: 'bg-orange-100 text-orange-800', icon: CreditCard },
+  payment_initiated: { label: 'Payment Verification Pending', color: 'bg-orange-100 text-orange-800', icon: CreditCard },
   payment_received: { label: 'Payment Received', color: 'bg-emerald-100 text-emerald-800', icon: CheckCircle2 },
 };
 
@@ -42,6 +45,7 @@ export default function AdvocateOrderDetails() {
   const [uploading, setUploading] = useState(false);
   const [proofViewerOpen, setProofViewerOpen] = useState(false);
   const [viewingProofUrl, setViewingProofUrl] = useState<string | null>(null);
+  const [countdown, setCountdown] = useState({ hours: 0, minutes: 0 });
   
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -118,6 +122,23 @@ export default function AdvocateOrderDetails() {
       filePreviews.forEach(url => URL.revokeObjectURL(url));
     };
   }, [filePreviews]);
+
+  // Countdown timer for payment deadline
+  useEffect(() => {
+    if (!order?.completed_at || order.status !== 'proof_uploaded') return;
+
+    const updateCountdown = () => {
+      const deadline = addHours(new Date(order.completed_at), PAYMENT_DEADLINE_HOURS);
+      const now = new Date();
+      const hoursRemaining = Math.max(0, differenceInHours(deadline, now));
+      const minutesRemaining = Math.max(0, differenceInMinutes(deadline, now) % 60);
+      setCountdown({ hours: hoursRemaining, minutes: minutesRemaining });
+    };
+
+    updateCountdown();
+    const interval = setInterval(updateCountdown, 60000);
+    return () => clearInterval(interval);
+  }, [order?.completed_at, order?.status]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -258,7 +279,10 @@ export default function AdvocateOrderDetails() {
   const hasClerkProof = clerkProofs && clerkProofs.length > 0;
   const canMakePayment = order.status === 'proof_uploaded' && hasClerkProof;
   const existingPaymentProofCount = paymentProofs?.length || 0;
-  const canUploadMore = existingPaymentProofCount < 2;
+  // Lock re-upload once payment proof is submitted (unless admin rejects)
+  const canUploadMore = order.status === 'proof_uploaded' && existingPaymentProofCount < 2;
+  const isPaymentLocked = order.status === 'payment_initiated' || order.status === 'payment_received';
+  const isUrgentCountdown = countdown.hours < 12;
 
   const hasUpiDetails = paymentSettings?.upi_id;
   const hasBankDetails = paymentSettings?.account_number && paymentSettings?.bank_name;
@@ -266,7 +290,7 @@ export default function AdvocateOrderDetails() {
 
   return (
     <BottomNav>
-      <div className="p-4 max-w-md mx-auto space-y-4">
+      <div className="p-4 max-w-md mx-auto space-y-4 pb-28">
         {/* Header */}
         <div className="flex items-center gap-3">
           <Button 
@@ -281,6 +305,29 @@ export default function AdvocateOrderDetails() {
             <p className="text-sm text-muted-foreground font-mono">{order.order_number}</p>
           </div>
         </div>
+
+        {/* Payment Pending Warning Banner */}
+        {canMakePayment && (
+          <Alert variant="destructive" className={`border-2 ${isUrgentCountdown ? 'border-red-500 bg-red-50 dark:bg-red-950/30' : 'border-orange-500 bg-orange-50 dark:bg-orange-950/30'}`}>
+            <AlertTriangle className="h-5 w-5" />
+            <AlertTitle className="text-base font-semibold">
+              Payment Pending – Complete payment to proceed
+            </AlertTitle>
+            <AlertDescription className="mt-2 space-y-2">
+              <div className="flex items-center gap-2 text-sm">
+                <Clock className="h-4 w-4" />
+                <span className="font-medium">
+                  Time remaining: {countdown.hours}h {countdown.minutes}m
+                </span>
+              </div>
+              {isUrgentCountdown && (
+                <p className="text-sm font-medium text-red-700 dark:text-red-300">
+                  ⚠️ Complete payment urgently to avoid delays!
+                </p>
+              )}
+            </AlertDescription>
+          </Alert>
+        )}
 
         {/* Order Status Card */}
         <Card>
@@ -399,11 +446,16 @@ export default function AdvocateOrderDetails() {
 
               {/* Payment Status Messages */}
               {order.status === 'payment_initiated' && (
-                <div className="flex items-center gap-2 p-3 bg-orange-50 dark:bg-orange-950/20 rounded-lg border border-orange-200 dark:border-orange-800">
-                  <Clock className="w-4 h-4 text-orange-600" />
-                  <span className="text-sm text-orange-800 dark:text-orange-200">
-                    Payment verification pending from admin
-                  </span>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 p-3 bg-orange-50 dark:bg-orange-950/20 rounded-lg border border-orange-200 dark:border-orange-800">
+                    <Clock className="w-4 h-4 text-orange-600" />
+                    <span className="text-sm text-orange-800 dark:text-orange-200">
+                      Payment verification pending from admin
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Your payment proof has been submitted. Re-upload is locked until admin review.
+                  </p>
                 </div>
               )}
 
@@ -416,26 +468,11 @@ export default function AdvocateOrderDetails() {
                 </div>
               )}
 
-              {/* Make Payment Button */}
-              {canMakePayment && canUploadMore && (
-                <Button 
-                  className="w-full"
-                  onClick={() => setPaymentDialogOpen(true)}
-                >
-                  <CreditCard className="w-4 h-4 mr-2" />
-                  Make Payment
-                </Button>
-              )}
-
-              {order.status === 'payment_initiated' && canUploadMore && (
-                <Button 
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => setPaymentDialogOpen(true)}
-                >
-                  <Upload className="w-4 h-4 mr-2" />
-                  Upload Additional Proof ({2 - existingPaymentProofCount} remaining)
-                </Button>
+              {/* Note about locked status */}
+              {isPaymentLocked && (
+                <p className="text-xs text-muted-foreground text-center">
+                  Payment proof cannot be modified after submission.
+                </p>
               )}
             </CardContent>
           </Card>
@@ -667,6 +704,22 @@ export default function AdvocateOrderDetails() {
             )}
           </DialogContent>
         </Dialog>
+
+        {/* Sticky PAY NOW Button */}
+        {canMakePayment && (
+          <div className="fixed bottom-20 left-0 right-0 p-4 bg-gradient-to-t from-background via-background to-transparent pointer-events-none z-40">
+            <div className="max-w-md mx-auto pointer-events-auto">
+              <Button 
+                size="lg"
+                className="w-full bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-lg"
+                onClick={() => setPaymentDialogOpen(true)}
+              >
+                <CreditCard className="w-5 h-5 mr-2" />
+                PAY NOW - ₹{Number(order.price)}
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </BottomNav>
   );
