@@ -1,10 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
-import { CreditCard, Building2, QrCode, Percent, Save } from 'lucide-react';
+import { CreditCard, Building2, QrCode, Percent, Save, Upload, Loader2, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -21,6 +20,7 @@ interface PaymentSettingsProps {
 export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploadingQr, setUploadingQr] = useState(false);
   const [settings, setSettings] = useState<Record<string, string>>({
     upi_id: '',
     bank_name: '',
@@ -30,6 +30,7 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
     qr_code_url: '',
     commission_percent: '18'
   });
+  const qrInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetchSettings();
@@ -58,11 +59,96 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
     }
   };
 
+  const handleQrUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please upload an image file');
+      return;
+    }
+
+    setUploadingQr(true);
+    try {
+      // Delete existing QR if any
+      if (settings.qr_code_url) {
+        const existingPath = settings.qr_code_url.split('/admin-assets/')[1];
+        if (existingPath) {
+          await supabase.storage.from('admin-assets').remove([existingPath]);
+        }
+      }
+
+      // Upload new QR
+      const fileExt = file.name.split('.').pop();
+      const filePath = `qr-code.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('admin-assets')
+        .upload(filePath, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('admin-assets')
+        .getPublicUrl(filePath);
+
+      // Add cache buster to force reload
+      const urlWithCacheBuster = `${publicUrl}?t=${Date.now()}`;
+
+      // Update in payment_settings
+      const { error: updateError } = await supabase
+        .from('payment_settings')
+        .update({ setting_value: urlWithCacheBuster })
+        .eq('setting_key', 'qr_code_url');
+
+      if (updateError) throw updateError;
+
+      setSettings(prev => ({ ...prev, qr_code_url: urlWithCacheBuster }));
+      toast.success('QR Code uploaded successfully');
+    } catch (error) {
+      toast.error('Failed to upload QR code');
+      console.error(error);
+    } finally {
+      setUploadingQr(false);
+      if (qrInputRef.current) qrInputRef.current.value = '';
+    }
+  };
+
+  const handleRemoveQr = async () => {
+    setUploadingQr(true);
+    try {
+      // Remove from storage
+      if (settings.qr_code_url) {
+        const existingPath = settings.qr_code_url.split('/admin-assets/')[1]?.split('?')[0];
+        if (existingPath) {
+          await supabase.storage.from('admin-assets').remove([existingPath]);
+        }
+      }
+
+      // Update in payment_settings
+      const { error } = await supabase
+        .from('payment_settings')
+        .update({ setting_value: '' })
+        .eq('setting_key', 'qr_code_url');
+
+      if (error) throw error;
+
+      setSettings(prev => ({ ...prev, qr_code_url: '' }));
+      toast.success('QR Code removed');
+    } catch (error) {
+      toast.error('Failed to remove QR code');
+    } finally {
+      setUploadingQr(false);
+    }
+  };
+
   const handleSave = async () => {
     setSaving(true);
     try {
-      // Update each setting
+      // Update each setting except qr_code_url (handled separately)
       for (const [key, value] of Object.entries(settings)) {
+        if (key === 'qr_code_url') continue; // QR is handled via upload
         const { error } = await supabase
           .from('payment_settings')
           .update({ setting_value: value })
@@ -123,6 +209,79 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
         </CardContent>
       </Card>
 
+      {/* QR Code Upload */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <QrCode className="w-5 h-5" />
+            Payment QR Code
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <input
+            type="file"
+            ref={qrInputRef}
+            accept="image/*"
+            onChange={handleQrUpload}
+            className="hidden"
+          />
+
+          {settings.qr_code_url ? (
+            <div className="space-y-3">
+              <div className="flex justify-center">
+                <img 
+                  src={settings.qr_code_url} 
+                  alt="Payment QR Code" 
+                  className="w-48 h-48 object-contain rounded-lg border bg-white"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => qrInputRef.current?.click()}
+                  disabled={uploadingQr}
+                >
+                  {uploadingQr ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Upload className="w-4 h-4 mr-2" />
+                  )}
+                  Replace QR
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={handleRemoveQr}
+                  disabled={uploadingQr}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="text-center py-6 border-2 border-dashed rounded-lg">
+              <QrCode className="w-10 h-10 mx-auto text-muted-foreground mb-2" />
+              <p className="text-sm text-muted-foreground mb-3">No QR code uploaded</p>
+              <Button
+                variant="outline"
+                onClick={() => qrInputRef.current?.click()}
+                disabled={uploadingQr}
+              >
+                {uploadingQr ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Upload className="w-4 h-4 mr-2" />
+                )}
+                Upload QR Code
+              </Button>
+            </div>
+          )}
+          <p className="text-xs text-muted-foreground text-center">
+            This QR code will be shown to advocates for payment
+          </p>
+        </CardContent>
+      </Card>
+
       {/* UPI Settings */}
       <Card>
         <CardHeader>
@@ -131,7 +290,7 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
             UPI Payment
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent>
           <div>
             <Label htmlFor="upi_id">UPI ID</Label>
             <Input
@@ -140,18 +299,6 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
               onChange={(e) => updateSetting('upi_id', e.target.value)}
               placeholder="example@upi"
             />
-          </div>
-          <div>
-            <Label htmlFor="qr_code_url">QR Code URL</Label>
-            <Input
-              id="qr_code_url"
-              value={settings.qr_code_url}
-              onChange={(e) => updateSetting('qr_code_url', e.target.value)}
-              placeholder="https://..."
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              URL to your payment QR code image
-            </p>
           </div>
         </CardContent>
       </Card>

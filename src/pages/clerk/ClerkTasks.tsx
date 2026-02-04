@@ -391,15 +391,21 @@ export default function ClerkTasks() {
                         </div>
 
                         {/* Payment Status Message */}
-                        {task.status === 'payment_received' && !task.clerk_payment_received && (
-                          <p className="text-xs text-amber-600 mt-2">
-                            ⏳ Your payment is being processed by admin
-                          </p>
+                        {['proof_uploaded', 'payment_initiated', 'payment_received'].includes(task.status) && !task.clerk_payment_received && (
+                          <div className="flex items-center gap-2 mt-2 p-2 bg-amber-50 dark:bg-amber-950/30 rounded border border-amber-200 dark:border-amber-800">
+                            <Clock className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                            <span className="text-xs text-amber-700 dark:text-amber-300">
+                              Payment Pending from Admin
+                            </span>
+                          </div>
                         )}
                         {task.clerk_payment_received && (
-                          <p className="text-xs text-green-600 mt-2">
-                            ✓ Payment credited to you
-                          </p>
+                          <div className="flex items-center gap-2 mt-2 p-2 bg-green-50 dark:bg-green-950/30 rounded border border-green-200 dark:border-green-800">
+                            <CheckCircle2 className="w-4 h-4 text-green-600 flex-shrink-0" />
+                            <span className="text-xs text-green-700 dark:text-green-300">
+                              Payment Received from Admin
+                            </span>
+                          </div>
                         )}
                       </CardContent>
                     </Card>
