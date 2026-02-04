@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { toast } from 'sonner';
 import { 
   ArrowLeft, Loader2, FileText, Clock, CheckCircle2, CreditCard, 
-  Upload, Eye, X, QrCode, Building2, Copy, Image, Bell, AlertCircle
+  Upload, Eye, X, Building2, Copy, Image, Bell, AlertCircle
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { StickyPayNowButton } from '@/components/advocate/PendingPaymentBanner';
@@ -473,15 +473,17 @@ export default function AdvocateOrderDetails() {
             <div className="space-y-4">
               {/* Payment Instructions */}
               <div className="space-y-3">
+                {/* QR Code - Primary Payment Method */}
                 {hasQrCode && (
                   <div className="flex flex-col items-center p-4 bg-muted rounded-lg">
-                    <QrCode className="w-5 h-5 mb-2 text-muted-foreground" />
+                    <h3 className="text-lg font-semibold mb-1">Make Your Payment</h3>
+                    <p className="text-sm text-muted-foreground mb-4">Scan the QR code to complete payment</p>
                     <img 
                       src={paymentSettings.qr_code_url} 
                       alt="Payment QR Code" 
-                      className="w-40 h-40 object-contain rounded-lg border"
+                      className="w-48 h-48 object-contain rounded-lg border bg-white"
                     />
-                    <p className="text-xs text-muted-foreground mt-2">Scan to pay</p>
+                    <p className="text-sm font-medium mt-3">Amount: ₹{Number(order.price)}</p>
                   </div>
                 )}
 
