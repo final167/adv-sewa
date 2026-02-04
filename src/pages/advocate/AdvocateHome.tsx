@@ -11,8 +11,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import { Building2, FileText, AlertCircle, ChevronRight, Loader2, Gift, Ban } from 'lucide-react';
-import { PendingPaymentBanner, usePendingPayment } from '@/components/advocate/PendingPaymentBanner';
+import { Building2, FileText, AlertCircle, ChevronRight, Loader2, Gift } from 'lucide-react';
+import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner';
 
 type CreateStep = 'request' | 'confirm';
 
@@ -30,9 +30,6 @@ export default function AdvocateHome() {
   const [isUrgent, setIsUrgent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [commissionRate, setCommissionRate] = useState(0.18);
-
-  // Check for pending payments (blocks new order creation)
-  const { hasPendingPayment, pendingPaymentInfo } = usePendingPayment();
 
   // Fetch profile for discount eligibility
   const { data: profile } = useQuery({
@@ -394,7 +391,7 @@ export default function AdvocateHome() {
   return (
     <BottomNav>
       <div className="p-4 max-w-md mx-auto space-y-4">
-        {/* Pending Payment Warning Banner */}
+        {/* Pending Payment Reminder Banner (non-blocking) */}
         <PendingPaymentBanner />
 
         <div>
@@ -404,47 +401,21 @@ export default function AdvocateHome() {
           </p>
         </div>
 
-        {/* Blocked State - Cannot create new orders */}
-        {hasPendingPayment && pendingPaymentInfo && (
-          <Card className="border-red-300 bg-red-50 dark:bg-red-950/20">
-            <CardContent className="py-6 text-center">
-              <Ban className="w-12 h-12 mx-auto text-red-500 mb-3" />
-              <h3 className="font-semibold text-red-800 dark:text-red-200 mb-2">
-                New Order Creation Blocked
-              </h3>
-              <p className="text-sm text-red-700 dark:text-red-300 mb-4">
-                Complete payment for Order #{pendingPaymentInfo.orderNumber} to create new requests.
-              </p>
-              <Button 
-                className="bg-red-600 hover:bg-red-700"
-                onClick={() => navigate(`/advocate/orders/${pendingPaymentInfo.orderId}`)}
-              >
-                Complete Payment Now
-              </Button>
-            </CardContent>
-          </Card>
-        )}
+        {/* Progress indicator - 2 steps */}
+        <div className="flex gap-1">
+          {['request', 'confirm'].map((s, i) => (
+            <div 
+              key={s}
+              className={`h-1 flex-1 rounded-full ${
+                ['request', 'confirm'].indexOf(step) >= i 
+                  ? 'bg-primary' 
+                  : 'bg-muted'
+              }`}
+            />
+          ))}
+        </div>
 
-        {/* Only show form if no pending payments */}
-        {!hasPendingPayment && (
-          <>
-            {/* Progress indicator - 2 steps */}
-            <div className="flex gap-1">
-              {['request', 'confirm'].map((s, i) => (
-                <div 
-                  key={s}
-                  className={`h-1 flex-1 rounded-full ${
-                    ['request', 'confirm'].indexOf(step) >= i 
-                      ? 'bg-primary' 
-                      : 'bg-muted'
-                  }`}
-                />
-              ))}
-            </div>
-
-            {renderStep()}
-          </>
-        )}
+        {renderStep()}
       </div>
     </BottomNav>
   );
