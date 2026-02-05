@@ -13,7 +13,7 @@ interface PendingPaymentInfo {
 export function usePendingPayment() {
   const { user } = useAuth();
 
-  // Fetch orders with status 'proof_uploaded' (payment pending)
+   // Fetch orders with status 'proof_uploaded' (payment pending) - NOT 'payment_initiated' since that means proof was submitted
   const { data: pendingPaymentOrders, refetch } = useQuery({
     queryKey: ['pending-payment-orders', user?.id],
     queryFn: async () => {

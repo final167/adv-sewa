@@ -10,8 +10,8 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { 
-  ArrowLeft, Loader2, FileText, Clock, CheckCircle2, CreditCard, 
-  Upload, Eye, X, Building2, Copy, Image, Bell, AlertCircle
+   ArrowLeft, Loader2, FileText, Clock, CheckCircle2, CreditCard,
+   Upload, Eye, X, Building2, Copy, Image, Bell, AlertCircle, PartyPopper
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { StickyPayNowButton } from '@/components/advocate/PendingPaymentBanner';
@@ -31,6 +31,8 @@ const statusConfig: Record<string, { label: string; color: string; icon: React.E
   payment_received: { label: 'Payment Received', color: 'bg-emerald-100 text-emerald-800', icon: CheckCircle2 },
 };
 
+const THANK_YOU_SHOWN_KEY = 'advsewa_thankyou_shown_orders';
+
 export default function AdvocateOrderDetails() {
   const { orderId } = useParams<{ orderId: string }>();
   const navigate = useNavigate();
@@ -43,6 +45,7 @@ export default function AdvocateOrderDetails() {
   const [uploading, setUploading] = useState(false);
   const [proofViewerOpen, setProofViewerOpen] = useState(false);
   const [viewingProofUrl, setViewingProofUrl] = useState<string | null>(null);
+   const [showThankYouPopup, setShowThankYouPopup] = useState(false);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -193,15 +196,24 @@ export default function AdvocateOrderDetails() {
         .eq('id', orderId);
 
       if (updateError) throw updateError;
+
+       // Mark this order as having shown the thank you popup
+       const shownOrders = JSON.parse(localStorage.getItem(THANK_YOU_SHOWN_KEY) || '[]');
+       if (!shownOrders.includes(orderId)) {
+         shownOrders.push(orderId);
+         localStorage.setItem(THANK_YOU_SHOWN_KEY, JSON.stringify(shownOrders));
+       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['advocate-order-details', orderId] });
       queryClient.invalidateQueries({ queryKey: ['advocate-payment-proofs', orderId] });
+       queryClient.invalidateQueries({ queryKey: ['pending-payment-orders'] });
       setPaymentDialogOpen(false);
       setSelectedFiles([]);
       filePreviews.forEach(url => URL.revokeObjectURL(url));
       setFilePreviews([]);
-      toast.success('Payment proof uploaded successfully');
+       // Show thank you popup
+       setShowThankYouPopup(true);
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Failed to upload payment proof');
@@ -262,6 +274,8 @@ export default function AdvocateOrderDetails() {
   // Lock re-upload once payment proof is submitted (unless admin rejects)
   const canUploadMore = order.status === 'proof_uploaded' && existingPaymentProofCount < 2;
   const isPaymentLocked = order.status === 'payment_initiated' || order.status === 'payment_received';
+   // Check if payment proof has been submitted (hide Pay Now banner in this case)
+   const hasSubmittedPaymentProof = existingPaymentProofCount > 0 || order.status === 'payment_initiated' || order.status === 'payment_received';
 
   const hasUpiDetails = paymentSettings?.upi_id;
   const hasBankDetails = paymentSettings?.account_number && paymentSettings?.bank_name;
@@ -285,8 +299,8 @@ export default function AdvocateOrderDetails() {
           </div>
         </div>
 
-        {/* Payment Pending Soft Reminder */}
-        {canMakePayment && (
+         {/* Payment Pending Soft Reminder - Only show if no payment proof submitted */}
+         {canMakePayment && !hasSubmittedPaymentProof && (
           <div className="flex items-center gap-3 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg">
             <Bell className="h-4 w-4 text-amber-600 flex-shrink-0" />
             <p className="text-sm text-amber-800 dark:text-amber-200">
@@ -676,7 +690,7 @@ export default function AdvocateOrderDetails() {
         </Dialog>
 
         {/* Sticky PAY NOW Button */}
-        {canMakePayment && (
+         {canMakePayment && !hasSubmittedPaymentProof && (
           <div className="fixed bottom-20 left-0 right-0 p-4 bg-gradient-to-t from-background via-background to-transparent pointer-events-none z-40">
             <div className="max-w-md mx-auto pointer-events-auto">
               <Button 
@@ -690,6 +704,28 @@ export default function AdvocateOrderDetails() {
             </div>
           </div>
         )}
+
+         {/* Thank You Popup - Shows only once per order */}
+         <Dialog open={showThankYouPopup} onOpenChange={setShowThankYouPopup}>
+           <DialogContent className="text-center">
+             <DialogHeader>
+               <div className="flex justify-center mb-4">
+                 <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center">
+                   <PartyPopper className="w-8 h-8 text-green-600" />
+                 </div>
+               </div>
+               <DialogTitle className="text-xl">Thank You!</DialogTitle>
+               <DialogDescription className="text-base">
+                 Thank you for making the payment. Your payment proof has been submitted and is now pending verification.
+               </DialogDescription>
+             </DialogHeader>
+             <DialogFooter className="sm:justify-center">
+               <Button onClick={() => setShowThankYouPopup(false)}>
+                 Got it!
+               </Button>
+             </DialogFooter>
+           </DialogContent>
+         </Dialog>
       </div>
     </BottomNav>
   );
