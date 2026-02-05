@@ -3,13 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Shield, LogOut, Users, FileText, Settings, RefreshCw, CreditCard } from 'lucide-react';
+ import { Shield, LogOut, Users, FileText, Settings, RefreshCw, CreditCard, MessageSquare } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { AdminStats } from './components/AdminStats';
 import { UserVerification } from './components/UserVerification';
 import { OrdersManagement } from './components/OrdersManagement';
 import { WorkTypeManagement } from './components/WorkTypeManagement';
 import { PaymentSettings } from './components/PaymentSettings';
+ import { AdminSupportTickets } from '@/components/admin/AdminSupportTickets';
 import type { Database } from '@/integrations/supabase/types';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
@@ -151,7 +152,7 @@ export default function AdminDashboard() {
       {/* Content */}
       <div className="max-w-2xl mx-auto px-4 py-4">
         <Tabs defaultValue="overview" className="w-full">
-          <TabsList className="grid w-full grid-cols-5 mb-4">
+           <TabsList className="grid w-full grid-cols-6 mb-4">
             <TabsTrigger value="overview" className="text-xs px-1">
               Overview
             </TabsTrigger>
@@ -171,6 +172,10 @@ export default function AdminDashboard() {
               <CreditCard className="w-3 h-3 mr-1" />
               Pay
             </TabsTrigger>
+             <TabsTrigger value="support" className="text-xs px-1">
+               <MessageSquare className="w-3 h-3 mr-1" />
+               Help
+             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview">
@@ -203,6 +208,10 @@ export default function AdminDashboard() {
           <TabsContent value="payments">
             <PaymentSettings onRefresh={fetchData} />
           </TabsContent>
+
+           <TabsContent value="support">
+             <AdminSupportTickets />
+           </TabsContent>
         </Tabs>
       </div>
     </div>

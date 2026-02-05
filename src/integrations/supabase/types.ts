@@ -55,6 +55,83 @@ export type Database = {
           },
         ]
       }
+      clerk_payment_details: {
+        Row: {
+          account_holder_name: string | null
+          account_number: string | null
+          clerk_id: string
+          created_at: string
+          id: string
+          ifsc_code: string | null
+          qr_image_url: string | null
+          updated_at: string
+          upi_id: string | null
+        }
+        Insert: {
+          account_holder_name?: string | null
+          account_number?: string | null
+          clerk_id: string
+          created_at?: string
+          id?: string
+          ifsc_code?: string | null
+          qr_image_url?: string | null
+          updated_at?: string
+          upi_id?: string | null
+        }
+        Update: {
+          account_holder_name?: string | null
+          account_number?: string | null
+          clerk_id?: string
+          created_at?: string
+          id?: string
+          ifsc_code?: string | null
+          qr_image_url?: string | null
+          updated_at?: string
+          upi_id?: string | null
+        }
+        Relationships: []
+      }
+      clerk_payment_history: {
+        Row: {
+          amount: number
+          clerk_id: string
+          created_by: string
+          id: string
+          notes: string | null
+          order_id: string | null
+          paid_at: string
+          payment_mode: string | null
+        }
+        Insert: {
+          amount: number
+          clerk_id: string
+          created_by: string
+          id?: string
+          notes?: string | null
+          order_id?: string | null
+          paid_at?: string
+          payment_mode?: string | null
+        }
+        Update: {
+          amount?: number
+          clerk_id?: string
+          created_by?: string
+          id?: string
+          notes?: string | null
+          order_id?: string | null
+          paid_at?: string
+          payment_mode?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clerk_payment_history_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       courts: {
         Row: {
           address: string | null
@@ -82,6 +159,39 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          created_at: string
+          data: Json | null
+          id: string
+          is_read: boolean
+          message: string
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data?: Json | null
+          id?: string
+          is_read?: boolean
+          message: string
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json | null
+          id?: string
+          is_read?: boolean
+          message?: string
+          title?: string
+          type?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -227,6 +337,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          address: string | null
           avatar_url: string | null
           clerk_id_url: string | null
           created_at: string
@@ -241,6 +352,7 @@ export type Database = {
           verification_status: string | null
         }
         Insert: {
+          address?: string | null
           avatar_url?: string | null
           clerk_id_url?: string | null
           created_at?: string
@@ -255,6 +367,7 @@ export type Database = {
           verification_status?: string | null
         }
         Update: {
+          address?: string | null
           avatar_url?: string | null
           clerk_id_url?: string | null
           created_at?: string
@@ -269,6 +382,103 @@ export type Database = {
           verification_status?: string | null
         }
         Relationships: []
+      }
+      support_tickets: {
+        Row: {
+          category_id: string | null
+          created_at: string
+          id: string
+          message: string
+          status: string
+          subject: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category_id?: string | null
+          created_at?: string
+          id?: string
+          message: string
+          status?: string
+          subject: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string
+          id?: string
+          message?: string
+          status?: string
+          subject?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_tickets_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "ticket_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ticket_categories: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
+      ticket_replies: {
+        Row: {
+          created_at: string
+          id: string
+          is_admin_reply: boolean
+          message: string
+          ticket_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_admin_reply?: boolean
+          message: string
+          ticket_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_admin_reply?: boolean
+          message?: string
+          ticket_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_replies_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
