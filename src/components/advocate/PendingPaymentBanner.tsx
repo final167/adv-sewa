@@ -13,7 +13,8 @@ interface PendingPaymentInfo {
 export function usePendingPayment() {
   const { user } = useAuth();
 
-   // Fetch orders with status 'proof_uploaded' (payment pending) - NOT 'payment_initiated' since that means proof was submitted
+  // Fetch orders with status 'proof_uploaded' (payment pending)
+  // Orders with 'payment_initiated' or later are treated as payment-done
   const { data: pendingPaymentOrders, refetch } = useQuery({
     queryKey: ['pending-payment-orders', user?.id],
     queryFn: async () => {
@@ -27,14 +28,14 @@ export function usePendingPayment() {
           work_type:work_types(name)
         `)
         .eq('advocate_id', user?.id)
-        .eq('status', 'proof_uploaded')
+        .eq('status', 'proof_uploaded') // Only fetch proof_uploaded, NOT payment_initiated
         .order('created_at', { ascending: true });
       
       if (error) throw error;
       return data;
     },
     enabled: !!user?.id,
-    refetchInterval: 60000, // Refresh every minute
+    refetchInterval: 30000, // Refresh every 30 seconds for realtime feel
   });
 
   const hasPendingPayment = pendingPaymentOrders && pendingPaymentOrders.length > 0;

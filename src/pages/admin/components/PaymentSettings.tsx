@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CreditCard, Building2, QrCode, Percent, Save, Upload, Loader2, Trash2 } from 'lucide-react';
+import { CreditCard, Building2, QrCode, Percent, Save, Upload, Loader2, Trash2, Phone } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -28,7 +28,8 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
     ifsc_code: '',
     account_holder: '',
     qr_code_url: '',
-    commission_percent: '18'
+    commission_percent: '18',
+    customer_care_phone: ''
   });
   const qrInputRef = useRef<HTMLInputElement>(null);
 
@@ -182,6 +183,32 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
 
   return (
     <div className="space-y-4">
+      {/* Customer Care Phone */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Phone className="w-5 h-5" />
+            Customer Care
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            <Label htmlFor="customer_care_phone">Phone Number (10 digits)</Label>
+            <Input
+              id="customer_care_phone"
+              type="tel"
+              value={settings.customer_care_phone}
+              onChange={(e) => updateSetting('customer_care_phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
+              placeholder="9876543210"
+              maxLength={10}
+            />
+            <p className="text-xs text-muted-foreground">
+              This number will be shown to advocates and clerks for support
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Commission Settings */}
       <Card>
         <CardHeader>

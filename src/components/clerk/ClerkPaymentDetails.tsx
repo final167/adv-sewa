@@ -198,9 +198,16 @@
      );
    }
  
-   return (
-     <div className="space-y-4">
-       {/* Bank Details */}
+    return (
+      <div className="space-y-4">
+        {/* Informational Note */}
+        <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg">
+          <p className="text-sm text-amber-800 dark:text-amber-200">
+            <strong>Note:</strong> To receive payments, please ensure that at least ONE of the following payment details is filled: Bank Account, UPI ID, or QR Code.
+          </p>
+        </div>
+
+        {/* Bank Details */}
        <Card>
          <CardHeader>
            <CardTitle className="text-base flex items-center gap-2">
