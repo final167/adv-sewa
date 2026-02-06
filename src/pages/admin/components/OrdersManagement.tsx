@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { UserPlus, Clock, CheckCircle, AlertCircle, Eye, FileText, CreditCard } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { UserPlus, Clock, CheckCircle, AlertCircle, Eye, FileText, CreditCard, UserCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
@@ -45,30 +46,51 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
   const [selectedClerk, setSelectedClerk] = useState<Record<string, string>>({});
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  
+  // Confirmation dialog state
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [orderToAssign, setOrderToAssign] = useState<Order | null>(null);
+  const [clerkToAssign, setClerkToAssign] = useState<Clerk | null>(null);
 
   const verifiedClerks = clerks.filter(c => c.verification_status === 'verified');
 
-  const assignClerk = async (orderId: string) => {
-    const clerkId = selectedClerk[orderId];
+  // Open confirmation dialog
+  const handleAssignClick = (order: Order) => {
+    const clerkId = selectedClerk[order.id];
     if (!clerkId) {
       toast.error('Please select a clerk first');
       return;
     }
+    const clerk = verifiedClerks.find(c => c.user_id === clerkId);
+    if (!clerk) return;
+    
+    setOrderToAssign(order);
+    setClerkToAssign(clerk);
+    setConfirmDialogOpen(true);
+  };
 
-    setLoading(orderId);
+  // Confirm and assign clerk
+  const confirmAssign = async () => {
+    if (!orderToAssign || !clerkToAssign) return;
+
+    setLoading(orderToAssign.id);
     try {
       const { error } = await supabase
         .from('orders')
         .update({
-          clerk_id: clerkId,
+          clerk_id: clerkToAssign.user_id,
           status: 'assigned' as OrderStatus,
           assigned_at: new Date().toISOString()
         })
-        .eq('id', orderId);
+        .eq('id', orderToAssign.id);
 
       if (error) throw error;
 
       toast.success('Clerk assigned successfully');
+      setConfirmDialogOpen(false);
+      setOrderToAssign(null);
+      setClerkToAssign(null);
+      setSelectedClerk(prev => ({ ...prev, [orderToAssign.id]: '' }));
       onRefresh();
     } catch (error) {
       toast.error('Failed to assign clerk');
@@ -185,10 +207,11 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
             </Select>
             <Button
               size="sm"
-              onClick={() => assignClerk(order.id)}
+              onClick={() => handleAssignClick(order)}
               disabled={loading === order.id || !selectedClerk[order.id]}
             >
-              <UserPlus className="w-4 h-4" />
+              <UserCheck className="w-4 h-4 mr-1" />
+              Assign
             </Button>
           </div>
         )}
@@ -276,6 +299,73 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
         onOpenChange={setDetailsOpen}
         onRefresh={onRefresh}
       />
+
+      {/* Clerk Assignment Confirmation Dialog */}
+      <Dialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserCheck className="w-5 h-5" />
+              Confirm Clerk Assignment
+            </DialogTitle>
+            <DialogDescription>
+              Review the assignment details before confirming
+            </DialogDescription>
+          </DialogHeader>
+          
+          {orderToAssign && clerkToAssign && (
+            <div className="space-y-4 py-4">
+              <div className="p-4 bg-muted rounded-lg space-y-3">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Order</span>
+                  <span className="font-medium">{orderToAssign.order_number}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Work Type</span>
+                  <span className="font-medium">{orderToAssign.work_type?.name}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Court</span>
+                  <span className="font-medium">{orderToAssign.court?.name}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Amount</span>
+                  <span className="font-medium">₹{orderToAssign.price}</span>
+                </div>
+                {orderToAssign.is_urgent && (
+                  <Badge variant="destructive" className="w-fit">Urgent</Badge>
+                )}
+              </div>
+              
+              <div className="p-4 border-2 border-primary/50 rounded-lg bg-primary/5">
+                <p className="text-sm text-muted-foreground mb-1">Assigning to:</p>
+                <p className="font-semibold text-lg">{clerkToAssign.full_name || clerkToAssign.phone_number}</p>
+                <p className="text-sm text-muted-foreground">+91 {clerkToAssign.phone_number}</p>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setConfirmDialogOpen(false);
+                setOrderToAssign(null);
+                setClerkToAssign(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={confirmAssign}
+              disabled={loading === orderToAssign?.id}
+            >
+              <UserCheck className="w-4 h-4 mr-2" />
+              Confirm Assignment
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

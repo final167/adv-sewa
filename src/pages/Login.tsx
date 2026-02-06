@@ -9,10 +9,12 @@ import { supabase } from '@/integrations/supabase/client';
 import AdminLoginDialog from '@/components/auth/AdminLoginDialog';
 import ForgotPasswordDialog from '@/components/auth/ForgotPasswordDialog';
 import SignupDialog from '@/components/auth/SignupDialog';
-import { User, Briefcase, ArrowLeft } from 'lucide-react';
+import { User, Briefcase, ArrowLeft, ExternalLink } from 'lucide-react';
 
 type UserRole = 'advocate' | 'clerk';
 type LoginStep = 'role' | 'credentials';
+
+const PRIVACY_POLICY_URL = 'https://sites.google.com/view/advsewaprivacypolicy/home';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -115,8 +117,8 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <Card className="w-full max-w-md">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
+      <Card className="w-full max-w-md shadow-lg animate-scale-in">
         <CardHeader className="text-center">
           <div 
             className="mx-auto mb-4 cursor-pointer select-none"
@@ -139,7 +141,7 @@ export default function Login() {
             <div className="space-y-4">
               <button
                 onClick={() => handleRoleSelect('advocate')}
-                className="w-full p-6 border-2 rounded-xl hover:border-primary hover:bg-accent transition-all flex items-center gap-4 text-left"
+                className="w-full p-6 border-2 rounded-xl hover:border-primary hover:bg-accent/50 transition-all flex items-center gap-4 text-left shadow-sm"
               >
                 <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center">
                   <User className="w-7 h-7 text-primary" />
@@ -154,7 +156,7 @@ export default function Login() {
 
               <button
                 onClick={() => handleRoleSelect('clerk')}
-                className="w-full p-6 border-2 rounded-xl hover:border-primary hover:bg-accent transition-all flex items-center gap-4 text-left"
+                className="w-full p-6 border-2 rounded-xl hover:border-primary hover:bg-accent/50 transition-all flex items-center gap-4 text-left shadow-sm"
               >
                 <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center">
                   <Briefcase className="w-7 h-7 text-primary" />
@@ -166,6 +168,19 @@ export default function Login() {
                   </p>
                 </div>
               </button>
+
+              {/* Privacy Policy Link */}
+              <div className="pt-2 text-center">
+                <a 
+                  href={PRIVACY_POLICY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-primary hover:underline inline-flex items-center gap-1"
+                >
+                  Privacy & Policy
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
             </div>
           )}
 

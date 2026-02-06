@@ -4,10 +4,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { ArrowLeft, CheckCircle2, User, Briefcase } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, User, Briefcase, ExternalLink } from 'lucide-react';
 
 // Configuration flag - set to true to enable real OTP verification
 const OTP_VERIFICATION_ENABLED = false;
@@ -21,6 +22,8 @@ interface SignupDialogProps {
   role: UserRole;
 }
 
+const PRIVACY_POLICY_URL = 'https://sites.google.com/view/advsewaprivacypolicy/home';
+
 export default function SignupDialog({ open, onOpenChange, role }: SignupDialogProps) {
   const navigate = useNavigate();
   const [step, setStep] = useState<SignupStep>('details');
@@ -31,6 +34,7 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
   const [demoOtp, setDemoOtp] = useState('');
+  const [agreedToPolicy, setAgreedToPolicy] = useState(false);
 
   const roleLabel = role === 'advocate' ? 'Advocate' : 'Clerk';
   const RoleIcon = role === 'advocate' ? User : Briefcase;
@@ -54,6 +58,10 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
     }
     if (password !== confirmPassword) {
       toast.error('Passwords do not match');
+      return false;
+    }
+    if (!agreedToPolicy) {
+      toast.error('Please agree to the Privacy & Policy');
       return false;
     }
     return true;
@@ -193,6 +201,7 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
     setConfirmPassword('');
     setOtp('');
     setDemoOtp('');
+    setAgreedToPolicy(false);
     onOpenChange(false);
   };
 
@@ -205,7 +214,7 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md animate-scale-in">
         <DialogHeader>
           <div className="mx-auto mb-2">
             <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
@@ -276,9 +285,35 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
                 />
               </div>
 
+              {/* Privacy Policy Checkbox */}
+              <div className="flex items-start space-x-2 py-2">
+                <Checkbox
+                  id="privacy-policy"
+                  checked={agreedToPolicy}
+                  onCheckedChange={(checked) => setAgreedToPolicy(checked === true)}
+                />
+                <div className="grid gap-1.5 leading-none">
+                  <label
+                    htmlFor="privacy-policy"
+                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                  >
+                    I agree to the Privacy & Policy *
+                  </label>
+                  <a 
+                    href={PRIVACY_POLICY_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-primary hover:underline flex items-center gap-1"
+                  >
+                    View Privacy & Policy
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+
               <Button 
                 onClick={handleSendOtp} 
-                disabled={loading}
+                disabled={loading || !agreedToPolicy}
                 className="w-full"
               >
                 {loading ? 'Sending OTP...' : 'Send OTP'}
@@ -333,7 +368,7 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
           {/* Step 3: Success */}
           {step === 'success' && (
             <div className="text-center space-y-4 py-6">
-              <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
+              <div className="mx-auto w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center">
                 <CheckCircle2 className="w-8 h-8 text-green-600" />
               </div>
               <div>
