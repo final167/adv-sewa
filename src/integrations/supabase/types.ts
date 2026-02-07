@@ -162,6 +162,24 @@ export type Database = {
         }
         Relationships: []
       }
+      lovable_test: {
+        Row: {
+          created_at: string
+          id: string
+          name: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string | null
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
@@ -238,6 +256,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          admin_payment_proof_url: string | null
           advocate_id: string
           assigned_at: string | null
           clerk_id: string | null
@@ -257,6 +276,7 @@ export type Database = {
           work_type_id: string
         }
         Insert: {
+          admin_payment_proof_url?: string | null
           advocate_id: string
           assigned_at?: string | null
           clerk_id?: string | null
@@ -276,6 +296,7 @@ export type Database = {
           work_type_id: string
         }
         Update: {
+          admin_payment_proof_url?: string | null
           advocate_id?: string
           assigned_at?: string | null
           clerk_id?: string | null
