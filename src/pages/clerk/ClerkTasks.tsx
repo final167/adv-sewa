@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Loader2, FileText, Upload, CheckCircle2, Clock, AlertCircle, IndianRupee, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Loader2, FileText, Upload, CheckCircle2, Clock, AlertCircle, IndianRupee, ShieldAlert, ShieldCheck, Eye } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 
@@ -26,6 +26,7 @@ interface Order {
   price: number;
   created_at: string;
   clerk_payment_received: boolean;
+  admin_payment_proof_url: string | null;
   court: { name: string } | null;
   work_type: { name: string } | null;
 }
@@ -37,6 +38,8 @@ export default function ClerkTasks() {
   const [proofNotes, setProofNotes] = useState('');
   const [uploading, setUploading] = useState(false);
   const [commissionRate, setCommissionRate] = useState(PLATFORM_FEE_RATE);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [filePreviews, setFilePreviews] = useState<string[]>([]);
 
   // Fetch clerk profile to check verification status
   const { data: profile, isLoading: profileLoading } = useQuery({
@@ -121,44 +124,64 @@ export default function ClerkTasks() {
     },
   });
 
-  const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user || !selectedTask) return;
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
+    const newFiles = Array.from(files);
+    const total = selectedFiles.length + newFiles.length;
+    if (total > 10) {
+      toast.error('Maximum 10 files allowed');
+      return;
+    }
+    const previews = newFiles.map(f => URL.createObjectURL(f));
+    setSelectedFiles(prev => [...prev, ...newFiles]);
+    setFilePreviews(prev => [...prev, ...previews]);
+  };
+
+  const removeSelectedFile = (index: number) => {
+    URL.revokeObjectURL(filePreviews[index]);
+    setSelectedFiles(prev => prev.filter((_, i) => i !== index));
+    setFilePreviews(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleProofSubmit = async () => {
+    if (!user || !selectedTask || selectedFiles.length === 0) return;
 
     setUploading(true);
     try {
-      const fileExt = file.name.split('.').pop();
-      const filePath = `${selectedTask.id}/${Date.now()}.${fileExt}`;
+      for (const file of selectedFiles) {
+        const fileExt = file.name.split('.').pop();
+        const filePath = `${selectedTask.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from('proofs')
-        .upload(filePath, file);
+        const { error: uploadError } = await supabase.storage
+          .from('proofs')
+          .upload(filePath, file);
+        if (uploadError) throw uploadError;
 
-      if (uploadError) throw uploadError;
+        const { data: { publicUrl } } = supabase.storage
+          .from('proofs')
+          .getPublicUrl(filePath);
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('proofs')
-        .getPublicUrl(filePath);
+        const { error: proofError } = await supabase
+          .from('order_proofs')
+          .insert({
+            order_id: selectedTask.id,
+            file_url: publicUrl,
+            file_name: file.name,
+            file_type: file.type,
+            notes: proofNotes,
+            uploaded_by: user.id,
+          });
+        if (proofError) throw proofError;
+      }
 
-      // Insert proof record
-      const { error: proofError } = await supabase
-        .from('order_proofs')
-        .insert({
-          order_id: selectedTask.id,
-          file_url: publicUrl,
-          file_name: file.name,
-          file_type: file.type,
-          notes: proofNotes,
-          uploaded_by: user.id,
-        });
-
-      if (proofError) throw proofError;
-
-      // Update order status
       await updateStatus.mutateAsync({ orderId: selectedTask.id, status: 'proof_uploaded' });
       
       setSelectedTask(null);
       setProofNotes('');
+      filePreviews.forEach(url => URL.revokeObjectURL(url));
+      setSelectedFiles([]);
+      setFilePreviews([]);
       toast.success('Proof uploaded successfully!');
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Upload failed';
@@ -407,6 +430,19 @@ export default function ClerkTasks() {
                             </span>
                           </div>
                         )}
+                        {task.admin_payment_proof_url && (
+                          <div className="mt-2">
+                            <a 
+                              href={task.admin_payment_proof_url} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="text-xs text-primary hover:underline flex items-center gap-1"
+                            >
+                              <Eye className="w-3 h-3" />
+                              View Admin Payment Proof
+                            </a>
+                          </div>
+                        )}
                       </CardContent>
                     </Card>
                   );
@@ -417,12 +453,20 @@ export default function ClerkTasks() {
         )}
 
         {/* Proof Upload Dialog */}
-        <Dialog open={!!selectedTask} onOpenChange={() => setSelectedTask(null)}>
-          <DialogContent>
+        <Dialog open={!!selectedTask} onOpenChange={(open) => {
+          if (!open) {
+            setSelectedTask(null);
+            setProofNotes('');
+            filePreviews.forEach(url => URL.revokeObjectURL(url));
+            setSelectedFiles([]);
+            setFilePreviews([]);
+          }
+        }}>
+          <DialogContent className="max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Upload Proof</DialogTitle>
+              <DialogTitle>Upload Work Proof</DialogTitle>
               <DialogDescription>
-                Upload proof of completed work for {selectedTask?.work_type?.name}
+                Upload proof of completed work for {selectedTask?.work_type?.name} (Max 10 files)
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
@@ -434,13 +478,44 @@ export default function ClerkTasks() {
                   onChange={(e) => setProofNotes(e.target.value)}
                 />
               </div>
-              <div>
-                <Label>Upload File</Label>
-                <div className="mt-2">
+
+              {/* File Previews */}
+              {filePreviews.length > 0 && (
+                <div className="grid grid-cols-3 gap-2">
+                  {filePreviews.map((preview, index) => (
+                    <div key={index} className="relative group">
+                      {selectedFiles[index]?.type?.startsWith('image/') ? (
+                        <img 
+                          src={preview} 
+                          alt={`Preview ${index + 1}`}
+                          className="w-full h-20 object-cover rounded-lg border"
+                        />
+                      ) : (
+                        <div className="w-full h-20 flex items-center justify-center rounded-lg border bg-muted">
+                          <FileText className="w-5 h-5" />
+                        </div>
+                      )}
+                      <button
+                        onClick={() => removeSelectedFile(index)}
+                        className="absolute -top-1 -right-1 w-5 h-5 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center text-xs"
+                      >
+                        ×
+                      </button>
+                      <p className="text-[10px] text-muted-foreground truncate mt-0.5">
+                        {selectedFiles[index]?.name}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {selectedFiles.length < 10 && (
+                <div>
                   <input
                     type="file"
                     accept="image/*,.pdf"
-                    onChange={handleProofUpload}
+                    multiple
+                    onChange={handleFileSelect}
                     disabled={uploading}
                     className="block w-full text-sm text-muted-foreground
                       file:mr-4 file:py-2 file:px-4
@@ -450,14 +525,29 @@ export default function ClerkTasks() {
                       hover:file:bg-primary/90
                       file:cursor-pointer"
                   />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {selectedFiles.length}/10 files selected
+                  </p>
                 </div>
-                {uploading && (
-                  <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
-                    <Loader2 className="w-4 h-4 animate-spin" />
+              )}
+
+              <Button
+                className="w-full"
+                onClick={handleProofSubmit}
+                disabled={uploading || selectedFiles.length === 0}
+              >
+                {uploading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Uploading...
-                  </div>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="w-4 h-4 mr-2" />
+                    Submit Proof ({selectedFiles.length} file{selectedFiles.length !== 1 ? 's' : ''})
+                  </>
                 )}
-              </div>
+              </Button>
             </div>
           </DialogContent>
         </Dialog>

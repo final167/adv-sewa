@@ -16,14 +16,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from 'sonner';
-import { User, Mail, Phone, FileText, Camera, LogOut, CheckCircle2, Loader2, KeyRound, MapPin, MessageSquare, Pencil, Save, X } from 'lucide-react';
+import { User, Mail, Phone, FileText, Camera, LogOut, CheckCircle2, Loader2, KeyRound, MapPin, MessageSquare, Pencil, Save, X, Shield, Upload, Clock, XCircle } from 'lucide-react';
 
 export default function AdvocateProfile() {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
+  const idInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState<'avatar' | 'id' | null>(null);
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState({
@@ -81,7 +82,7 @@ export default function AdvocateProfile() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
-    setUploading(true);
+    setUploading('avatar');
     try {
       const fileExt = file.name.split('.').pop();
       const filePath = `${user.id}/${Date.now()}.${fileExt}`;
@@ -101,7 +102,40 @@ export default function AdvocateProfile() {
       const msg = error instanceof Error ? error.message : 'Upload failed';
       toast.error(msg);
     } finally {
-      setUploading(false);
+      setUploading(null);
+    }
+  };
+
+  const handleIdUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    setUploading('id');
+    try {
+      const fileExt = file.name.split('.').pop();
+      const filePath = `${user.id}/${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('clerk-ids')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('clerk-ids')
+        .getPublicUrl(filePath);
+
+      await updateProfile.mutateAsync({ 
+        clerk_id_url: publicUrl,
+        verification_status: 'pending'
+      });
+      
+      toast.success('ID uploaded! Verification pending.');
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Upload failed';
+      toast.error(msg);
+    } finally {
+      setUploading(null);
     }
   };
 
@@ -184,10 +218,10 @@ export default function AdvocateProfile() {
                     </Avatar>
                     <button
                       onClick={() => fileInputRef.current?.click()}
-                      disabled={uploading}
+                      disabled={!!uploading}
                       className="absolute bottom-0 right-0 p-2 bg-primary text-primary-foreground rounded-full shadow-lg"
                     >
-                      {uploading ? (
+                      {uploading === 'avatar' ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
                         <Camera className="w-4 h-4" />
@@ -325,6 +359,78 @@ export default function AdvocateProfile() {
                     className={!isEditing ? 'bg-muted/50' : ''}
                   />
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Advocate ID Verification */}
+            <Card className="shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Shield className="w-4 h-4" />
+                  Advocate ID Verification
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {profile?.clerk_id_url ? (
+                  <div className="space-y-3">
+                    <div className="p-3 bg-muted rounded-lg">
+                      <p className="text-sm text-muted-foreground mb-2">Uploaded Document</p>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium">ID Document</span>
+                        <Badge variant={isVerified ? "default" : profile?.verification_status === 'rejected' ? "destructive" : "secondary"}>
+                          {isVerified ? (
+                            <><CheckCircle2 className="w-3 h-3 mr-1" />Verified</>
+                          ) : profile?.verification_status === 'rejected' ? (
+                            <><XCircle className="w-3 h-3 mr-1" />Rejected</>
+                          ) : (
+                            <><Clock className="w-3 h-3 mr-1" />Pending</>
+                          )}
+                        </Badge>
+                      </div>
+                    </div>
+                    {profile.verification_status === 'rejected' && (
+                      <Button 
+                        variant="outline" 
+                        onClick={() => idInputRef.current?.click()}
+                        disabled={!!uploading}
+                        className="w-full"
+                      >
+                        <Upload className="w-4 h-4 mr-2" />
+                        Re-upload ID
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-center py-4">
+                    <Shield className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Upload your Advocate ID to get verified
+                    </p>
+                    <Button 
+                      onClick={() => idInputRef.current?.click()}
+                      disabled={!!uploading}
+                    >
+                      {uploading === 'id' ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Uploading...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-4 h-4 mr-2" />
+                          Upload ID Document
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                )}
+                <input
+                  ref={idInputRef}
+                  type="file"
+                  accept="image/*,.pdf"
+                  onChange={handleIdUpload}
+                  className="hidden"
+                />
               </CardContent>
             </Card>
 

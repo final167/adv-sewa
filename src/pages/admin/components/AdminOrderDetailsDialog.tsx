@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { toast } from 'sonner';
 import { 
   FileText, Eye, CheckCircle2, Clock, CreditCard, 
-  User, Image, Loader2, Wallet, AlertCircle, XCircle
+  User, Image, Loader2, Wallet, AlertCircle, XCircle, Upload
 } from 'lucide-react';
 import { format } from 'date-fns';
 import type { Database } from '@/integrations/supabase/types';
@@ -26,6 +26,7 @@ interface Order {
   advocate_id: string;
   clerk_id: string | null;
   clerk_payment_received: boolean;
+  admin_payment_proof_url: string | null;
   court: { name: string } | null;
   work_type: { name: string } | null;
 }
@@ -47,6 +48,8 @@ export function AdminOrderDetailsDialog({
   const [loading, setLoading] = useState<string | null>(null);
   const [proofViewerOpen, setProofViewerOpen] = useState(false);
   const [viewingProofUrl, setViewingProofUrl] = useState<string | null>(null);
+  const [uploadingAdminProof, setUploadingAdminProof] = useState(false);
+  const adminProofInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch clerk work proofs
   const { data: clerkProofs } = useQuery({
@@ -167,6 +170,41 @@ export function AdminOrderDetailsDialog({
   const viewProof = (url: string) => {
     setViewingProofUrl(url);
     setProofViewerOpen(true);
+  };
+
+  const handleAdminProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !order) return;
+
+    setUploadingAdminProof(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const filePath = `admin-clerk-proofs/${order.id}/${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('admin-assets')
+        .upload(filePath, file);
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('admin-assets')
+        .getPublicUrl(filePath);
+
+      const { error: updateError } = await supabase
+        .from('orders')
+        .update({ admin_payment_proof_url: publicUrl })
+        .eq('id', order.id);
+      if (updateError) throw updateError;
+
+      queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+      onRefresh();
+      toast.success('Payment proof to clerk uploaded');
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Upload failed';
+      toast.error(msg);
+    } finally {
+      setUploadingAdminProof(false);
+    }
   };
 
   if (!order) return null;
@@ -394,6 +432,72 @@ export function AdminOrderDetailsDialog({
                 )}
               </CardContent>
             </Card>
+
+            {/* Admin → Clerk Payment Proof */}
+            {order.status === 'payment_received' && (
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Upload className="w-4 h-4" />
+                    Clerk Payment Proof
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {order.admin_payment_proof_url ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between p-2 bg-muted rounded-lg">
+                        <div className="flex items-center gap-2">
+                          <Image className="w-4 h-4 flex-shrink-0" />
+                          <span className="text-sm">Payment proof uploaded</span>
+                        </div>
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => viewProof(order.admin_payment_proof_url!)}
+                        >
+                          <Eye className="w-4 h-4 mr-1" />
+                          View
+                        </Button>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        onClick={() => adminProofInputRef.current?.click()}
+                        disabled={uploadingAdminProof}
+                      >
+                        {uploadingAdminProof ? (
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        ) : (
+                          <Upload className="w-4 h-4 mr-2" />
+                        )}
+                        Re-upload Proof
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      className="w-full"
+                      onClick={() => adminProofInputRef.current?.click()}
+                      disabled={uploadingAdminProof}
+                    >
+                      {uploadingAdminProof ? (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      ) : (
+                        <Upload className="w-4 h-4 mr-2" />
+                      )}
+                      Upload Payment Proof to Clerk
+                    </Button>
+                  )}
+                  <input
+                    ref={adminProofInputRef}
+                    type="file"
+                    accept="image/*,.pdf"
+                    onChange={handleAdminProofUpload}
+                    className="hidden"
+                  />
+                </CardContent>
+              </Card>
+            )}
           </div>
         </DialogContent>
       </Dialog>
