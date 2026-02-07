@@ -107,25 +107,25 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
               </p>
             )}
             
-            {/* Clerk ID Document Preview */}
-            {isClerk && profile.clerk_id_url && (
+            {/* Document Preview - for both clerks and advocates */}
+            {profile.clerk_id_url && (
               <div className="mt-2">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setViewingDocument({ 
                     url: profile.clerk_id_url!, 
-                    name: profile.full_name || 'Clerk' 
+                    name: profile.full_name || (isClerk ? 'Clerk' : 'Advocate')
                   })}
                   className="text-xs"
                 >
                   <Eye className="w-3 h-3 mr-1" />
-                  View Clerk ID
+                  View {isClerk ? 'Clerk ID' : 'Advocate ID'}
                 </Button>
               </div>
             )}
             
-            {isClerk && !profile.clerk_id_url && (
+            {!profile.clerk_id_url && (
               <p className="text-xs text-amber-600 mt-1">
                 ⚠️ No ID document uploaded
               </p>
@@ -139,7 +139,7 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
               size="sm"
               className="flex-1"
               onClick={() => handleVerification(profile.user_id, 'verified')}
-              disabled={loading === profile.user_id || (isClerk && !profile.clerk_id_url)}
+              disabled={loading === profile.user_id || !profile.clerk_id_url}
             >
               <Check className="w-4 h-4 mr-1" />
               Verify
@@ -158,7 +158,7 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
         )}
         
         {/* Re-verify option for rejected users */}
-        {profile.verification_status === 'rejected' && isClerk && profile.clerk_id_url && (
+        {profile.verification_status === 'rejected' && profile.clerk_id_url && (
           <div className="flex gap-2 mt-3">
             <Button
               size="sm"

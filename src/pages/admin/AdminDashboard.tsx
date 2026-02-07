@@ -38,6 +38,7 @@ interface Order {
   advocate_id: string;
   clerk_id: string | null;
   clerk_payment_received: boolean;
+  admin_payment_proof_url: string | null;
   court: { name: string } | null;
   work_type: { name: string } | null;
 }

@@ -67,6 +67,7 @@ export default function AdvocateOrderDetails() {
       return data;
     },
     enabled: !!orderId && !!user?.id,
+    refetchInterval: 10000, // Poll every 10s for status updates
   });
 
   // Fetch clerk proofs
