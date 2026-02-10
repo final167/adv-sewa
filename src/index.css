@@ -89,9 +89,9 @@ All colors MUST be HSL.
 
     --shadow: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
 
-    --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+    --shadow-md: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 2px 4px -1px hsl(0 0% 0% / 0.1);
 
-    --shadow-lg: 0 10px 30px rgba(0,0,0,0.12);
+    --shadow-lg: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 4px 6px -1px hsl(0 0% 0% / 0.1);
 
   /* ===== RADIUS ===== */
   --radius-sm: 6px;
@@ -110,11 +110,17 @@ All colors MUST be HSL.
 
     --btn-outline-bg: 0 0% 0%;
 
-    --input-border: 225.7143 67.7419% 87.8431%;
+    --input-border: 216.6667 23.6842% 85.0980%;
 
-    --status-approved: 142.1277 76.2162% 36.2745%;
+    --status-approved: 123.0380 46.1988% 33.5294%;
 
-    --status-rejected: 0 72.2222% 50.5882%;
+    --status-rejected: 4.2308 76.4706% 40%;
+
+    --text-muted: 218.5714 13.5922% 59.6078%;
+
+    --btn-secondary-bg: 123.0380 46.1988% 33.5294%;
+
+    --btn-disabled-bg: 212.7273 26.8293% 83.9216%;
   }
 
   .dark {
