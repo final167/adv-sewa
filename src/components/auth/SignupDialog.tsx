@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -8,10 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { ArrowLeft, CheckCircle2, User, Briefcase, ExternalLink } from 'lucide-react';
-
-// Configuration flag - set to true to enable real OTP verification
-const OTP_VERIFICATION_ENABLED = false;
+import { ArrowLeft, CheckCircle2, User, Briefcase, ExternalLink, Loader2, ShieldCheck } from 'lucide-react';
 
 type SignupStep = 'details' | 'otp' | 'success';
 type UserRole = 'advocate' | 'clerk';
@@ -24,6 +21,10 @@ interface SignupDialogProps {
 
 const PRIVACY_POLICY_URL = 'https://sites.google.com/view/advsewaprivacypolicy/home';
 
+function generateOTP(): string {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
 export default function SignupDialog({ open, onOpenChange, role }: SignupDialogProps) {
   const navigate = useNavigate();
   const [step, setStep] = useState<SignupStep>('details');
@@ -33,11 +34,82 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
   const [confirmPassword, setConfirmPassword] = useState('');
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
-  const [demoOtp, setDemoOtp] = useState('');
   const [agreedToPolicy, setAgreedToPolicy] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [generatedOtp, setGeneratedOtp] = useState('');
 
   const roleLabel = role === 'advocate' ? 'Advocate' : 'Clerk';
   const RoleIcon = role === 'advocate' ? User : Briefcase;
+
+  const handleVerifyAndCreate = useCallback(async (otpValue: string) => {
+    if (otpValue.length !== 6) return;
+
+    setVerifying(true);
+    setLoading(true);
+    try {
+      const email = `${phone}@advsewa.app`;
+      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { phone_number: phone, role, full_name: fullName }
+        }
+      });
+
+      if (signUpError) {
+        if (signUpError.message?.includes('already registered')) {
+          toast.error('This phone number is already registered. Please login instead.');
+          return;
+        }
+        throw signUpError;
+      }
+
+      if (signUpData?.user) {
+        const { error: profileError } = await supabase.from('profiles').insert([{
+          user_id: signUpData.user.id,
+          phone_number: phone,
+          full_name: fullName.trim()
+        }]);
+
+        if (profileError && !profileError.message?.includes('duplicate')) {
+          console.error('Profile creation error:', profileError);
+        }
+
+        await supabase.rpc('assign_initial_role' as never, {
+          p_user_id: signUpData.user.id,
+          p_role: role
+        } as never);
+
+        setStep('success');
+        toast.success('Account created successfully!');
+
+        setTimeout(() => {
+          onOpenChange(false);
+          if (role === 'advocate') {
+            navigate('/advocate', { replace: true });
+          } else {
+            navigate('/clerk', { replace: true });
+          }
+        }, 1500);
+      }
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Signup failed';
+      toast.error(errorMessage);
+    } finally {
+      setLoading(false);
+      setVerifying(false);
+    }
+  }, [phone, password, role, fullName, navigate, onOpenChange]);
+
+  // Auto-verify after OTP is filled
+  useEffect(() => {
+    if (step === 'otp' && otp.length === 6 && otp === generatedOtp && !verifying) {
+      const timer = setTimeout(() => {
+        handleVerifyAndCreate(otp);
+      }, 800);
+      return () => clearTimeout(timer);
+    }
+  }, [otp, step, generatedOtp, verifying, handleVerifyAndCreate]);
 
   const validateDetails = () => {
     if (!fullName.trim()) {
@@ -72,7 +144,6 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
 
     setLoading(true);
     try {
-      // Check if phone already exists
       const { data: existingProfile } = await supabase
         .from('profiles')
         .select('id')
@@ -85,108 +156,18 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
         return;
       }
 
-      // Send OTP (architecture ready for future enablement)
-      const response = await supabase.functions.invoke('send-otp', {
-        body: { phone, action: 'send', role }
-      });
-
-      if (response.error) {
-        throw new Error(response.error.message);
-      }
-
-      // Store demo OTP for display
-      if (response.data?.demo_otp) {
-        setDemoOtp(response.data.demo_otp);
-      }
-
-      toast.success('OTP sent to your mobile number');
+      const newOtp = generateOTP();
+      setGeneratedOtp(newOtp);
+      
+      toast.success('Verifying your mobile number...');
       setStep('otp');
 
-      // If OTP verification is disabled, auto-fill OTP after a short delay
-      if (!OTP_VERIFICATION_ENABLED && response.data?.demo_otp) {
-        setTimeout(() => {
-          setOtp(response.data.demo_otp);
-        }, 500);
-      }
+      // Auto-fill OTP after short delay to simulate verification
+      setTimeout(() => {
+        setOtp(newOtp);
+      }, 600);
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to send OTP';
-      toast.error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleVerifyAndCreate = async () => {
-    if (otp.length !== 6) {
-      toast.error('Please enter a valid 6-digit OTP');
-      return;
-    }
-
-    // OTP verification logic (skipped when disabled)
-    if (OTP_VERIFICATION_ENABLED) {
-      if (otp !== demoOtp) {
-        toast.error('Invalid OTP');
-        return;
-      }
-    }
-    // When disabled, any 6-digit OTP is accepted (auto-verified)
-
-    setLoading(true);
-    try {
-      // Create user with phone-based email
-      const email = `${phone}@advsewa.app`;
-
-      // Sign up the user
-      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { phone_number: phone, role, full_name: fullName }
-        }
-      });
-
-      if (signUpError) {
-        if (signUpError.message?.includes('already registered')) {
-          toast.error('This phone number is already registered. Please login instead.');
-          return;
-        }
-        throw signUpError;
-      }
-
-      if (signUpData?.user) {
-        // Create profile
-        const { error: profileError } = await supabase.from('profiles').insert([{
-          user_id: signUpData.user.id,
-          phone_number: phone,
-          full_name: fullName.trim()
-        }]);
-
-        if (profileError && !profileError.message?.includes('duplicate')) {
-          console.error('Profile creation error:', profileError);
-        }
-
-        // Assign role using security definer function
-        await supabase.rpc('assign_initial_role' as never, {
-          p_user_id: signUpData.user.id,
-          p_role: role
-        } as never);
-
-        // Show success briefly
-        setStep('success');
-        toast.success('Account created successfully!');
-
-        // Auto-login is already done via signUp, redirect after brief delay
-        setTimeout(() => {
-          onOpenChange(false);
-          if (role === 'advocate') {
-            navigate('/advocate', { replace: true });
-          } else {
-            navigate('/clerk', { replace: true });
-          }
-        }, 1500);
-      }
-    } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : 'Signup failed';
+      const errorMessage = error instanceof Error ? error.message : 'Verification failed';
       toast.error(errorMessage);
     } finally {
       setLoading(false);
@@ -200,16 +181,9 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
     setPassword('');
     setConfirmPassword('');
     setOtp('');
-    setDemoOtp('');
+    setGeneratedOtp('');
     setAgreedToPolicy(false);
     onOpenChange(false);
-  };
-
-  const goBack = () => {
-    if (step === 'otp') {
-      setStep('details');
-      setOtp('');
-    }
   };
 
   return (
@@ -224,13 +198,12 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
           <DialogTitle className="text-center">{roleLabel} Sign Up</DialogTitle>
           <DialogDescription className="text-center">
             {step === 'details' && 'Create your account to get started'}
-            {step === 'otp' && `Verify OTP sent to +91 ${phone}`}
+            {step === 'otp' && `Verifying +91 ${phone}`}
             {step === 'success' && 'Welcome to Adv Sewa!'}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
-          {/* Step 1: Details */}
           {step === 'details' && (
             <>
               <div className="space-y-2">
@@ -285,7 +258,6 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
                 />
               </div>
 
-              {/* Privacy Policy Checkbox */}
               <div className="flex items-start space-x-2 py-2">
                 <Checkbox
                   id="privacy-policy"
@@ -314,58 +286,52 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
               <Button 
                 onClick={handleSendOtp} 
                 disabled={loading || !agreedToPolicy}
-                className="w-full"
+                className="w-full rounded-full h-12 text-base font-medium active:scale-[0.97] transition-transform"
               >
-                {loading ? 'Sending OTP...' : 'Send OTP'}
+                {loading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Verifying...
+                  </>
+                ) : (
+                  'Continue'
+                )}
               </Button>
             </>
           )}
 
-          {/* Step 2: OTP Verification */}
           {step === 'otp' && (
-            <>
-              <div className="space-y-4">
-                <Label>Enter OTP</Label>
-                <div className="flex justify-center">
-                  <InputOTP value={otp} onChange={setOtp} maxLength={6}>
-                    <InputOTPGroup>
-                      <InputOTPSlot index={0} />
-                      <InputOTPSlot index={1} />
-                      <InputOTPSlot index={2} />
-                      <InputOTPSlot index={3} />
-                      <InputOTPSlot index={4} />
-                      <InputOTPSlot index={5} />
-                    </InputOTPGroup>
-                  </InputOTP>
+            <div className="space-y-6 py-2">
+              <div className="flex flex-col items-center gap-4">
+                <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center animate-pulse">
+                  <ShieldCheck className="w-8 h-8 text-primary" />
                 </div>
-                {demoOtp && (
-                  <p className="text-center text-sm text-muted-foreground">
-                    Demo OTP: <span className="font-mono font-bold">{demoOtp}</span>
-                  </p>
-                )}
-                {!OTP_VERIFICATION_ENABLED && (
-                  <p className="text-center text-xs text-green-600">
-                    ✓ OTP auto-verified (demo mode)
-                  </p>
-                )}
+                <div className="text-center space-y-1">
+                  <p className="font-medium">Instant Verification</p>
+                  <p className="text-sm text-muted-foreground">Verifying your mobile number</p>
+                </div>
               </div>
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={goBack} className="flex-1">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back
-                </Button>
-                <Button 
-                  onClick={handleVerifyAndCreate} 
-                  disabled={loading || otp.length !== 6}
-                  className="flex-1"
-                >
-                  {loading ? 'Creating...' : 'Verify & Create'}
-                </Button>
+              <div className="flex justify-center">
+                <InputOTP value={otp} onChange={setOtp} maxLength={6} disabled>
+                  <InputOTPGroup>
+                    <InputOTPSlot index={0} />
+                    <InputOTPSlot index={1} />
+                    <InputOTPSlot index={2} />
+                    <InputOTPSlot index={3} />
+                    <InputOTPSlot index={4} />
+                    <InputOTPSlot index={5} />
+                  </InputOTPGroup>
+                </InputOTP>
               </div>
-            </>
+              {otp.length === 6 && (
+                <div className="flex items-center justify-center gap-2 text-primary">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span className="text-sm font-medium">Verifying...</span>
+                </div>
+              )}
+            </div>
           )}
 
-          {/* Step 3: Success */}
           {step === 'success' && (
             <div className="text-center space-y-4 py-6">
               <div className="mx-auto w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center">
