@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Home, FileText, CreditCard, User, ListTodo } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useBackButton } from '@/hooks/useBackButton';
 import { cn } from '@/lib/utils';
 
 interface BottomNavProps {
@@ -11,6 +12,7 @@ interface BottomNavProps {
 export default function BottomNav({ children }: BottomNavProps) {
   const location = useLocation();
   const { role } = useAuth();
+  const { ExitDialog } = useBackButton();
 
   const advocateLinks = [
     { to: '/advocate', icon: Home, label: 'Home' },
@@ -28,9 +30,9 @@ export default function BottomNav({ children }: BottomNavProps) {
   const links = role === 'clerk' ? clerkLinks : advocateLinks;
 
   return (
-    <div className="min-h-screen pb-16">
+    <div className="min-h-screen pb-16 page-transition">
       {children}
-      <nav className="fixed bottom-0 left-0 right-0 bg-background border-t">
+      <nav className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-sm border-t shadow-lg z-50">
         <div className="max-w-md mx-auto flex justify-around">
           {links.map((link) => {
             const Icon = link.icon;
@@ -40,19 +42,20 @@ export default function BottomNav({ children }: BottomNavProps) {
                 key={link.to}
                 to={link.to}
                 className={cn(
-                  "flex flex-col items-center py-2 px-4 text-xs transition-colors",
+                  "flex flex-col items-center py-2.5 px-4 text-xs transition-all",
                   isActive 
-                    ? "text-primary" 
+                    ? "text-primary font-medium" 
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Icon className="w-5 h-5 mb-1" />
+                <Icon className={cn("w-5 h-5 mb-1", isActive && "scale-110")} />
                 <span>{link.label}</span>
               </Link>
             );
           })}
         </div>
       </nav>
+      <ExitDialog />
     </div>
   );
 }

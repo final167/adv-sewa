@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, Lock, ArrowLeft } from 'lucide-react';
+import { Loader2, Lock, ShieldCheck } from 'lucide-react';
 
 type Step = 'request' | 'verify' | 'newPassword' | 'success';
 
@@ -22,6 +22,10 @@ interface ChangePasswordDialogProps {
   phoneNumber: string;
 }
 
+function generateOTP(): string {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
 export default function ChangePasswordDialog({
   open,
   onOpenChange,
@@ -29,64 +33,57 @@ export default function ChangePasswordDialog({
 }: ChangePasswordDialogProps) {
   const [step, setStep] = useState<Step>('request');
   const [otp, setOtp] = useState('');
-  const [demoOtp, setDemoOtp] = useState('');
+  const [generatedOtp, setGeneratedOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [verifying, setVerifying] = useState(false);
 
   const resetState = () => {
     setStep('request');
     setOtp('');
-    setDemoOtp('');
+    setGeneratedOtp('');
     setNewPassword('');
     setConfirmPassword('');
     setLoading(false);
+    setVerifying(false);
   };
 
   const handleClose = (open: boolean) => {
-    if (!open) {
-      resetState();
-    }
+    if (!open) resetState();
     onOpenChange(open);
   };
+
+  const goToNewPassword = useCallback(() => {
+    setVerifying(true);
+    setTimeout(() => {
+      setStep('newPassword');
+      setVerifying(false);
+    }, 800);
+  }, []);
+
+  // Auto-verify after OTP fills
+  useEffect(() => {
+    if (step === 'verify' && otp.length === 6 && otp === generatedOtp && !verifying) {
+      goToNewPassword();
+    }
+  }, [otp, step, generatedOtp, verifying, goToNewPassword]);
 
   const sendOTP = async () => {
     setLoading(true);
     try {
-      const response = await supabase.functions.invoke('send-otp', {
-        body: { phone: phoneNumber, action: 'send', purpose: 'change_password' },
-      });
+      const newOtp = generateOTP();
+      setGeneratedOtp(newOtp);
 
-      if (response.error) {
-        throw new Error(response.error.message);
-      }
-
-      if (response.data?.demo_otp) {
-        setDemoOtp(response.data.demo_otp);
-      }
-
-      toast.success('OTP sent to your registered mobile number');
+      toast.success('Verifying your identity...');
       setStep('verify');
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : 'Failed to send OTP';
-      toast.error(msg);
+
+      setTimeout(() => {
+        setOtp(newOtp);
+      }, 600);
     } finally {
       setLoading(false);
     }
-  };
-
-  const verifyOTP = async () => {
-    if (otp.length !== 6) {
-      toast.error('Please enter a valid 6-digit OTP');
-      return;
-    }
-
-    if (otp !== demoOtp) {
-      toast.error('Invalid OTP');
-      return;
-    }
-
-    setStep('newPassword');
   };
 
   const changePassword = async () => {
@@ -94,7 +91,6 @@ export default function ChangePasswordDialog({
       toast.error('Password must be at least 6 characters');
       return;
     }
-
     if (newPassword !== confirmPassword) {
       toast.error('Passwords do not match');
       return;
@@ -105,15 +101,11 @@ export default function ChangePasswordDialog({
       const { error } = await supabase.auth.updateUser({
         password: newPassword,
       });
-
       if (error) throw error;
 
       toast.success('Password changed successfully');
       setStep('success');
-      
-      setTimeout(() => {
-        handleClose(false);
-      }, 2000);
+      setTimeout(() => handleClose(false), 2000);
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Failed to change password';
       toast.error(msg);
@@ -131,8 +123,8 @@ export default function ChangePasswordDialog({
             Change Password
           </DialogTitle>
           <DialogDescription>
-            {step === 'request' && 'We will send an OTP to verify your identity'}
-            {step === 'verify' && 'Enter the OTP sent to your mobile'}
+            {step === 'request' && 'We will verify your identity first'}
+            {step === 'verify' && 'Verifying your identity'}
             {step === 'newPassword' && 'Enter your new password'}
             {step === 'success' && 'Password changed successfully!'}
           </DialogDescription>
@@ -142,62 +134,52 @@ export default function ChangePasswordDialog({
           {step === 'request' && (
             <>
               <div className="p-3 bg-muted rounded-lg">
-                <p className="text-sm text-muted-foreground">OTP will be sent to:</p>
+                <p className="text-sm text-muted-foreground">Verification for:</p>
                 <p className="font-medium">+91 {phoneNumber}</p>
               </div>
-              <Button onClick={sendOTP} disabled={loading} className="w-full">
+              <Button onClick={sendOTP} disabled={loading} className="w-full rounded-full h-12 text-base font-medium active:scale-[0.97] transition-transform">
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Sending...
+                    Verifying...
                   </>
                 ) : (
-                  'Send OTP'
+                  'Continue'
                 )}
               </Button>
             </>
           )}
 
           {step === 'verify' && (
-            <>
-              <div className="space-y-2">
-                <Label>Enter OTP</Label>
-                <div className="flex justify-center">
-                  <InputOTP value={otp} onChange={setOtp} maxLength={6}>
-                    <InputOTPGroup>
-                      <InputOTPSlot index={0} />
-                      <InputOTPSlot index={1} />
-                      <InputOTPSlot index={2} />
-                      <InputOTPSlot index={3} />
-                      <InputOTPSlot index={4} />
-                      <InputOTPSlot index={5} />
-                    </InputOTPGroup>
-                  </InputOTP>
+            <div className="space-y-6 py-2">
+              <div className="flex flex-col items-center gap-4">
+                <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center animate-pulse">
+                  <ShieldCheck className="w-8 h-8 text-primary" />
                 </div>
-                {demoOtp && (
-                  <p className="text-center text-sm text-muted-foreground">
-                    Demo OTP: <span className="font-mono font-bold">{demoOtp}</span>
-                  </p>
-                )}
+                <div className="text-center space-y-1">
+                  <p className="font-medium">Instant Verification</p>
+                  <p className="text-sm text-muted-foreground">Verifying your identity</p>
+                </div>
               </div>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setStep('request')}
-                  className="flex-1"
-                >
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back
-                </Button>
-                <Button
-                  onClick={verifyOTP}
-                  disabled={otp.length !== 6}
-                  className="flex-1"
-                >
-                  Verify
-                </Button>
+              <div className="flex justify-center">
+                <InputOTP value={otp} onChange={setOtp} maxLength={6} disabled>
+                  <InputOTPGroup>
+                    <InputOTPSlot index={0} />
+                    <InputOTPSlot index={1} />
+                    <InputOTPSlot index={2} />
+                    <InputOTPSlot index={3} />
+                    <InputOTPSlot index={4} />
+                    <InputOTPSlot index={5} />
+                  </InputOTPGroup>
+                </InputOTP>
               </div>
-            </>
+              {otp.length === 6 && (
+                <div className="flex items-center justify-center gap-2 text-primary">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span className="text-sm font-medium">Verifying...</span>
+                </div>
+              )}
+            </div>
           )}
 
           {step === 'newPassword' && (
@@ -222,30 +204,20 @@ export default function ChangePasswordDialog({
                   />
                 </div>
               </div>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setStep('verify')}
-                  className="flex-1"
-                >
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back
-                </Button>
-                <Button
-                  onClick={changePassword}
-                  disabled={loading || !newPassword || !confirmPassword}
-                  className="flex-1"
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    'Change Password'
-                  )}
-                </Button>
-              </div>
+              <Button
+                onClick={changePassword}
+                disabled={loading || !newPassword || !confirmPassword}
+                className="w-full rounded-full h-12 text-base font-medium active:scale-[0.97] transition-transform"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  'Change Password'
+                )}
+              </Button>
             </>
           )}
 

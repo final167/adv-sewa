@@ -31,13 +31,10 @@ export default function Login() {
   const handleLogoTap = () => {
     const newCount = logoTapCount + 1;
     setLogoTapCount(newCount);
-    
     if (newCount >= 3) {
       setShowAdminLogin(true);
       setLogoTapCount(0);
     }
-    
-    // Reset tap count after 2 seconds of no taps
     setTimeout(() => setLogoTapCount(0), 2000);
   };
 
@@ -55,7 +52,6 @@ export default function Login() {
       toast.error('Please enter your password (minimum 6 characters)');
       return;
     }
-
     if (!selectedRole) {
       toast.error('Please select a role');
       return;
@@ -64,7 +60,6 @@ export default function Login() {
     setLoading(true);
     try {
       const email = `${phone}@advsewa.app`;
-
       const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
         email,
         password
@@ -80,7 +75,6 @@ export default function Login() {
       }
 
       if (signInData?.user) {
-        // Verify user has the selected role
         const { data: userRole } = await supabase
           .from('user_roles')
           .select('role')
@@ -94,7 +88,6 @@ export default function Login() {
         }
 
         toast.success('Login successful!');
-        
         if (selectedRole === 'advocate') {
           navigate('/advocate', { replace: true });
         } else {
@@ -117,38 +110,37 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-md shadow-lg animate-scale-in">
-        <CardHeader className="text-center">
+    <div className="min-h-screen flex flex-col items-center justify-center p-4 page-transition">
+      <Card className="w-full max-w-md shadow-lg animate-scale-in border-0">
+        <CardHeader className="text-center pb-4">
           <div 
             className="mx-auto mb-4 cursor-pointer select-none"
             onClick={handleLogoTap}
           >
-            <div className="w-20 h-20 bg-primary rounded-2xl flex items-center justify-center">
+            <div className="w-20 h-20 bg-primary rounded-2xl flex items-center justify-center shadow-md">
               <span className="text-primary-foreground text-2xl font-bold">AS</span>
             </div>
           </div>
-          <CardTitle className="text-2xl font-bold">Adv Sewa</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-2xl font-bold tracking-tight">Adv Sewa</CardTitle>
+          <CardDescription className="text-sm">
             {step === 'role' && 'Select your role to continue'}
             {step === 'credentials' && `Login as ${selectedRole === 'advocate' ? 'Advocate' : 'Clerk'}`}
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-6">
-          {/* Step 1: Role Selection */}
+        <CardContent className="space-y-5">
           {step === 'role' && (
-            <div className="space-y-4">
+            <div className="space-y-3">
               <button
                 onClick={() => handleRoleSelect('advocate')}
-                className="w-full p-6 border-2 rounded-xl hover:border-primary hover:bg-accent/50 transition-all flex items-center gap-4 text-left shadow-sm"
+                className="w-full p-5 border rounded-2xl hover:border-primary hover:bg-accent/50 transition-all flex items-center gap-4 text-left shadow-sm active:scale-[0.98]"
               >
                 <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center">
                   <User className="w-7 h-7 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-lg">Advocate Login</h3>
-                  <p className="text-sm text-muted-foreground">
+                  <h3 className="font-semibold text-base">Advocate Login</h3>
+                  <p className="text-xs text-muted-foreground">
                     Create court work requests and manage tasks
                   </p>
                 </div>
@@ -156,20 +148,19 @@ export default function Login() {
 
               <button
                 onClick={() => handleRoleSelect('clerk')}
-                className="w-full p-6 border-2 rounded-xl hover:border-primary hover:bg-accent/50 transition-all flex items-center gap-4 text-left shadow-sm"
+                className="w-full p-5 border rounded-2xl hover:border-primary hover:bg-accent/50 transition-all flex items-center gap-4 text-left shadow-sm active:scale-[0.98]"
               >
                 <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center">
                   <Briefcase className="w-7 h-7 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-lg">Clerk Login</h3>
-                  <p className="text-sm text-muted-foreground">
+                  <h3 className="font-semibold text-base">Clerk Login</h3>
+                  <p className="text-xs text-muted-foreground">
                     Complete assigned tasks and upload proofs
                   </p>
                 </div>
               </button>
 
-              {/* Privacy Policy Link */}
               <div className="pt-2 text-center">
                 <a 
                   href={PRIVACY_POLICY_URL}
@@ -184,13 +175,12 @@ export default function Login() {
             </div>
           )}
 
-          {/* Step 2: Phone + Password */}
           {step === 'credentials' && (
             <>
               <div className="space-y-2">
                 <Label htmlFor="phone">Mobile Number</Label>
                 <div className="flex gap-2">
-                  <div className="flex items-center px-3 bg-muted rounded-md border">
+                  <div className="flex items-center px-3 bg-muted/30 rounded-xl border">
                     <span className="text-sm text-muted-foreground">+91</span>
                   </div>
                   <Input
@@ -200,7 +190,7 @@ export default function Login() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     maxLength={10}
-                    className="flex-1"
+                    className="flex-1 rounded-xl"
                   />
                 </div>
               </div>
@@ -214,18 +204,19 @@ export default function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
+                  className="rounded-xl"
                 />
               </div>
 
               <div className="flex gap-2">
-                <Button variant="outline" onClick={goBack} className="flex-1">
+                <Button variant="outline" onClick={goBack} className="flex-1 rounded-full h-12 active:scale-[0.97] transition-transform">
                   <ArrowLeft className="w-4 h-4 mr-2" />
                   Back
                 </Button>
                 <Button 
                   onClick={handleLogin} 
                   disabled={loading || phone.length !== 10 || password.length < 6}
-                  className="flex-1"
+                  className="flex-1 rounded-full h-12 text-base font-medium active:scale-[0.97] transition-transform"
                 >
                   {loading ? 'Logging in...' : 'Login'}
                 </Button>
