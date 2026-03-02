@@ -32,7 +32,7 @@ export default function BottomNav({ children }: BottomNavProps) {
   return (
     <div className="min-h-screen pb-16 page-transition">
       {children}
-      <nav className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-sm border-t shadow-lg z-50">
+      <nav className="fixed bottom-0 left-0 right-0 bg-card/80 backdrop-blur-xl border-t border-white/40 shadow-xl z-50">
         <div className="max-w-md mx-auto flex justify-around">
           {links.map((link) => {
             const Icon = link.icon;
