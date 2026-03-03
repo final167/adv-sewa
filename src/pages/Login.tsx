@@ -110,136 +110,137 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4 page-transition">
-      <Card className="w-full max-w-md shadow-lg animate-scale-in border-0">
-        <CardHeader className="text-center pb-4">
-          <div 
-            className="mx-auto mb-4 cursor-pointer select-none"
-            onClick={handleLogoTap}
-          >
-            <div className="w-20 h-20 bg-primary rounded-2xl flex items-center justify-center shadow-md">
-              <span className="text-primary-foreground text-2xl font-bold">AS</span>
-            </div>
-          </div>
-          <CardTitle className="text-2xl font-bold tracking-tight">Adv Sewa</CardTitle>
-          <CardDescription className="text-sm">
-            {step === 'role' && 'Select your role to continue'}
-            {step === 'credentials' && `Login as ${selectedRole === 'advocate' ? 'Advocate' : 'Clerk'}`}
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="space-y-5">
-          {step === 'role' && (
-            <div className="space-y-3">
-              <button
-                onClick={() => handleRoleSelect('advocate')}
-                className="w-full p-5 border rounded-2xl hover:border-primary hover:bg-accent/50 transition-all flex items-center gap-4 text-left shadow-sm active:scale-[0.98]"
-              >
-                <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center">
-                  <User className="w-7 h-7 text-primary" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-base">Advocate Login</h3>
-                  <p className="text-xs text-muted-foreground">
-                    Create court work requests and manage tasks
-                  </p>
-                </div>
-              </button>
-
-              <button
-                onClick={() => handleRoleSelect('clerk')}
-                className="w-full p-5 border rounded-2xl hover:border-primary hover:bg-accent/50 transition-all flex items-center gap-4 text-left shadow-sm active:scale-[0.98]"
-              >
-                <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center">
-                  <Briefcase className="w-7 h-7 text-primary" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-base">Clerk Login</h3>
-                  <p className="text-xs text-muted-foreground">
-                    Complete assigned tasks and upload proofs
-                  </p>
-                </div>
-              </button>
-
-              <div className="pt-2 text-center">
-                <a 
-                  href={PRIVACY_POLICY_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm text-primary hover:underline inline-flex items-center gap-1"
-                >
-                  Privacy & Policy
-                  <ExternalLink className="w-3 h-3" />
-                </a>
+    <div className="min-h-screen min-h-[100dvh] flex flex-col items-center justify-center px-5 py-8 page-transition">
+      <div className="w-full max-w-[420px]">
+        <Card className="w-full shadow-lg animate-scale-in">
+          <CardHeader className="text-center pb-4 pt-8">
+            <div 
+              className="mx-auto mb-5 cursor-pointer select-none"
+              onClick={handleLogoTap}
+            >
+              <div className="w-[72px] h-[72px] bg-primary rounded-[22px] flex items-center justify-center shadow-md">
+                <span className="text-primary-foreground text-2xl font-bold">AS</span>
               </div>
             </div>
-          )}
+            <CardTitle className="text-2xl font-bold tracking-tight">Adv Sewa</CardTitle>
+            <CardDescription className="text-sm mt-1">
+              {step === 'role' && 'Select your role to continue'}
+              {step === 'credentials' && `Login as ${selectedRole === 'advocate' ? 'Advocate' : 'Clerk'}`}
+            </CardDescription>
+          </CardHeader>
 
-          {step === 'credentials' && (
-            <>
-              <div className="space-y-2">
-                <Label htmlFor="phone">Mobile Number</Label>
-                <div className="flex gap-2">
-                  <div className="flex items-center px-3 bg-muted/30 rounded-xl border">
-                    <span className="text-sm text-muted-foreground">+91</span>
+          <CardContent className="space-y-4 pb-8">
+            {step === 'role' && (
+              <div className="space-y-3">
+                <button
+                  onClick={() => handleRoleSelect('advocate')}
+                  className="w-full p-4 rounded-[16px] bg-accent/50 hover:bg-accent transition-all flex items-center gap-4 text-left active:scale-[0.97]"
+                >
+                  <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center flex-shrink-0">
+                    <User className="w-6 h-6 text-primary" />
                   </div>
+                  <div>
+                    <h3 className="font-semibold text-[15px]">Advocate Login</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Create court work requests
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => handleRoleSelect('clerk')}
+                  className="w-full p-4 rounded-[16px] bg-accent/50 hover:bg-accent transition-all flex items-center gap-4 text-left active:scale-[0.97]"
+                >
+                  <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center flex-shrink-0">
+                    <Briefcase className="w-6 h-6 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-[15px]">Clerk Login</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Complete tasks & upload proofs
+                    </p>
+                  </div>
+                </button>
+
+                <div className="pt-3 text-center">
+                  <a 
+                    href={PRIVACY_POLICY_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm text-primary hover:underline inline-flex items-center gap-1"
+                  >
+                    Privacy & Policy
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {step === 'credentials' && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="phone" className="text-[13px]">Mobile Number</Label>
+                  <div className="flex gap-2">
+                    <div className="flex items-center px-3.5 bg-muted rounded-[14px] text-sm text-muted-foreground font-medium">
+                      +91
+                    </div>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      placeholder="Enter 10-digit number"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                      maxLength={10}
+                      className="flex-1"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="password" className="text-[13px]">Password</Label>
                   <Input
-                    id="phone"
-                    type="tel"
-                    placeholder="Enter 10-digit number"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                    maxLength={10}
-                    className="flex-1 rounded-xl"
+                    id="password"
+                    type="password"
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
                   />
                 </div>
-              </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
-                  className="rounded-xl"
-                />
-              </div>
+                <div className="flex gap-3 pt-2">
+                  <Button variant="outline" onClick={goBack} className="flex-1">
+                    <ArrowLeft className="w-4 h-4 mr-2" />
+                    Back
+                  </Button>
+                  <Button 
+                    onClick={handleLogin} 
+                    disabled={loading || phone.length !== 10 || password.length < 6}
+                    className="flex-1"
+                  >
+                    {loading ? 'Logging in...' : 'Login'}
+                  </Button>
+                </div>
 
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={goBack} className="flex-1 rounded-full h-12 active:scale-[0.97] transition-transform">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back
-                </Button>
-                <Button 
-                  onClick={handleLogin} 
-                  disabled={loading || phone.length !== 10 || password.length < 6}
-                  className="flex-1 rounded-full h-12 text-base font-medium active:scale-[0.97] transition-transform"
-                >
-                  {loading ? 'Logging in...' : 'Login'}
-                </Button>
-              </div>
-
-              <div className="flex items-center justify-between text-sm">
-                <button
-                  onClick={() => setShowForgotPassword(true)}
-                  className="text-primary hover:underline"
-                >
-                  Forgot Password?
-                </button>
-                <button
-                  onClick={() => setShowSignup(true)}
-                  className="text-primary hover:underline font-medium"
-                >
-                  Sign Up
-                </button>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+                <div className="flex items-center justify-between text-sm pt-1">
+                  <button
+                    onClick={() => setShowForgotPassword(true)}
+                    className="text-primary hover:underline text-[13px]"
+                  >
+                    Forgot Password?
+                  </button>
+                  <button
+                    onClick={() => setShowSignup(true)}
+                    className="text-primary hover:underline font-semibold text-[13px]"
+                  >
+                    Sign Up
+                  </button>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
       <AdminLoginDialog 
         open={showAdminLogin} 

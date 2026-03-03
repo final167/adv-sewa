@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import BottomNav from '@/components/layout/BottomNav';
+import { NativeHeader } from '@/components/layout/NativeHeader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AnimatedCard } from '@/components/ui/animated-card';
@@ -17,7 +18,7 @@ import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner
 
 type CreateStep = 'request' | 'confirm';
 
-const FIRST_ORDER_DISCOUNT = 0.20; // 20%
+const FIRST_ORDER_DISCOUNT = 0.20;
 
 export default function AdvocateHome() {
   const navigate = useNavigate();
@@ -32,7 +33,6 @@ export default function AdvocateHome() {
   const [loading, setLoading] = useState(false);
   const [commissionRate, setCommissionRate] = useState(0.18);
 
-  // Fetch profile for discount eligibility
   const { data: profile } = useQuery({
     queryKey: ['advocate-profile', user?.id],
     queryFn: async () => {
@@ -47,7 +47,6 @@ export default function AdvocateHome() {
     enabled: !!user?.id,
   });
 
-  // Fetch commission rate from payment_settings
   useEffect(() => {
     const fetchCommission = async () => {
       const { data } = await supabase
@@ -65,10 +64,7 @@ export default function AdvocateHome() {
   const { data: courts } = useQuery({
     queryKey: ['courts'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('courts')
-        .select('*')
-        .order('court_type', { ascending: false });
+      const { data, error } = await supabase.from('courts').select('*').order('court_type', { ascending: false });
       if (error) throw error;
       return data;
     },
@@ -77,21 +73,14 @@ export default function AdvocateHome() {
   const { data: workTypes } = useQuery({
     queryKey: ['workTypes'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('work_types')
-        .select('*')
-        .order('name');
+      const { data, error } = await supabase.from('work_types').select('*').order('name');
       if (error) throw error;
       return data;
     },
   });
 
-  // Reset court selection when court type changes
-  useEffect(() => {
-    setSelectedCourt('');
-  }, [courtType]);
+  useEffect(() => { setSelectedCourt(''); }, [courtType]);
 
-  // Filter courts by selected type
   const filteredCourts = courts?.filter(c => {
     if (courtType === 'high_court') return c.court_type === 'high_court';
     if (courtType === 'district_court') return c.court_type === 'district_court';
@@ -101,7 +90,6 @@ export default function AdvocateHome() {
   const selectedCourtData = courts?.find(c => c.id === selectedCourt);
   const selectedWorkTypeData = workTypes?.find(w => w.id === selectedWorkType);
   
-  // Check if eligible for first-order discount
   const isVerified = profile?.verification_status === 'verified';
   const canGetDiscount = isVerified && !profile?.first_order_discount_used;
   
@@ -110,28 +98,15 @@ export default function AdvocateHome() {
     : 0;
   const discount = canGetDiscount ? basePrice * FIRST_ORDER_DISCOUNT : 0;
   const price = basePrice - discount;
-
   const canContinue = selectedCourt && selectedWorkType;
 
   const handleSubmit = async () => {
     if (!user || !selectedCourt || !selectedWorkType) {
-      console.error('Missing required fields:', { user: !!user, selectedCourt, selectedWorkType });
       toast.error('Please fill all required fields');
       return;
     }
-
     setLoading(true);
-    console.log('Creating order with data:', {
-      advocate_id: user.id,
-      court_id: selectedCourt,
-      work_type_id: selectedWorkType,
-      is_urgent: isUrgent,
-      price,
-    });
-
     try {
-      // Create order - store only work price, no platform fee added
-      // Platform fee (commission) will be calculated on Clerk side
       const { data: orderData, error: orderError } = await supabase
         .from('orders')
         .insert({
@@ -141,36 +116,22 @@ export default function AdvocateHome() {
           description: description || null,
           instructions: instructions || null,
           is_urgent: isUrgent,
-          price, // Work charge only
-          commission: 0, // Platform fee not added to order - calculated on Clerk side
-          order_number: `ADV${Date.now()}`, // Temporary - trigger will replace with proper value
+          price,
+          commission: 0,
+          order_number: `ADV${Date.now()}`,
         } as never)
         .select()
         .single();
 
-      if (orderError) {
-        console.error('Supabase insert error:', orderError);
-        throw orderError;
-      }
+      if (orderError) throw orderError;
 
-      console.log('Order created successfully:', orderData);
-
-      // If discount was used, mark it in profile
       if (canGetDiscount) {
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .update({ first_order_discount_used: true })
-          .eq('user_id', user.id);
-        
-        if (profileError) {
-          console.warn('Profile update warning:', profileError);
-        }
+        await supabase.from('profiles').update({ first_order_discount_used: true }).eq('user_id', user.id);
       }
 
       toast.success('Order created successfully!');
       navigate('/advocate/orders');
     } catch (error: unknown) {
-      console.error('Order creation failed:', error);
       const msg = error instanceof Error ? error.message : 'Failed to create order';
       toast.error(msg);
     } finally {
@@ -183,211 +144,187 @@ export default function AdvocateHome() {
       case 'request':
         return (
           <AnimatedCard index={0}>
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Building2 className="w-5 h-5" />
-                Request Details
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Court Type Selection */}
-              <div className="space-y-2">
-                <Label>Court Type</Label>
-                <Select value={courtType} onValueChange={setCourtType}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select court type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="high_court">High Court</SelectItem>
-                    <SelectItem value="district_court">District Court</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Court Selection - filtered by type */}
-              <div className="space-y-2">
-                <Label>Select Court</Label>
-                <Select 
-                  value={selectedCourt} 
-                  onValueChange={setSelectedCourt}
-                  disabled={!courtType}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={courtType ? "Choose a court" : "Select court type first"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {filteredCourts?.map(court => (
-                      <SelectItem key={court.id} value={court.id}>
-                        {court.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {selectedCourtData?.address && (
-                  <p className="text-xs text-muted-foreground">{selectedCourtData.address}</p>
-                )}
-              </div>
-
-              {/* Work Type Selection */}
-              <div className="space-y-2">
-                <Label>Work Type</Label>
-                <Select value={selectedWorkType} onValueChange={setSelectedWorkType}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choose work type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {workTypes?.map(work => (
-                      <SelectItem key={work.id} value={work.id}>
-                        <div className="flex justify-between items-center w-full">
-                          <span>{work.name}</span>
-                          <span className="text-muted-foreground ml-2">₹{work.normal_price}</span>
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Price Preview */}
-              {selectedWorkTypeData && (
-                <div className="p-3 bg-muted rounded-lg text-sm space-y-1">
-                  {selectedWorkTypeData.description && (
-                    <p className="text-muted-foreground">{selectedWorkTypeData.description}</p>
-                  )}
-                  <div className="flex justify-between pt-2 font-medium">
-                    <span>Normal: ₹{selectedWorkTypeData.normal_price}</span>
-                    <span className="text-destructive">Urgent: ₹{selectedWorkTypeData.urgent_price}</span>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
+                    <Building2 className="w-4 h-4 text-primary" />
                   </div>
+                  Request Details
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-[13px]">Court Type</Label>
+                  <Select value={courtType} onValueChange={setCourtType}>
+                    <SelectTrigger><SelectValue placeholder="Select court type" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="high_court">High Court</SelectItem>
+                      <SelectItem value="district_court">District Court</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
-              )}
 
-              <Button 
-                onClick={() => setStep('confirm')} 
-                disabled={!canContinue}
-                className="w-full"
-              >
-                Continue <ChevronRight className="w-4 h-4 ml-2" />
-              </Button>
-            </CardContent>
-          </Card>
+                <div className="space-y-2">
+                  <Label className="text-[13px]">Select Court</Label>
+                  <Select value={selectedCourt} onValueChange={setSelectedCourt} disabled={!courtType}>
+                    <SelectTrigger><SelectValue placeholder={courtType ? "Choose a court" : "Select court type first"} /></SelectTrigger>
+                    <SelectContent>
+                      {filteredCourts?.map(court => (
+                        <SelectItem key={court.id} value={court.id}>{court.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {selectedCourtData?.address && (
+                    <p className="text-xs text-muted-foreground">{selectedCourtData.address}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-[13px]">Work Type</Label>
+                  <Select value={selectedWorkType} onValueChange={setSelectedWorkType}>
+                    <SelectTrigger><SelectValue placeholder="Choose work type" /></SelectTrigger>
+                    <SelectContent>
+                      {workTypes?.map(work => (
+                        <SelectItem key={work.id} value={work.id}>
+                          <div className="flex justify-between items-center w-full">
+                            <span>{work.name}</span>
+                            <span className="text-muted-foreground ml-2">₹{work.normal_price}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {selectedWorkTypeData && (
+                  <div className="p-4 bg-muted rounded-2xl text-sm space-y-1">
+                    {selectedWorkTypeData.description && (
+                      <p className="text-muted-foreground">{selectedWorkTypeData.description}</p>
+                    )}
+                    <div className="flex justify-between pt-2 font-medium">
+                      <span>Normal: ₹{selectedWorkTypeData.normal_price}</span>
+                      <span className="text-destructive">Urgent: ₹{selectedWorkTypeData.urgent_price}</span>
+                    </div>
+                  </div>
+                )}
+
+                <Button onClick={() => setStep('confirm')} disabled={!canContinue} className="w-full">
+                  Continue <ChevronRight className="w-4 h-4 ml-1" />
+                </Button>
+              </CardContent>
+            </Card>
           </AnimatedCard>
         );
 
       case 'confirm':
         return (
           <AnimatedCard index={0}>
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileText className="w-5 h-5" />
-                Details & Confirmation
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Description */}
-              <div className="space-y-2">
-                <Label>Description</Label>
-                <Textarea 
-                  placeholder="Describe the work (case number, party names, etc.)"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={3}
-                />
-              </div>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
+                    <FileText className="w-4 h-4 text-primary" />
+                  </div>
+                  Confirm Order
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-[13px]">Description</Label>
+                  <Textarea 
+                    placeholder="Case number, party names, etc."
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    rows={3}
+                    className="rounded-2xl"
+                  />
+                </div>
 
-              {/* Special Instructions */}
-              <div className="space-y-2">
-                <Label>Special Instructions (Optional)</Label>
-                <Textarea 
-                  placeholder="Any specific instructions for the clerk"
-                  value={instructions}
-                  onChange={(e) => setInstructions(e.target.value)}
-                  rows={2}
-                />
-              </div>
+                <div className="space-y-2">
+                  <Label className="text-[13px]">Special Instructions (Optional)</Label>
+                  <Textarea 
+                    placeholder="Any specific instructions"
+                    value={instructions}
+                    onChange={(e) => setInstructions(e.target.value)}
+                    rows={2}
+                    className="rounded-2xl"
+                  />
+                </div>
 
-              {/* Urgent Toggle */}
-              <div className="flex items-center justify-between p-4 bg-destructive/10 rounded-lg">
-                <div className="flex items-center gap-2">
-                  <AlertCircle className="w-5 h-5 text-destructive" />
-                  <div>
-                    <p className="font-medium">Urgent Request</p>
-                    <p className="text-sm text-muted-foreground">Priority processing</p>
+                <div className="flex items-center justify-between p-4 bg-destructive/5 rounded-2xl">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center">
+                      <AlertCircle className="w-5 h-5 text-destructive" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-[15px]">Urgent Request</p>
+                      <p className="text-xs text-muted-foreground">Priority processing</p>
+                    </div>
+                  </div>
+                  <Switch checked={isUrgent} onCheckedChange={setIsUrgent} />
+                </div>
+
+                <div className="space-y-3 p-4 bg-muted rounded-2xl">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Court</span>
+                    <span className="font-medium">{selectedCourtData?.name}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Work Type</span>
+                    <span className="font-medium">{selectedWorkTypeData?.name}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Priority</span>
+                    <span className={isUrgent ? "font-medium text-destructive" : "font-medium"}>
+                      {isUrgent ? 'Urgent' : 'Normal'}
+                    </span>
                   </div>
                 </div>
-                <Switch checked={isUrgent} onCheckedChange={setIsUrgent} />
-              </div>
 
-              {/* Order Summary */}
-              <div className="border-t pt-4 space-y-3">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Court</span>
-                  <span className="font-medium">{selectedCourtData?.name}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Work Type</span>
-                  <span className="font-medium">{selectedWorkTypeData?.name}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Priority</span>
-                  <span className={isUrgent ? "font-medium text-destructive" : "font-medium"}>
-                    {isUrgent ? 'Urgent' : 'Normal'}
-                  </span>
-                </div>
-              </div>
-
-              {/* First Order Discount */}
-              {canGetDiscount && (
-                <div className="p-3 bg-green-50 dark:bg-green-950 rounded-lg border border-green-200 dark:border-green-800 flex items-center gap-2">
-                  <Gift className="w-5 h-5 text-green-600" />
-                  <div>
-                    <p className="font-medium text-green-700 dark:text-green-400">20% First Order Discount!</p>
-                    <p className="text-xs text-green-600">Verified advocate benefit</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Price Breakdown - Advocate sees only work charges (platform fee hidden) */}
-              <div className="border-t pt-4 space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span>Work Charges</span>
-                  <span>₹{basePrice.toFixed(2)}</span>
-                </div>
                 {canGetDiscount && (
-                  <div className="flex justify-between text-sm text-green-600">
-                    <span>First Order Discount (20%)</span>
-                    <span>-₹{discount.toFixed(2)}</span>
+                  <div className="p-4 bg-success/5 rounded-2xl flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center">
+                      <Gift className="w-5 h-5 text-success" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-success text-[15px]">20% First Order Discount!</p>
+                      <p className="text-xs text-success/70">Verified advocate benefit</p>
+                    </div>
                   </div>
                 )}
-                <div className="flex justify-between font-medium text-lg pt-2 border-t">
-                  <span>Total</span>
-                  <span>₹{price.toFixed(2)}</span>
-                </div>
-              </div>
 
-              {/* Action Buttons */}
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={() => setStep('request')} className="flex-1">
-                  Back
-                </Button>
-                <Button 
-                  onClick={handleSubmit} 
-                  disabled={loading}
-                  className="flex-1"
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Creating...
-                    </>
-                  ) : (
-                    'Confirm Order'
+                <div className="space-y-2 p-4 bg-muted rounded-2xl">
+                  <div className="flex justify-between text-sm">
+                    <span>Work Charges</span>
+                    <span>₹{basePrice.toFixed(2)}</span>
+                  </div>
+                  {canGetDiscount && (
+                    <div className="flex justify-between text-sm text-success">
+                      <span>First Order Discount (20%)</span>
+                      <span>-₹{discount.toFixed(2)}</span>
+                    </div>
                   )}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+                  <div className="flex justify-between font-semibold text-lg pt-2 border-t border-border">
+                    <span>Total</span>
+                    <span>₹{price.toFixed(2)}</span>
+                  </div>
+                </div>
+
+                <div className="flex gap-3">
+                  <Button variant="outline" onClick={() => setStep('request')} className="flex-1">
+                    Back
+                  </Button>
+                  <Button onClick={handleSubmit} disabled={loading} className="flex-1">
+                    {loading ? (
+                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Creating...</>
+                    ) : (
+                      'Confirm Order'
+                    )}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           </AnimatedCard>
         );
     }
@@ -395,26 +332,22 @@ export default function AdvocateHome() {
 
   return (
     <BottomNav>
-      <div className="p-4 max-w-md mx-auto space-y-4">
-        {/* Pending Payment Reminder Banner (non-blocking) */}
+      <NativeHeader 
+        title="Create Request" 
+        subtitle={`Step ${step === 'request' ? '1' : '2'} of 2`}
+      />
+      <div className="px-4 py-4 max-w-[420px] mx-auto space-y-4">
         <PendingPaymentBanner />
 
-        <div>
-          <h1 className="text-2xl font-bold">Create Request</h1>
-          <p className="text-muted-foreground text-sm">
-            Step {step === 'request' ? '1' : '2'} of 2
-          </p>
-        </div>
-
-        {/* Progress indicator - 2 steps */}
-        <div className="flex gap-1">
+        {/* Progress indicator */}
+        <div className="flex gap-1.5">
           {['request', 'confirm'].map((s, i) => (
             <div 
               key={s}
-              className={`h-1 flex-1 rounded-full ${
+              className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
                 ['request', 'confirm'].indexOf(step) >= i 
                   ? 'bg-primary' 
-                  : 'bg-muted'
+                  : 'bg-border'
               }`}
             />
           ))}

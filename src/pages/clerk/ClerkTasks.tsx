@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { Loader2, FileText, Upload, CheckCircle2, Clock, AlertCircle, IndianRupee, ShieldAlert, ShieldCheck, Eye } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
+import { NativeHeader } from '@/components/layout/NativeHeader';
 
 const PLATFORM_FEE_RATE = 0.18; // 18% platform fee
 
@@ -218,11 +219,8 @@ export default function ClerkTasks() {
 
   return (
     <BottomNav>
-      <div className="p-4 max-w-md mx-auto space-y-4">
-        <div>
-          <h1 className="text-2xl font-bold">My Tasks</h1>
-          <p className="text-muted-foreground text-sm">Tasks assigned to you</p>
-        </div>
+      <NativeHeader title="My Tasks" subtitle="Tasks assigned to you" />
+      <div className="px-4 py-4 max-w-[420px] mx-auto space-y-4">
 
         {/* Verification Warning Banner */}
         {!profileLoading && !isVerified && (
