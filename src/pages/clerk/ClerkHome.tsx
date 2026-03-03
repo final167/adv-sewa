@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import BottomNav from '@/components/layout/BottomNav';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AnimatedCard } from '@/components/ui/animated-card';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, ListTodo, Clock, AlertCircle } from 'lucide-react';
 
@@ -61,21 +62,23 @@ export default function ClerkHome() {
 
         {/* Verification Alert */}
         {isPending && (
-          <Card className="border-yellow-500/50 bg-yellow-50 dark:bg-yellow-900/20">
-            <CardContent className="pt-6">
-              <div className="flex items-start gap-3">
-                <AlertCircle className="w-6 h-6 text-yellow-600" />
-                <div>
-                  <h3 className="font-semibold text-yellow-800 dark:text-yellow-200">
-                    Verification Pending
-                  </h3>
-                  <p className="text-sm text-yellow-700 dark:text-yellow-300">
-                    Please upload your Clerk ID/Court Pass in Profile to get verified and receive tasks.
-                  </p>
+          <AnimatedCard index={0}>
+            <Card className="border-yellow-500/50 bg-yellow-50 dark:bg-yellow-900/20">
+              <CardContent className="pt-6">
+                <div className="flex items-start gap-3">
+                  <AlertCircle className="w-6 h-6 text-yellow-600" />
+                  <div>
+                    <h3 className="font-semibold text-yellow-800 dark:text-yellow-200">
+                      Verification Pending
+                    </h3>
+                    <p className="text-sm text-yellow-700 dark:text-yellow-300">
+                      Please upload your Clerk ID/Court Pass in Profile to get verified and receive tasks.
+                    </p>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </AnimatedCard>
         )}
 
         {/* Stats */}
@@ -85,52 +88,58 @@ export default function ClerkHome() {
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">
-            <Card>
-              <CardContent className="p-4">
-                <div className="flex items-center gap-2 text-primary mb-2">
-                  <Clock className="w-4 h-4" />
-                  <span className="text-sm">Pending</span>
-                </div>
-                <p className="text-3xl font-bold">{stats?.pending || 0}</p>
-                <p className="text-xs text-muted-foreground">Active tasks</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4">
-                <div className="flex items-center gap-2 text-green-600 mb-2">
-                  <ListTodo className="w-4 h-4" />
-                  <span className="text-sm">Completed</span>
-                </div>
-                <p className="text-3xl font-bold">{stats?.completed || 0}</p>
-                <p className="text-xs text-muted-foreground">Total done</p>
-              </CardContent>
-            </Card>
+            <AnimatedCard index={1}>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-2 text-primary mb-2">
+                    <Clock className="w-4 h-4" />
+                    <span className="text-sm">Pending</span>
+                  </div>
+                  <p className="text-3xl font-bold">{stats?.pending || 0}</p>
+                  <p className="text-xs text-muted-foreground">Active tasks</p>
+                </CardContent>
+              </Card>
+            </AnimatedCard>
+            <AnimatedCard index={2}>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-2 text-green-600 mb-2">
+                    <ListTodo className="w-4 h-4" />
+                    <span className="text-sm">Completed</span>
+                  </div>
+                  <p className="text-3xl font-bold">{stats?.completed || 0}</p>
+                  <p className="text-xs text-muted-foreground">Total done</p>
+                </CardContent>
+              </Card>
+            </AnimatedCard>
           </div>
         )}
 
         {/* Quick Actions */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Quick Info</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">Status</span>
-              <Badge variant={isVerified ? "default" : "secondary"}>
-                {isVerified ? 'Verified' : 'Pending'}
-              </Badge>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">Phone</span>
-              <span className="text-sm font-medium">{profile?.phone_number}</span>
-            </div>
-            {isVerified && (
-              <p className="text-xs text-muted-foreground pt-2 border-t">
-                Tasks are assigned by admin. Check Tasks tab for new assignments.
-              </p>
-            )}
-          </CardContent>
-        </Card>
+        <AnimatedCard index={3}>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Quick Info</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Status</span>
+                <Badge variant={isVerified ? "default" : "secondary"}>
+                  {isVerified ? 'Verified' : 'Pending'}
+                </Badge>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Phone</span>
+                <span className="text-sm font-medium">{profile?.phone_number}</span>
+              </div>
+              {isVerified && (
+                <p className="text-xs text-muted-foreground pt-2 border-t">
+                  Tasks are assigned by admin. Check Tasks tab for new assignments.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </AnimatedCard>
       </div>
     </BottomNav>
   );

@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import BottomNav from '@/components/layout/BottomNav';
 import { Card, CardContent } from '@/components/ui/card';
+import { AnimatedCard } from '@/components/ui/animated-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Loader2, FileText, Clock, CheckCircle2, CreditCard, ChevronRight } from 'lucide-react';
@@ -67,14 +68,14 @@ export default function AdvocateOrders() {
           </Card>
         ) : (
           <div className="space-y-3">
-            {orders?.map((order) => {
+            {orders?.map((order, index) => {
               const status = statusConfig[order.status] || statusConfig.pending;
               const StatusIcon = status.icon;
               const showPaymentBadge = order.status === 'proof_uploaded';
               
               return (
+                <AnimatedCard index={index} key={order.id}>
                 <Card 
-                  key={order.id} 
                   className="overflow-hidden cursor-pointer hover:border-primary/50 transition-colors"
                   onClick={() => navigate(`/advocate/orders/${order.id}`)}
                 >
@@ -123,8 +124,10 @@ export default function AdvocateOrders() {
                     </div>
                   </CardContent>
                 </Card>
+                </AnimatedCard>
               );
             })}
+
           </div>
         )}
       </div>

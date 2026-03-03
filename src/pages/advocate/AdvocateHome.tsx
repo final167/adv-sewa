@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import BottomNav from '@/components/layout/BottomNav';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AnimatedCard } from '@/components/ui/animated-card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -181,6 +182,7 @@ export default function AdvocateHome() {
     switch (step) {
       case 'request':
         return (
+          <AnimatedCard index={0}>
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -269,10 +271,12 @@ export default function AdvocateHome() {
               </Button>
             </CardContent>
           </Card>
+          </AnimatedCard>
         );
 
       case 'confirm':
         return (
+          <AnimatedCard index={0}>
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -384,6 +388,7 @@ export default function AdvocateHome() {
               </div>
             </CardContent>
           </Card>
+          </AnimatedCard>
         );
     }
   };
