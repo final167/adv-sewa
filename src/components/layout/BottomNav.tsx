@@ -30,10 +30,10 @@ export default function BottomNav({ children }: BottomNavProps) {
   const links = role === 'clerk' ? clerkLinks : advocateLinks;
 
   return (
-    <div className="min-h-screen pb-16 page-transition">
+    <div className="min-h-screen min-h-[100dvh] pb-20 page-transition">
       {children}
-      <nav className="fixed bottom-0 left-0 right-0 bg-card/80 backdrop-blur-xl border-t border-white/40 shadow-xl z-50">
-        <div className="max-w-md mx-auto flex justify-around">
+      <nav className="fixed bottom-0 left-0 right-0 bg-card shadow-nav z-50 safe-bottom">
+        <div className="max-w-[420px] mx-auto flex justify-around items-center h-16">
           {links.map((link) => {
             const Icon = link.icon;
             const isActive = location.pathname === link.to;
@@ -42,14 +42,19 @@ export default function BottomNav({ children }: BottomNavProps) {
                 key={link.to}
                 to={link.to}
                 className={cn(
-                  "flex flex-col items-center py-2.5 px-4 text-xs transition-all",
-                  isActive 
-                    ? "text-primary font-medium" 
-                    : "text-muted-foreground hover:text-foreground"
+                  "flex flex-col items-center justify-center py-1.5 px-4 text-[11px] font-medium transition-all duration-200 min-w-[56px]",
+                  isActive
+                    ? "text-primary"
+                    : "text-muted-foreground"
                 )}
               >
-                <Icon className={cn("w-5 h-5 mb-1", isActive && "scale-110")} />
-                <span>{link.label}</span>
+                <div className={cn(
+                  "flex items-center justify-center w-8 h-8 rounded-xl transition-all duration-200 mb-0.5",
+                  isActive && "bg-accent"
+                )}>
+                  <Icon className={cn("w-[22px] h-[22px] transition-all duration-200", isActive && "stroke-[2.5px]")} />
+                </div>
+                <span className={cn(isActive && "font-semibold")}>{link.label}</span>
               </Link>
             );
           })}
