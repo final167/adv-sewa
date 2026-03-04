@@ -31,7 +31,7 @@ export default function AdvocateOrders() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('orders')
-        .select(`*, court:courts(name, code), work_type:work_types(name)`)
+        .select(`id, order_number, status, is_urgent, price, created_at, court:courts(name, code), work_type:work_types(name)`)
         .eq('advocate_id', user?.id)
         .order('created_at', { ascending: false });
       if (error) throw error;

@@ -4,12 +4,21 @@ import { User, Session } from '@supabase/supabase-js';
 
 type AppRole = 'advocate' | 'clerk' | 'admin';
 
+interface UserProfile {
+  full_name: string | null;
+  phone_number: string;
+  verification_status: string | null;
+  avatar_url: string | null;
+}
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   role: AppRole | null;
+  profile: UserProfile | null;
   loading: boolean;
   signOut: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -18,6 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -28,18 +38,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(session?.user ?? null);
         
         if (session?.user) {
-          // Fetch user role
+          // Fetch user role and profile together
           setTimeout(async () => {
-            const { data } = await supabase
-              .from('user_roles')
-              .select('role')
-              .eq('user_id', session.user.id)
-              .maybeSingle();
-            
-            setRole(data?.role as AppRole ?? null);
+            const [roleResult, profileResult] = await Promise.all([
+              supabase.from('user_roles').select('role').eq('user_id', session.user.id).maybeSingle(),
+              supabase.from('profiles').select('full_name, phone_number, verification_status, avatar_url').eq('user_id', session.user.id).maybeSingle(),
+            ]);
+            setRole(roleResult.data?.role as AppRole ?? null);
+            if (profileResult.data) setProfile(profileResult.data);
           }, 0);
         } else {
           setRole(null);
+          setProfile(null);
         }
         
         setLoading(false);
@@ -52,15 +62,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(session?.user ?? null);
       
       if (session?.user) {
-        supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', session.user.id)
-          .maybeSingle()
-          .then(({ data }) => {
-            setRole(data?.role as AppRole ?? null);
-            setLoading(false);
-          });
+        Promise.all([
+          supabase.from('user_roles').select('role').eq('user_id', session.user.id).maybeSingle(),
+          supabase.from('profiles').select('full_name, phone_number, verification_status, avatar_url').eq('user_id', session.user.id).maybeSingle(),
+        ]).then(([roleResult, profileResult]) => {
+          setRole(roleResult.data?.role as AppRole ?? null);
+          if (profileResult.data) setProfile(profileResult.data);
+          setLoading(false);
+        });
       } else {
         setLoading(false);
       }
@@ -69,15 +78,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
+  const refreshProfile = async () => {
+    if (!user) return;
+    const { data } = await supabase.from('profiles').select('full_name, phone_number, verification_status, avatar_url').eq('user_id', user.id).maybeSingle();
+    if (data) setProfile(data);
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);
     setRole(null);
+    setProfile(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, role, loading, signOut }}>
+    <AuthContext.Provider value={{ user, session, role, profile, loading, signOut, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

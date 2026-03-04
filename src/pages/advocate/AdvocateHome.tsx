@@ -98,15 +98,18 @@ export default function AdvocateHome() {
     : 0;
   const discount = canGetDiscount ? basePrice * FIRST_ORDER_DISCOUNT : 0;
   const price = basePrice - discount;
+  const platformFee = Math.round(price * commissionRate * 100) / 100;
+  const totalAmount = price;
   const canContinue = selectedCourt && selectedWorkType;
 
   const handleSubmit = async () => {
-    if (!user || !selectedCourt || !selectedWorkType) {
-      toast.error('Please fill all required fields');
+    if (!user || !selectedCourt || !selectedWorkType || loading) {
+      if (!loading) toast.error('Please fill all required fields');
       return;
     }
-    setLoading(true);
     try {
+      // Prevent double submission
+      setLoading(true);
       const { data: orderData, error: orderError } = await supabase
         .from('orders')
         .insert({
@@ -117,6 +120,8 @@ export default function AdvocateHome() {
           instructions: instructions || null,
           is_urgent: isUrgent,
           price,
+          platform_fee: platformFee,
+          total_amount: totalAmount,
           commission: 0,
           order_number: `ADV${Date.now()}`,
         } as never)

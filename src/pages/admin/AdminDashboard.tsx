@@ -22,8 +22,9 @@ interface Profile {
 }
 interface Order {
   id: string; order_number: string; description: string | null; status: OrderStatus; is_urgent: boolean;
-  price: number; created_at: string; advocate_id: string; clerk_id: string | null; clerk_payment_received: boolean;
+  price: number; platform_fee: number; total_amount: number; created_at: string; advocate_id: string; clerk_id: string | null; clerk_payment_received: boolean;
   admin_payment_proof_url: string | null; court: { name: string } | null; work_type: { name: string } | null;
+  advocate_name?: string; advocate_phone?: string; clerk_name?: string; clerk_phone?: string;
 }
 interface WorkType {
   id: string; name: string; description: string | null; normal_price: number; urgent_price: number; is_active: boolean;
@@ -50,7 +51,21 @@ export default function AdminDashboard() {
         setClerks(profiles.filter(p => clerkIds.includes(p.user_id)));
       }
       const { data: ordersData } = await supabase.from('orders').select(`*, court:courts(name), work_type:work_types(name)`).order('created_at', { ascending: false });
-      if (ordersData) setOrders(ordersData as unknown as Order[]);
+      if (ordersData && profiles) {
+        // Enrich orders with advocate/clerk names and phones
+        const enrichedOrders = (ordersData as unknown as Order[]).map(order => {
+          const advocateProfile = profiles.find(p => p.user_id === order.advocate_id);
+          const clerkProfile = order.clerk_id ? profiles.find(p => p.user_id === order.clerk_id) : null;
+          return {
+            ...order,
+            advocate_name: advocateProfile?.full_name || 'Unknown',
+            advocate_phone: advocateProfile?.phone_number || '',
+            clerk_name: clerkProfile?.full_name || undefined,
+            clerk_phone: clerkProfile?.phone_number || undefined,
+          };
+        });
+        setOrders(enrichedOrders);
+      }
       const { data: workTypesData } = await supabase.from('work_types').select('*').order('name');
       if (workTypesData) setWorkTypes(workTypesData);
     } catch (error) {
