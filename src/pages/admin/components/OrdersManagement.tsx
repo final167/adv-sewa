@@ -20,6 +20,8 @@ interface Order {
   status: OrderStatus;
   is_urgent: boolean;
   price: number;
+  platform_fee: number;
+  total_amount: number;
   created_at: string;
   advocate_id: string;
   clerk_id: string | null;
@@ -27,6 +29,10 @@ interface Order {
   admin_payment_proof_url: string | null;
   court: { name: string } | null;
   work_type: { name: string } | null;
+  advocate_name?: string;
+  advocate_phone?: string;
+  clerk_name?: string;
+  clerk_phone?: string;
 }
 
 interface Clerk {
@@ -168,6 +174,34 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
             {getActionIndicator(order)}
           </div>
           {getStatusBadge(order.status, order.is_urgent)}
+        </div>
+
+        {/* Advocate & Clerk Info - Monitoring Friendly */}
+        <div className="p-3 bg-muted/50 rounded-xl space-y-1.5 mb-3 text-sm">
+          <div className="flex justify-between items-center">
+            <span className="text-muted-foreground">Advocate</span>
+            <span className="font-medium">Adv. {order.advocate_name || 'Unknown'}</span>
+          </div>
+          {order.advocate_phone && (
+            <div className="flex justify-between items-center">
+              <span className="text-muted-foreground">Phone</span>
+              <span className="font-mono text-xs">{order.advocate_phone}</span>
+            </div>
+          )}
+          {order.clerk_name && (
+            <>
+              <div className="flex justify-between items-center pt-1 border-t border-border/50">
+                <span className="text-muted-foreground">Clerk</span>
+                <span className="font-medium">{order.clerk_name} (Clerk)</span>
+              </div>
+              {order.clerk_phone && (
+                <div className="flex justify-between items-center">
+                  <span className="text-muted-foreground">Phone</span>
+                  <span className="font-mono text-xs">{order.clerk_phone}</span>
+                </div>
+              )}
+            </>
+          )}
         </div>
 
         {order.description && (

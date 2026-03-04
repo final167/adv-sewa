@@ -86,11 +86,7 @@ export default function ClerkTasks() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('orders')
-        .select(`
-          *,
-          court:courts(name),
-          work_type:work_types(name)
-        `)
+        .select(`id, order_number, description, instructions, is_urgent, status, price, created_at, clerk_payment_received, admin_payment_proof_url, court:courts(name), work_type:work_types(name)`)
         .eq('clerk_id', user?.id)
         .order('is_urgent', { ascending: false })
         .order('created_at', { ascending: false });

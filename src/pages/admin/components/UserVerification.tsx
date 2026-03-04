@@ -90,7 +90,7 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between mb-1">
               <h4 className="font-medium truncate">
-                {profile.full_name || 'No Name'}
+                {isClerk ? '' : 'Adv. '}{profile.full_name || 'No Name'}{isClerk ? ' (Clerk)' : ' (Advocate)'}
               </h4>
               {getStatusBadge(profile.verification_status)}
             </div>

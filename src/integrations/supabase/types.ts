@@ -213,6 +213,41 @@ export type Database = {
         }
         Relationships: []
       }
+      order_activity_logs: {
+        Row: {
+          action_by_user_id: string
+          action_taken: string
+          created_at: string
+          id: string
+          metadata: Json | null
+          order_id: string
+        }
+        Insert: {
+          action_by_user_id: string
+          action_taken: string
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          order_id: string
+        }
+        Update: {
+          action_by_user_id?: string
+          action_taken?: string
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_activity_logs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_proofs: {
         Row: {
           created_at: string
@@ -270,8 +305,10 @@ export type Database = {
           instructions: string | null
           is_urgent: boolean
           order_number: string
+          platform_fee: number
           price: number
           status: Database["public"]["Enums"]["order_status"]
+          total_amount: number
           updated_at: string
           work_type_id: string
         }
@@ -290,8 +327,10 @@ export type Database = {
           instructions?: string | null
           is_urgent?: boolean
           order_number?: string
+          platform_fee?: number
           price?: number
           status?: Database["public"]["Enums"]["order_status"]
+          total_amount?: number
           updated_at?: string
           work_type_id: string
         }
@@ -310,8 +349,10 @@ export type Database = {
           instructions?: string | null
           is_urgent?: boolean
           order_number?: string
+          platform_fee?: number
           price?: number
           status?: Database["public"]["Enums"]["order_status"]
+          total_amount?: number
           updated_at?: string
           work_type_id?: string
         }
@@ -355,6 +396,53 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      payments_master: {
+        Row: {
+          created_at: string
+          id: string
+          notes: string | null
+          order_id: string
+          paid_by_user_id: string
+          payment_amount: number
+          payment_method: string | null
+          payment_status: string
+          proof_url: string | null
+          transaction_reference: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          order_id: string
+          paid_by_user_id: string
+          payment_amount?: number
+          payment_method?: string | null
+          payment_status?: string
+          proof_url?: string | null
+          transaction_reference?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          order_id?: string
+          paid_by_user_id?: string
+          payment_amount?: number
+          payment_method?: string | null
+          payment_status?: string
+          proof_url?: string | null
+          transaction_reference?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_master_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {

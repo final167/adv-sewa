@@ -24,7 +24,7 @@ export default function AdvocatePayments() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('orders')
-        .select(`*, work_type:work_types(name)`)
+        .select(`id, order_number, status, price, commission, created_at, work_type:work_types(name)`)
         .eq('advocate_id', user?.id)
         .in('status', ['completed', 'payment_initiated', 'payment_received'])
         .order('created_at', { ascending: false });
