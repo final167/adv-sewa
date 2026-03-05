@@ -236,6 +236,13 @@ export default function Login() {
                     Sign Up
                   </button>
                 </div>
+
+                <p className="text-[11px] text-muted-foreground text-center leading-relaxed pt-1">
+                  By continuing, you agree to our{' '}
+                  <a href="https://docs.google.com/document/d/1AcpJt7oMSUI691p_M4HInITXduthtHy6QVaEPI0WLz4/view" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Terms &amp; Conditions</a>
+                  {' '}and{' '}
+                  <a href={PRIVACY_POLICY_URL} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Privacy Policy</a>.
+                </p>
               </>
             )}
           </CardContent>
