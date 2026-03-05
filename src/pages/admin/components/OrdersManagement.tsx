@@ -180,7 +180,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
         <div className="p-3 bg-muted/50 rounded-xl space-y-1.5 mb-3 text-sm">
           <div className="flex justify-between items-center">
             <span className="text-muted-foreground">Advocate</span>
-            <span className="font-medium">Adv. {order.advocate_name || 'Unknown'}</span>
+            <span className="font-medium">{(order.advocate_name || 'Unknown').startsWith('Adv.') ? order.advocate_name : `Adv. ${order.advocate_name || 'Unknown'}`}</span>
           </div>
           {order.advocate_phone && (
             <div className="flex justify-between items-center">
