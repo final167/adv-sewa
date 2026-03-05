@@ -18,7 +18,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { AnimatedCard } from '@/components/ui/animated-card';
 import { toast } from 'sonner';
-import { User, Mail, Phone, FileText, Camera, LogOut, CheckCircle2, Loader2, KeyRound, MapPin, MessageSquare, Pencil, Save, X, Shield, Upload, Clock, XCircle } from 'lucide-react';
+import { User, Mail, Phone, FileText, Camera, LogOut, CheckCircle2, Loader2, KeyRound, MapPin, MessageSquare, Pencil, Save, X, Shield, Upload, Clock, XCircle, Trash2 } from 'lucide-react';
+import { ImageCropDialog } from '@/components/profile/ImageCropDialog';
+import { DeleteAccountDialog } from '@/components/profile/DeleteAccountDialog';
 
 export default function AdvocateProfile() {
   const navigate = useNavigate();
@@ -28,8 +30,11 @@ export default function AdvocateProfile() {
   const idInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState<'avatar' | 'id' | null>(null);
   const [showChangePassword, setShowChangePassword] = useState(false);
+  const [showDeleteAccount, setShowDeleteAccount] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState({ full_name: '', email: '', enrollment_number: '', address: '' });
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [cropUploading, setCropUploading] = useState(false);
 
   const { data: profile, isLoading } = useQuery({
     queryKey: ['profile', user?.id],
@@ -60,17 +65,26 @@ export default function AdvocateProfile() {
     onError: (error: Error) => { toast.error(error.message); },
   });
 
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file || !user) return;
-    setUploading('avatar');
+  const handleAvatarSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setCropImageSrc(reader.result as string);
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleCroppedUpload = async (blob: Blob) => {
+    if (!user) return;
+    setCropUploading(true);
     try {
-      const filePath = `${user.id}/${Date.now()}.${file.name.split('.').pop()}`;
-      const { error: uploadError } = await supabase.storage.from('avatars').upload(filePath, file);
+      const filePath = `${user.id}/${Date.now()}.jpg`;
+      const { error: uploadError } = await supabase.storage.from('avatars').upload(filePath, blob, { contentType: 'image/jpeg' });
       if (uploadError) throw uploadError;
       const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(filePath);
       await updateProfile.mutateAsync({ avatar_url: publicUrl });
+      setCropImageSrc(null);
     } catch (error: unknown) { toast.error(error instanceof Error ? error.message : 'Upload failed'); }
-    finally { setUploading(null); }
+    finally { setCropUploading(false); }
   };
 
   const handleIdUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -140,11 +154,11 @@ export default function AdvocateProfile() {
                           {profile?.full_name?.charAt(0) || 'A'}
                         </AvatarFallback>
                       </Avatar>
-                      <button onClick={() => fileInputRef.current?.click()} disabled={!!uploading}
+                      <button onClick={() => fileInputRef.current?.click()} disabled={!!uploading || cropUploading}
                         className="absolute bottom-0 right-0 p-2 bg-primary text-primary-foreground rounded-full shadow-lg active:scale-95 transition-transform">
-                        {uploading === 'avatar' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
+                        {cropUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
                       </button>
-                      <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                      <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarSelect} className="hidden" />
                     </div>
                     <div className="mt-3 text-center">
                       <div className="flex items-center justify-center gap-2">
@@ -274,6 +288,9 @@ export default function AdvocateProfile() {
                   <Button variant="outline" className="w-full justify-start text-destructive hover:text-destructive" onClick={handleLogout}>
                     <LogOut className="w-4 h-4 mr-2" />Logout
                   </Button>
+                  <Button variant="outline" className="w-full justify-start text-destructive hover:text-destructive border-destructive/30" onClick={() => setShowDeleteAccount(true)}>
+                    <Trash2 className="w-4 h-4 mr-2" />Delete Account
+                  </Button>
                 </CardContent>
               </Card>
             </AnimatedCard>
@@ -305,6 +322,10 @@ export default function AdvocateProfile() {
       </div>
 
       <ChangePasswordDialog open={showChangePassword} onOpenChange={setShowChangePassword} phoneNumber={profile?.phone_number || ''} />
+      <DeleteAccountDialog open={showDeleteAccount} onOpenChange={setShowDeleteAccount} />
+      {cropImageSrc && (
+        <ImageCropDialog open={!!cropImageSrc} onOpenChange={(o) => !o && setCropImageSrc(null)} imageSrc={cropImageSrc} onConfirm={handleCroppedUpload} uploading={cropUploading} />
+      )}
     </BottomNav>
   );
 }
