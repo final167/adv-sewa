@@ -264,22 +264,33 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
                   checked={agreedToPolicy}
                   onCheckedChange={(checked) => setAgreedToPolicy(checked === true)}
                 />
-                <div className="grid gap-1.5 leading-none">
+                <div className="grid gap-1 leading-none">
                   <label
                     htmlFor="privacy-policy"
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    className="text-[12px] text-muted-foreground leading-relaxed cursor-pointer"
                   >
-                    I agree to the Privacy & Policy *
+                    I agree to the{' '}
+                    <a 
+                      href="https://docs.google.com/document/d/1AcpJt7oMSUI691p_M4HInITXduthtHy6QVaEPI0WLz4/view"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline font-medium"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      Terms &amp; Conditions
+                    </a>
+                    {' '}and{' '}
+                    <a 
+                      href={PRIVACY_POLICY_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline font-medium"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      Privacy Policy
+                    </a>
+                    {' '}*
                   </label>
-                  <a 
-                    href={PRIVACY_POLICY_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-primary hover:underline flex items-center gap-1"
-                  >
-                    View Privacy & Policy
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
                 </div>
               </div>
 
