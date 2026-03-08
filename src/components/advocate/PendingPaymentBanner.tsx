@@ -18,7 +18,8 @@ export function usePendingPayment() {
   const { data: pendingPaymentOrders, refetch } = useQuery({
     queryKey: ['pending-payment-orders', user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      // Get orders with proof_uploaded status
+      const { data: orders, error } = await supabase
         .from('orders')
         .select(`
           id,
@@ -28,11 +29,23 @@ export function usePendingPayment() {
           work_type:work_types(name)
         `)
         .eq('advocate_id', user?.id)
-        .eq('status', 'proof_uploaded') // Only fetch proof_uploaded, NOT payment_initiated
+        .eq('status', 'proof_uploaded')
         .order('created_at', { ascending: true });
       
       if (error) throw error;
-      return data;
+      if (!orders || orders.length === 0) return [];
+
+      // Check which orders already have payment proofs uploaded
+      const orderIds = orders.map(o => o.id);
+      const { data: existingProofs } = await supabase
+        .from('advocate_payment_proofs')
+        .select('order_id')
+        .in('order_id', orderIds);
+
+      const orderIdsWithProofs = new Set(existingProofs?.map(p => p.order_id) || []);
+
+      // Filter out orders that already have payment proofs
+      return orders.filter(o => !orderIdsWithProofs.has(o.id));
     },
     enabled: !!user?.id,
     refetchInterval: 30000, // Refresh every 30 seconds for realtime feel
