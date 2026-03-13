@@ -63,6 +63,9 @@ export default function AdvocatePayments() {
     <BottomNav>
       <NativeHeader title="Payments" subtitle="Manage your payment status" />
       <div className="px-4 py-4 max-w-[420px] mx-auto space-y-4">
+        <div className="px-3 py-2 bg-muted rounded-xl">
+          <p className="text-xs text-muted-foreground">Note: Payment system may be updated in future versions for faster order processing.</p>
+        </div>
 
         {/* Stat Cards */}
         <div className="grid grid-cols-2 gap-3">
