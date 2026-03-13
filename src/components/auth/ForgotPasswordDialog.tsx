@@ -250,6 +250,9 @@ export default function ForgotPasswordDialog({
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Confirm new password"
                   />
+                  {confirmPassword.length > 0 && newPassword.trim() === confirmPassword.trim() && (
+                    <p className="text-xs text-green-600 flex items-center gap-1">✓ Passwords match</p>
+                  )}
                 </div>
               </div>
               <Button
