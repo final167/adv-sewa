@@ -87,11 +87,14 @@ export default function ChangePasswordDialog({
   };
 
   const changePassword = async () => {
-    if (newPassword.length < 6) {
+    const pwd = newPassword.trim();
+    const confirmPwd = confirmPassword.trim();
+
+    if (pwd.length < 6) {
       toast.error('Password must be at least 6 characters');
       return;
     }
-    if (newPassword !== confirmPassword) {
+    if (pwd !== confirmPwd) {
       toast.error('Passwords do not match');
       return;
     }
@@ -99,7 +102,7 @@ export default function ChangePasswordDialog({
     setLoading(true);
     try {
       const { error } = await supabase.auth.updateUser({
-        password: newPassword,
+        password: pwd,
       });
       if (error) throw error;
 
@@ -202,6 +205,9 @@ export default function ChangePasswordDialog({
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Confirm new password"
                   />
+                  {confirmPassword.length > 0 && newPassword.trim() === confirmPassword.trim() && (
+                    <p className="text-xs text-green-600 flex items-center gap-1">✓ Passwords match</p>
+                  )}
                 </div>
               </div>
               <Button
