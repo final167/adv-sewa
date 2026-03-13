@@ -95,11 +95,14 @@ export default function ForgotPasswordDialog({
   };
 
   const resetPassword = async () => {
-    if (newPassword.length < 6) {
+    const pwd = newPassword.trim();
+    const confirmPwd = confirmPassword.trim();
+
+    if (pwd.length < 6) {
       toast.error('Password must be at least 6 characters');
       return;
     }
-    if (newPassword !== confirmPassword) {
+    if (pwd !== confirmPwd) {
       toast.error('Passwords do not match');
       return;
     }
@@ -119,14 +122,14 @@ export default function ForgotPasswordDialog({
       }
 
       const { error: updateError } = await supabase.auth.updateUser({
-        password: newPassword,
+        password: pwd,
       });
 
       if (updateError) throw updateError;
 
       await supabase.auth.signOut();
 
-      toast.success('Password reset successfully! Please login with your new password.');
+      toast.success('Password reset successfully');
       setStep('success');
 
       setTimeout(() => {
