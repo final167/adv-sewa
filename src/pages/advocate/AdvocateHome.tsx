@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import { Building2, FileText, AlertCircle, ChevronRight, Loader2, Gift } from 'lucide-react';
+import { Building2, FileText, AlertCircle, ChevronRight, Loader2, Gift, QrCode, Download, Upload, CheckCircle2, Image } from 'lucide-react';
 import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner';
 
 type CreateStep = 'request' | 'confirm' | 'payment';
@@ -33,6 +33,13 @@ export default function AdvocateHome() {
   const [loading, setLoading] = useState(false);
   const [commissionRate, setCommissionRate] = useState(0.18);
 
+  // Payment step state
+  const [screenshotFile, setScreenshotFile] = useState<File | null>(null);
+  const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
+  const [submittingPayment, setSubmittingPayment] = useState(false);
+  const [paymentSubmitted, setPaymentSubmitted] = useState(false);
+  const screenshotInputRef = useRef<HTMLInputElement>(null);
+
   const { data: profile } = useQuery({
     queryKey: ['advocate-profile', user?.id],
     queryFn: async () => {
@@ -45,6 +52,18 @@ export default function AdvocateHome() {
       return data;
     },
     enabled: !!user?.id,
+  });
+
+  const { data: qrCodeUrl } = useQuery({
+    queryKey: ['payment-qr-code'],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('payment_settings')
+        .select('setting_value')
+        .eq('setting_key', 'qr_code_url')
+        .maybeSingle();
+      return data?.setting_value || '';
+    },
   });
 
   useEffect(() => {
@@ -143,6 +162,83 @@ export default function AdvocateHome() {
       toast.error(msg);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleScreenshotSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please upload an image file');
+      return;
+    }
+    setScreenshotFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => setScreenshotPreview(reader.result as string);
+    reader.readAsDataURL(file);
+  };
+
+  const handlePaymentSubmit = async () => {
+    if (!screenshotFile || !createdOrderId || !user) return;
+    setSubmittingPayment(true);
+    try {
+      const fileExt = screenshotFile.name.split('.').pop();
+      const filePath = `${user.id}/${createdOrderId}/payment-${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('advocate-payments')
+        .upload(filePath, screenshotFile, { upsert: true });
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('advocate-payments')
+        .getPublicUrl(filePath);
+
+      // Save proof record
+      const { error: proofError } = await supabase
+        .from('advocate_payment_proofs')
+        .insert({
+          order_id: createdOrderId,
+          uploaded_by: user.id,
+          file_url: publicUrl,
+          file_name: screenshotFile.name,
+          file_type: screenshotFile.type,
+          notes: 'Payment screenshot uploaded during order creation',
+        });
+      if (proofError) throw proofError;
+
+      // Update order status to pending (payment proof uploaded)
+      const { error: statusError } = await supabase
+        .from('orders')
+        .update({ status: 'pending' as never })
+        .eq('id', createdOrderId);
+      if (statusError) throw statusError;
+
+      setPaymentSubmitted(true);
+      toast.success('Payment submitted successfully!');
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Failed to submit payment';
+      toast.error(msg);
+    } finally {
+      setSubmittingPayment(false);
+    }
+  };
+
+  const handleDownloadQr = async () => {
+    if (!qrCodeUrl) return;
+    try {
+      const response = await fetch(qrCodeUrl);
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'payment-qr-code.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error('Failed to download QR code');
     }
   };
 
@@ -336,53 +432,145 @@ export default function AdvocateHome() {
         );
 
       case 'payment':
+        if (paymentSubmitted) {
+          return (
+            <AnimatedCard index={0}>
+              <Card>
+                <CardContent className="py-10 text-center space-y-4">
+                  <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
+                    <CheckCircle2 className="w-8 h-8 text-green-600" />
+                  </div>
+                  <h3 className="text-lg font-semibold">Payment Submitted Successfully!</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Verification may take 4–8 hours. Your order will be confirmed once payment is verified.
+                  </p>
+                  <Button onClick={() => navigate('/advocate/orders')} className="w-full">
+                    Go to My Orders
+                  </Button>
+                </CardContent>
+              </Card>
+            </AnimatedCard>
+          );
+        }
+
         return (
           <AnimatedCard index={0}>
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-xl bg-warning/10 flex items-center justify-center">
-                    <AlertCircle className="w-4 h-4 text-warning" />
+                    <QrCode className="w-4 h-4 text-warning" />
                   </div>
                   Complete Payment
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="p-4 bg-warning/5 rounded-2xl text-center space-y-2">
-                  <p className="text-lg font-semibold">₹{price.toFixed(2)}</p>
-                  <p className="text-sm text-muted-foreground">
-                    Complete payment to confirm your order.
+                {/* Amount display */}
+                <div className="p-4 bg-primary/5 rounded-2xl text-center">
+                  <p className="text-sm text-muted-foreground">Amount to Pay</p>
+                  <p className="text-2xl font-bold text-primary">₹{price.toFixed(2)}</p>
+                </div>
+
+                {/* QR Code */}
+                {qrCodeUrl ? (
+                  <div className="space-y-3">
+                    <div className="flex justify-center">
+                      <div className="p-3 bg-white rounded-2xl border-2 border-border shadow-sm">
+                        <img 
+                          src={qrCodeUrl} 
+                          alt="Payment QR Code" 
+                          className="w-52 h-52 object-contain"
+                        />
+                      </div>
+                    </div>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={handleDownloadQr} 
+                      className="w-full"
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Download QR Code
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="p-6 bg-muted rounded-2xl text-center">
+                    <QrCode className="w-10 h-10 mx-auto text-muted-foreground mb-2" />
+                    <p className="text-sm text-muted-foreground">QR code not available. Please contact support.</p>
+                  </div>
+                )}
+
+                {/* Instructions */}
+                <div className="p-3 bg-blue-50 dark:bg-blue-950/30 rounded-xl">
+                  <p className="text-xs text-blue-700 dark:text-blue-300 text-center leading-relaxed">
+                    Scan the QR code and complete the payment using any UPI app. After payment, upload the screenshot below.
                   </p>
                 </div>
 
-                <div className="space-y-3 p-4 bg-muted rounded-2xl text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Order</span>
-                    <span className="font-medium">{selectedWorkTypeData?.name}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Court</span>
-                    <span className="font-medium">{selectedCourtData?.name}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Priority</span>
-                    <span className={isUrgent ? "font-medium text-destructive" : "font-medium"}>
-                      {isUrgent ? 'Urgent' : 'Normal'}
-                    </span>
-                  </div>
+                {/* Screenshot Upload */}
+                <div className="space-y-2">
+                  <Label className="text-[13px] font-medium">Upload Payment Screenshot *</Label>
+                  <input
+                    type="file"
+                    ref={screenshotInputRef}
+                    accept="image/*"
+                    onChange={handleScreenshotSelect}
+                    className="hidden"
+                  />
+
+                  {screenshotPreview ? (
+                    <div className="space-y-2">
+                      <div className="relative rounded-2xl overflow-hidden border-2 border-primary/20">
+                        <img 
+                          src={screenshotPreview} 
+                          alt="Payment screenshot" 
+                          className="w-full max-h-48 object-contain bg-muted"
+                        />
+                      </div>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => {
+                          setScreenshotFile(null);
+                          setScreenshotPreview(null);
+                          if (screenshotInputRef.current) screenshotInputRef.current.value = '';
+                        }}
+                        className="w-full"
+                      >
+                        <Image className="w-4 h-4 mr-2" />
+                        Change Screenshot
+                      </Button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => screenshotInputRef.current?.click()}
+                      className="w-full py-8 border-2 border-dashed border-border rounded-2xl flex flex-col items-center gap-2 hover:bg-muted/50 transition-colors"
+                    >
+                      <Upload className="w-8 h-8 text-muted-foreground" />
+                      <span className="text-sm text-muted-foreground">Tap to upload screenshot</span>
+                      <span className="text-xs text-muted-foreground/60">JPG, PNG supported</span>
+                    </button>
+                  )}
                 </div>
 
-                <p className="text-xs text-muted-foreground text-center">
-                  Payment options will be available here in the next update.
-                </p>
-
+                {/* Submit */}
                 <Button 
-                  variant="outline" 
-                  onClick={() => navigate('/advocate/orders')} 
+                  onClick={handlePaymentSubmit} 
+                  disabled={!screenshotFile || submittingPayment}
                   className="w-full"
                 >
-                  Go to My Orders
+                  {submittingPayment ? (
+                    <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Submitting...</>
+                  ) : (
+                    <>Submit Payment Proof</>
+                  )}
                 </Button>
+
+                {!screenshotFile && (
+                  <p className="text-xs text-muted-foreground text-center">
+                    Upload a payment screenshot to proceed
+                  </p>
+                )}
               </CardContent>
             </Card>
           </AnimatedCard>
