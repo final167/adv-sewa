@@ -394,7 +394,7 @@ export default function AdvocateHome() {
     <BottomNav>
       <NativeHeader 
         title="Create Request" 
-        subtitle={`Step ${step === 'request' ? '1' : '2'} of 2`}
+        subtitle={`Step ${step === 'request' ? '1' : step === 'confirm' ? '2' : '3'} of 3`}
       />
       <div className="px-4 py-4 max-w-[420px] mx-auto space-y-4">
         <PendingPaymentBanner />
