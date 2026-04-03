@@ -401,11 +401,11 @@ export default function AdvocateHome() {
 
         {/* Progress indicator */}
         <div className="flex gap-1.5">
-          {['request', 'confirm'].map((s, i) => (
+          {['request', 'confirm', 'payment'].map((s, i) => (
             <div 
               key={s}
               className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
-                ['request', 'confirm'].indexOf(step) >= i 
+                ['request', 'confirm', 'payment'].indexOf(step) >= i 
                   ? 'bg-primary' 
                   : 'bg-border'
               }`}
