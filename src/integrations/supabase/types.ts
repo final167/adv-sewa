@@ -670,6 +670,7 @@ export type Database = {
     Enums: {
       app_role: "advocate" | "clerk" | "admin"
       order_status:
+        | "payment_pending"
         | "pending"
         | "assigned"
         | "in_process"
@@ -806,6 +807,7 @@ export const Constants = {
     Enums: {
       app_role: ["advocate", "clerk", "admin"],
       order_status: [
+        "payment_pending",
         "pending",
         "assigned",
         "in_process",

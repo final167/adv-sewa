@@ -22,6 +22,7 @@ interface PaymentSetting {
 }
 
 const statusConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
+  payment_pending: { label: 'Payment Pending', color: 'bg-yellow-100 text-yellow-800', icon: CreditCard },
   pending: { label: 'Pending', color: 'bg-yellow-100 text-yellow-800', icon: Clock },
   assigned: { label: 'Assigned', color: 'bg-blue-100 text-blue-800', icon: FileText },
   in_process: { label: 'In Process', color: 'bg-purple-100 text-purple-800', icon: FileText },

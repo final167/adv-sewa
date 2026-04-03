@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 import { Building2, FileText, AlertCircle, ChevronRight, Loader2, Gift } from 'lucide-react';
 import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner';
 
-type CreateStep = 'request' | 'confirm';
+type CreateStep = 'request' | 'confirm' | 'payment';
 
 const FIRST_ORDER_DISCOUNT = 0.20;
 
@@ -102,13 +102,14 @@ export default function AdvocateHome() {
   const totalAmount = price;
   const canContinue = selectedCourt && selectedWorkType;
 
+  const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
+
   const handleSubmit = async () => {
     if (!user || !selectedCourt || !selectedWorkType || loading) {
       if (!loading) toast.error('Please fill all required fields');
       return;
     }
     try {
-      // Prevent double submission
       setLoading(true);
       const { data: orderData, error: orderError } = await supabase
         .from('orders')
@@ -124,6 +125,7 @@ export default function AdvocateHome() {
           total_amount: totalAmount,
           commission: 0,
           order_number: `ADV${Date.now()}`,
+          status: 'payment_pending' as never,
         } as never)
         .select()
         .single();
@@ -134,8 +136,8 @@ export default function AdvocateHome() {
         await supabase.from('profiles').update({ first_order_discount_used: true }).eq('user_id', user.id);
       }
 
-      toast.success('Order created successfully!');
-      navigate('/advocate/orders');
+      setCreatedOrderId(orderData.id);
+      setStep('payment');
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Failed to create order';
       toast.error(msg);
@@ -332,6 +334,59 @@ export default function AdvocateHome() {
             </Card>
           </AnimatedCard>
         );
+
+      case 'payment':
+        return (
+          <AnimatedCard index={0}>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-warning/10 flex items-center justify-center">
+                    <AlertCircle className="w-4 h-4 text-warning" />
+                  </div>
+                  Complete Payment
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="p-4 bg-warning/5 rounded-2xl text-center space-y-2">
+                  <p className="text-lg font-semibold">₹{price.toFixed(2)}</p>
+                  <p className="text-sm text-muted-foreground">
+                    Complete payment to confirm your order.
+                  </p>
+                </div>
+
+                <div className="space-y-3 p-4 bg-muted rounded-2xl text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Order</span>
+                    <span className="font-medium">{selectedWorkTypeData?.name}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Court</span>
+                    <span className="font-medium">{selectedCourtData?.name}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Priority</span>
+                    <span className={isUrgent ? "font-medium text-destructive" : "font-medium"}>
+                      {isUrgent ? 'Urgent' : 'Normal'}
+                    </span>
+                  </div>
+                </div>
+
+                <p className="text-xs text-muted-foreground text-center">
+                  Payment options will be available here in the next update.
+                </p>
+
+                <Button 
+                  variant="outline" 
+                  onClick={() => navigate('/advocate/orders')} 
+                  className="w-full"
+                >
+                  Go to My Orders
+                </Button>
+              </CardContent>
+            </Card>
+          </AnimatedCard>
+        );
     }
   };
 
@@ -339,18 +394,18 @@ export default function AdvocateHome() {
     <BottomNav>
       <NativeHeader 
         title="Create Request" 
-        subtitle={`Step ${step === 'request' ? '1' : '2'} of 2`}
+        subtitle={`Step ${step === 'request' ? '1' : step === 'confirm' ? '2' : '3'} of 3`}
       />
       <div className="px-4 py-4 max-w-[420px] mx-auto space-y-4">
         <PendingPaymentBanner />
 
         {/* Progress indicator */}
         <div className="flex gap-1.5">
-          {['request', 'confirm'].map((s, i) => (
+          {['request', 'confirm', 'payment'].map((s, i) => (
             <div 
               key={s}
               className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
-                ['request', 'confirm'].indexOf(step) >= i 
+                ['request', 'confirm', 'payment'].indexOf(step) >= i 
                   ? 'bg-primary' 
                   : 'bg-border'
               }`}

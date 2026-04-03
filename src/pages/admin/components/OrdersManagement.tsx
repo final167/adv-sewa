@@ -118,6 +118,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
     }
 
     const statusConfig: Record<OrderStatus, { class: string; label: string }> = {
+      payment_pending: { class: 'bg-yellow-500', label: 'Payment Pending' },
       pending: { class: 'bg-amber-500', label: 'Pending' },
       assigned: { class: 'bg-blue-500', label: 'Assigned' },
       in_process: { class: 'bg-purple-500', label: 'In Process' },
