@@ -334,6 +334,59 @@ export default function AdvocateHome() {
             </Card>
           </AnimatedCard>
         );
+
+      case 'payment':
+        return (
+          <AnimatedCard index={0}>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-warning/10 flex items-center justify-center">
+                    <AlertCircle className="w-4 h-4 text-warning" />
+                  </div>
+                  Complete Payment
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="p-4 bg-warning/5 rounded-2xl text-center space-y-2">
+                  <p className="text-lg font-semibold">₹{price.toFixed(2)}</p>
+                  <p className="text-sm text-muted-foreground">
+                    Complete payment to confirm your order.
+                  </p>
+                </div>
+
+                <div className="space-y-3 p-4 bg-muted rounded-2xl text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Order</span>
+                    <span className="font-medium">{selectedWorkTypeData?.name}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Court</span>
+                    <span className="font-medium">{selectedCourtData?.name}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Priority</span>
+                    <span className={isUrgent ? "font-medium text-destructive" : "font-medium"}>
+                      {isUrgent ? 'Urgent' : 'Normal'}
+                    </span>
+                  </div>
+                </div>
+
+                <p className="text-xs text-muted-foreground text-center">
+                  Payment options will be available here in the next update.
+                </p>
+
+                <Button 
+                  variant="outline" 
+                  onClick={() => navigate('/advocate/orders')} 
+                  className="w-full"
+                >
+                  Go to My Orders
+                </Button>
+              </CardContent>
+            </Card>
+          </AnimatedCard>
+        );
     }
   };
 
