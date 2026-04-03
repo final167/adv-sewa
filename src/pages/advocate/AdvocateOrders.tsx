@@ -13,6 +13,7 @@ import { format } from 'date-fns';
 import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner';
 
 const statusConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
+  payment_pending: { label: 'Payment Pending', color: 'bg-warning/10 text-warning', icon: CreditCard },
   pending: { label: 'Pending', color: 'bg-warning/10 text-warning', icon: Clock },
   assigned: { label: 'Assigned', color: 'bg-primary/10 text-primary', icon: FileText },
   in_process: { label: 'In Process', color: 'bg-accent text-accent-foreground', icon: FileText },
