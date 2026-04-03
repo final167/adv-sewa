@@ -102,13 +102,14 @@ export default function AdvocateHome() {
   const totalAmount = price;
   const canContinue = selectedCourt && selectedWorkType;
 
+  const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
+
   const handleSubmit = async () => {
     if (!user || !selectedCourt || !selectedWorkType || loading) {
       if (!loading) toast.error('Please fill all required fields');
       return;
     }
     try {
-      // Prevent double submission
       setLoading(true);
       const { data: orderData, error: orderError } = await supabase
         .from('orders')
@@ -124,6 +125,7 @@ export default function AdvocateHome() {
           total_amount: totalAmount,
           commission: 0,
           order_number: `ADV${Date.now()}`,
+          status: 'payment_pending' as never,
         } as never)
         .select()
         .single();
@@ -134,8 +136,8 @@ export default function AdvocateHome() {
         await supabase.from('profiles').update({ first_order_discount_used: true }).eq('user_id', user.id);
       }
 
-      toast.success('Order created successfully!');
-      navigate('/advocate/orders');
+      setCreatedOrderId(orderData.id);
+      setStep('payment');
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Failed to create order';
       toast.error(msg);
