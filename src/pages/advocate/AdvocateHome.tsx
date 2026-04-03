@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 import { Building2, FileText, AlertCircle, ChevronRight, Loader2, Gift } from 'lucide-react';
 import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner';
 
-type CreateStep = 'request' | 'confirm';
+type CreateStep = 'request' | 'confirm' | 'payment';
 
 const FIRST_ORDER_DISCOUNT = 0.20;
 
