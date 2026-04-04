@@ -54,7 +54,7 @@ export default function AdvocateOrders() {
         ) : (
           <div className="space-y-3">
             {orders?.map((order, index) => {
-              const status = statusConfig[order.status] || statusConfig.pending;
+              const status = getStatusInfo(order.status);
               const StatusIcon = status.icon;
               const showPaymentBadge = order.status === 'proof_uploaded';
               
