@@ -208,7 +208,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
           <span className="font-medium">₹{order.price}</span>
         </div>
 
-        {order.status === 'pending' && (
+        {['pending', 'payment_verified', 'clerk_not_assigned'].includes(order.status) && (
           <div className="flex gap-2 mb-2">
             <Select
               value={selectedClerk[order.id] || ''}
