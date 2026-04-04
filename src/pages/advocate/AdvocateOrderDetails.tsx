@@ -263,11 +263,10 @@ export default function AdvocateOrderDetails() {
   const hasClerkProof = clerkProofs && clerkProofs.length > 0;
   const canMakePayment = order.status === 'proof_uploaded' && hasClerkProof;
   const existingPaymentProofCount = paymentProofs?.length || 0;
-  // Lock re-upload once payment proof is submitted (unless admin rejects)
-  const canUploadMore = order.status === 'proof_uploaded' && existingPaymentProofCount < 2;
-  const isPaymentLocked = order.status === 'payment_initiated' || order.status === 'payment_received';
-   // Check if payment proof has been submitted (hide Pay Now banner in this case)
-   const hasSubmittedPaymentProof = existingPaymentProofCount > 0 || order.status === 'payment_initiated' || order.status === 'payment_received';
+  // Allow re-upload if payment was rejected
+  const canReuploadPayment = order.status === 'payment_failed';
+  const isPaymentLocked = order.status === 'payment_initiated' || order.status === 'payment_received' || order.status === 'payment_verification_pending';
+  const hasSubmittedPaymentProof = existingPaymentProofCount > 0 || order.status === 'payment_initiated' || order.status === 'payment_received' || order.status === 'payment_verification_pending';
 
   const hasUpiDetails = paymentSettings?.upi_id;
   const hasBankDetails = paymentSettings?.account_number && paymentSettings?.bank_name;
