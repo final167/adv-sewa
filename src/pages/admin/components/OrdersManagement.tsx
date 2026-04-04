@@ -87,7 +87,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
         .from('orders')
         .update({
           clerk_id: clerkToAssign.user_id,
-          status: 'assigned' as OrderStatus,
+          status: 'clerk_assigned' as never,
           assigned_at: new Date().toISOString()
         })
         .eq('id', orderToAssign.id);
