@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { UserPlus, Clock, CheckCircle, AlertCircle, Eye, FileText, CreditCard, UserCheck, ShieldCheck, XCircle, Loader2, Image } from 'lucide-react';
+import { Clock, CheckCircle, AlertCircle, Eye, UserCheck, ShieldCheck, XCircle, Loader2, Image } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';

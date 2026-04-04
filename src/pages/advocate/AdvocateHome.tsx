@@ -15,6 +15,7 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { Building2, FileText, AlertCircle, ChevronRight, Loader2, Gift, QrCode, Download, Upload, CheckCircle2, Image } from 'lucide-react';
 import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner';
+import { UrgentSupportMessage } from '@/components/advocate/UrgentSupportMessage';
 
 type CreateStep = 'request' | 'confirm' | 'payment';
 
