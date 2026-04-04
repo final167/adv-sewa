@@ -508,6 +508,9 @@ export default function AdvocateHome() {
                   </p>
                 </div>
 
+                {/* Urgent support message */}
+                {isUrgent && <UrgentSupportMessage />}
+
                 {/* Screenshot Upload */}
                 <div className="space-y-2">
                   <Label className="text-[13px] font-medium">Upload Payment Screenshot *</Label>

@@ -11,10 +11,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { toast } from 'sonner';
 import { 
    ArrowLeft, Loader2, FileText, Clock, CheckCircle2, CreditCard,
-   Upload, Eye, X, Building2, Copy, Image, Bell, AlertCircle, PartyPopper
+   Upload, Eye, X, Building2, Copy, Image, Bell, AlertCircle, PartyPopper, Phone
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { getStatusInfo } from '@/lib/orderStatusConfig';
+import { UrgentSupportMessage } from '@/components/advocate/UrgentSupportMessage';
 
 interface PaymentSetting {
   setting_key: string;
