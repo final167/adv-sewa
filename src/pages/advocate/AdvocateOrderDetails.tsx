@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { getStatusInfo } from '@/lib/orderStatusConfig';
+import { UrgentSupportMessage } from '@/components/advocate/UrgentSupportMessage';
 
 interface PaymentSetting {
   setting_key: string;
@@ -262,11 +263,10 @@ export default function AdvocateOrderDetails() {
   const hasClerkProof = clerkProofs && clerkProofs.length > 0;
   const canMakePayment = order.status === 'proof_uploaded' && hasClerkProof;
   const existingPaymentProofCount = paymentProofs?.length || 0;
-  // Lock re-upload once payment proof is submitted (unless admin rejects)
-  const canUploadMore = order.status === 'proof_uploaded' && existingPaymentProofCount < 2;
-  const isPaymentLocked = order.status === 'payment_initiated' || order.status === 'payment_received';
-   // Check if payment proof has been submitted (hide Pay Now banner in this case)
-   const hasSubmittedPaymentProof = existingPaymentProofCount > 0 || order.status === 'payment_initiated' || order.status === 'payment_received';
+  // Allow re-upload if payment was rejected
+  const canReuploadPayment = order.status === 'payment_failed';
+  const isPaymentLocked = order.status === 'payment_initiated' || order.status === 'payment_received' || order.status === 'payment_verification_pending';
+  const hasSubmittedPaymentProof = existingPaymentProofCount > 0 || order.status === 'payment_initiated' || order.status === 'payment_received' || order.status === 'payment_verification_pending';
 
   const hasUpiDetails = paymentSettings?.upi_id;
   const hasBankDetails = paymentSettings?.account_number && paymentSettings?.bank_name;
@@ -387,8 +387,13 @@ export default function AdvocateOrderDetails() {
           </CardContent>
         </Card>
 
+        {/* Urgent Order Support Message */}
+        {order.is_urgent && ['payment_pending', 'payment_verification_pending', 'payment_failed'].includes(order.status) && (
+          <UrgentSupportMessage />
+        )}
+
         {/* Payment Section */}
-        {(canMakePayment || order.status === 'payment_initiated' || order.status === 'payment_received') && (
+        {(canMakePayment || canReuploadPayment || order.status === 'payment_initiated' || order.status === 'payment_received' || order.status === 'payment_verification_pending') && (
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base flex items-center gap-2">
@@ -397,6 +402,15 @@ export default function AdvocateOrderDetails() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Payment Failed - Re-upload message */}
+              {order.status === 'payment_failed' && (
+                <div className="p-3 bg-red-50 dark:bg-red-950/20 rounded-lg border border-red-200 dark:border-red-800">
+                  <p className="text-sm font-medium text-red-800 dark:text-red-200">
+                    Payment verification failed. Please upload a valid screenshot.
+                  </p>
+                </div>
+              )}
+
               {/* Payment Proofs Uploaded */}
               {paymentProofs && paymentProofs.length > 0 && (
                 <div className="space-y-2">
@@ -423,6 +437,17 @@ export default function AdvocateOrderDetails() {
               )}
 
               {/* Payment Status Messages */}
+              {order.status === 'payment_verification_pending' && (
+                <div className="flex items-center gap-2 p-3 bg-amber-50 dark:bg-amber-950/20 rounded-lg border border-amber-200 dark:border-amber-800">
+                  <Clock className="w-4 h-4 text-amber-600" />
+                  <div>
+                    <span className="text-sm font-medium text-amber-800 dark:text-amber-200 block">
+                      Payment submitted. Verification may take 4–8 hours.
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {order.status === 'payment_initiated' && (
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-200 dark:border-green-800">
@@ -687,8 +712,8 @@ export default function AdvocateOrderDetails() {
           </DialogContent>
         </Dialog>
 
-        {/* Sticky PAY NOW Button */}
-         {canMakePayment && !hasSubmittedPaymentProof && (
+        {/* Sticky PAY NOW Button - also for payment_failed re-upload */}
+         {((canMakePayment && !hasSubmittedPaymentProof) || canReuploadPayment) && (
           <div className="fixed bottom-20 left-0 right-0 p-4 bg-gradient-to-t from-background via-background to-transparent pointer-events-none z-40">
             <div className="max-w-md mx-auto pointer-events-auto">
               <Button 
@@ -697,7 +722,7 @@ export default function AdvocateOrderDetails() {
                 onClick={() => setPaymentDialogOpen(true)}
               >
                 <CreditCard className="w-5 h-5 mr-2" />
-                PAY NOW - ₹{Number(order.price)}
+                {canReuploadPayment ? 'RE-UPLOAD PAYMENT PROOF' : `PAY NOW - ₹${Number(order.price)}`}
               </Button>
             </div>
           </div>
