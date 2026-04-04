@@ -314,6 +314,13 @@ export default function AdvocateOrderDetails() {
               </Badge>
             </div>
 
+            {/* Status message */}
+            {status.message && (
+              <div className={`p-3 rounded-xl text-xs leading-relaxed ${status.badgeClass}`}>
+                {status.message}
+              </div>
+            )}
+
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Amount</span>
