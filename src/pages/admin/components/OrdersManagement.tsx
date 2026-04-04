@@ -243,7 +243,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
         )}
 
         {/* View Details Button for all orders with proofs or needing action */}
-        {['proof_uploaded', 'payment_initiated', 'payment_received', 'completed'].includes(order.status) && (
+        {['proof_uploaded', 'work_completed', 'under_review', 'payment_initiated', 'payment_received', 'completed', 'order_closed'].includes(order.status) && (
           <Button
             size="sm"
             variant="outline"
