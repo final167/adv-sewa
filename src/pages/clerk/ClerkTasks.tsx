@@ -218,8 +218,8 @@ export default function ClerkTasks() {
     }
   };
 
-  const activeTasks = tasks?.filter(t => ['assigned', 'in_process'].includes(t.status)) || [];
-  const completedTasks = tasks?.filter(t => !['assigned', 'in_process'].includes(t.status)) || [];
+  const activeTasks = tasks?.filter(t => ['assigned', 'in_process', 'clerk_assigned', 'work_in_progress'].includes(t.status)) || [];
+  const completedTasks = tasks?.filter(t => !['assigned', 'in_process', 'clerk_assigned', 'work_in_progress'].includes(t.status)) || [];
 
   const navigate = useNavigate();
 
