@@ -8,10 +8,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { AnimatedCard } from '@/components/ui/animated-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Loader2, FileText, Clock, CheckCircle2, CreditCard, ChevronRight } from 'lucide-react';
+import { Loader2, FileText, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
 import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner';
-
 import { getStatusInfo } from '@/lib/orderStatusConfig';
 
 export default function AdvocateOrders() {
