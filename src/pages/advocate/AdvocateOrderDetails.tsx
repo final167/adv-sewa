@@ -308,7 +308,7 @@ export default function AdvocateOrderDetails() {
                 <p className="font-medium text-lg">{order.work_type?.name}</p>
                 <p className="text-muted-foreground text-sm">{order.court?.name}</p>
               </div>
-              <Badge className={status.color}>
+              <Badge className={status.badgeClass}>
                 <StatusIcon className="w-3 h-3 mr-1" />
                 {status.label}
               </Badge>

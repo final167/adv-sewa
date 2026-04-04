@@ -106,7 +106,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
     }
   };
 
-  const getStatusBadge = (status: OrderStatus, isUrgent: boolean, hasPaymentProof?: boolean) => {
+  const getStatusBadge = (status: string, isUrgent: boolean) => {
     const badges = [];
     
     if (isUrgent) {
@@ -117,21 +117,10 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
       );
     }
 
-    const statusConfig: Record<OrderStatus, { class: string; label: string }> = {
-      payment_pending: { class: 'bg-yellow-500', label: 'Payment Pending' },
-      pending: { class: 'bg-amber-500', label: 'Pending' },
-      assigned: { class: 'bg-blue-500', label: 'Assigned' },
-      in_process: { class: 'bg-purple-500', label: 'In Process' },
-      proof_uploaded: { class: 'bg-cyan-500', label: 'Proof Uploaded' },
-      completed: { class: 'bg-green-500', label: 'Completed' },
-      payment_initiated: { class: 'bg-orange-500', label: 'Payment Initiated' },
-      payment_received: { class: 'bg-emerald-500', label: 'Payment Received' }
-    };
-
-    const config = statusConfig[status];
+    const info = getStatusInfo(status);
     badges.push(
-      <Badge key="status" className={config.class}>
-        {config.label}
+      <Badge key="status" className={info.badgeClass}>
+        {info.label}
       </Badge>
     );
 
