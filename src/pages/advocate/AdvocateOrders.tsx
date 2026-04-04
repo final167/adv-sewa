@@ -71,7 +71,7 @@ export default function AdvocateOrders() {
                           <p className="font-semibold text-[15px] mt-0.5">{order.work_type?.name}</p>
                         </div>
                         <div className="flex flex-col items-end gap-1.5">
-                          <Badge className={`${status.color} border-0 text-xs font-medium`}>
+                          <Badge className={`${status.badgeClass} border-0 text-xs font-medium`}>
                             <StatusIcon className="w-3 h-3 mr-1" />
                             {status.label}
                           </Badge>

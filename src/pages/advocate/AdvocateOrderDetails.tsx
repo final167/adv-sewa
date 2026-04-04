@@ -14,13 +14,6 @@ import {
    Upload, Eye, X, Building2, Copy, Image, Bell, AlertCircle, PartyPopper
 } from 'lucide-react';
 import { format } from 'date-fns';
-import { StickyPayNowButton } from '@/components/advocate/PendingPaymentBanner';
-
-interface PaymentSetting {
-  setting_key: string;
-  setting_value: string;
-}
-
 import { getStatusInfo } from '@/lib/orderStatusConfig';
 
 const THANK_YOU_SHOWN_KEY = 'advsewa_thankyou_shown_orders';
