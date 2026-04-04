@@ -14,23 +14,12 @@ import {
    Upload, Eye, X, Building2, Copy, Image, Bell, AlertCircle, PartyPopper
 } from 'lucide-react';
 import { format } from 'date-fns';
-import { StickyPayNowButton } from '@/components/advocate/PendingPaymentBanner';
+import { getStatusInfo } from '@/lib/orderStatusConfig';
 
 interface PaymentSetting {
   setting_key: string;
   setting_value: string;
 }
-
-const statusConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
-  payment_pending: { label: 'Payment Pending', color: 'bg-yellow-100 text-yellow-800', icon: CreditCard },
-  pending: { label: 'Pending', color: 'bg-yellow-100 text-yellow-800', icon: Clock },
-  assigned: { label: 'Assigned', color: 'bg-blue-100 text-blue-800', icon: FileText },
-  in_process: { label: 'In Process', color: 'bg-purple-100 text-purple-800', icon: FileText },
-  proof_uploaded: { label: 'Proof Uploaded', color: 'bg-indigo-100 text-indigo-800', icon: FileText },
-  completed: { label: 'Completed', color: 'bg-green-100 text-green-800', icon: CheckCircle2 },
-  payment_initiated: { label: 'Payment Verification Pending', color: 'bg-orange-100 text-orange-800', icon: CreditCard },
-  payment_received: { label: 'Payment Received', color: 'bg-emerald-100 text-emerald-800', icon: CheckCircle2 },
-};
 
 const THANK_YOU_SHOWN_KEY = 'advsewa_thankyou_shown_orders';
 
@@ -268,7 +257,7 @@ export default function AdvocateOrderDetails() {
     );
   }
 
-  const status = statusConfig[order.status] || statusConfig.pending;
+  const status = getStatusInfo(order.status);
   const StatusIcon = status.icon;
   const hasClerkProof = clerkProofs && clerkProofs.length > 0;
   const canMakePayment = order.status === 'proof_uploaded' && hasClerkProof;
@@ -319,11 +308,18 @@ export default function AdvocateOrderDetails() {
                 <p className="font-medium text-lg">{order.work_type?.name}</p>
                 <p className="text-muted-foreground text-sm">{order.court?.name}</p>
               </div>
-              <Badge className={status.color}>
+              <Badge className={status.badgeClass}>
                 <StatusIcon className="w-3 h-3 mr-1" />
                 {status.label}
               </Badge>
             </div>
+
+            {/* Status message */}
+            {status.message && (
+              <div className={`p-3 rounded-xl text-xs leading-relaxed ${status.badgeClass}`}>
+                {status.message}
+              </div>
+            )}
 
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">

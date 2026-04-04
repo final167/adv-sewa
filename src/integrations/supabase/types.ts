@@ -678,6 +678,18 @@ export type Database = {
         | "completed"
         | "payment_initiated"
         | "payment_received"
+        | "payment_verification_pending"
+        | "payment_verified"
+        | "payment_failed"
+        | "clerk_not_assigned"
+        | "clerk_assigned"
+        | "work_in_progress"
+        | "work_delayed"
+        | "work_completed"
+        | "under_review"
+        | "order_closed"
+        | "order_cancelled"
+        | "refund_initiated"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -815,6 +827,18 @@ export const Constants = {
         "completed",
         "payment_initiated",
         "payment_received",
+        "payment_verification_pending",
+        "payment_verified",
+        "payment_failed",
+        "clerk_not_assigned",
+        "clerk_assigned",
+        "work_in_progress",
+        "work_delayed",
+        "work_completed",
+        "under_review",
+        "order_closed",
+        "order_cancelled",
+        "refund_initiated",
       ],
     },
   },

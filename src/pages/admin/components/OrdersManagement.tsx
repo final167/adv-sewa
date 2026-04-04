@@ -10,6 +10,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
 import { AdminOrderDetailsDialog } from './AdminOrderDetailsDialog';
+import { getStatusInfo } from '@/lib/orderStatusConfig';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
 
@@ -86,7 +87,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
         .from('orders')
         .update({
           clerk_id: clerkToAssign.user_id,
-          status: 'assigned' as OrderStatus,
+          status: 'clerk_assigned' as never,
           assigned_at: new Date().toISOString()
         })
         .eq('id', orderToAssign.id);
@@ -106,7 +107,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
     }
   };
 
-  const getStatusBadge = (status: OrderStatus, isUrgent: boolean, hasPaymentProof?: boolean) => {
+  const getStatusBadge = (status: string, isUrgent: boolean) => {
     const badges = [];
     
     if (isUrgent) {
@@ -117,21 +118,10 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
       );
     }
 
-    const statusConfig: Record<OrderStatus, { class: string; label: string }> = {
-      payment_pending: { class: 'bg-yellow-500', label: 'Payment Pending' },
-      pending: { class: 'bg-amber-500', label: 'Pending' },
-      assigned: { class: 'bg-blue-500', label: 'Assigned' },
-      in_process: { class: 'bg-purple-500', label: 'In Process' },
-      proof_uploaded: { class: 'bg-cyan-500', label: 'Proof Uploaded' },
-      completed: { class: 'bg-green-500', label: 'Completed' },
-      payment_initiated: { class: 'bg-orange-500', label: 'Payment Initiated' },
-      payment_received: { class: 'bg-emerald-500', label: 'Payment Received' }
-    };
-
-    const config = statusConfig[status];
+    const info = getStatusInfo(status);
     badges.push(
-      <Badge key="status" className={config.class}>
-        {config.label}
+      <Badge key="status" className={info.badgeClass}>
+        {info.label}
       </Badge>
     );
 
@@ -218,7 +208,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
           <span className="font-medium">₹{order.price}</span>
         </div>
 
-        {order.status === 'pending' && (
+        {['pending', 'payment_verified', 'clerk_not_assigned'].includes(order.status) && (
           <div className="flex gap-2 mb-2">
             <Select
               value={selectedClerk[order.id] || ''}
@@ -253,7 +243,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
         )}
 
         {/* View Details Button for all orders with proofs or needing action */}
-        {['proof_uploaded', 'payment_initiated', 'payment_received', 'completed'].includes(order.status) && (
+        {['proof_uploaded', 'work_completed', 'under_review', 'payment_initiated', 'payment_received', 'completed', 'order_closed'].includes(order.status) && (
           <Button
             size="sm"
             variant="outline"
@@ -268,9 +258,9 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
     </Card>
   );
 
-  const pendingOrders = orders.filter(o => o.status === 'pending');
-  const activeOrders = orders.filter(o => ['assigned', 'in_process', 'proof_uploaded', 'payment_initiated'].includes(o.status));
-  const completedOrders = orders.filter(o => ['payment_received'].includes(o.status));
+  const pendingOrders = orders.filter(o => ['payment_pending', 'payment_verification_pending', 'pending', 'payment_failed'].includes(o.status));
+  const activeOrders = orders.filter(o => ['payment_verified', 'clerk_not_assigned', 'clerk_assigned', 'work_in_progress', 'work_delayed', 'assigned', 'in_process', 'proof_uploaded', 'work_completed', 'under_review', 'payment_initiated'].includes(o.status));
+  const completedOrders = orders.filter(o => ['order_closed', 'payment_received', 'completed', 'order_cancelled', 'refund_initiated'].includes(o.status));
 
   return (
     <div className="space-y-4">

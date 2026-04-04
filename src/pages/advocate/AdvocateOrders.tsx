@@ -8,20 +8,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { AnimatedCard } from '@/components/ui/animated-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Loader2, FileText, Clock, CheckCircle2, CreditCard, ChevronRight } from 'lucide-react';
+import { Loader2, FileText, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
 import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner';
-
-const statusConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
-  payment_pending: { label: 'Payment Pending', color: 'bg-warning/10 text-warning', icon: CreditCard },
-  pending: { label: 'Pending', color: 'bg-warning/10 text-warning', icon: Clock },
-  assigned: { label: 'Assigned', color: 'bg-primary/10 text-primary', icon: FileText },
-  in_process: { label: 'In Process', color: 'bg-accent text-accent-foreground', icon: FileText },
-  proof_uploaded: { label: 'Proof Uploaded', color: 'bg-primary/10 text-primary', icon: FileText },
-  completed: { label: 'Completed', color: 'bg-success/10 text-success', icon: CheckCircle2 },
-  payment_initiated: { label: 'Payment Initiated', color: 'bg-warning/10 text-warning', icon: CreditCard },
-  payment_received: { label: 'Payment Received', color: 'bg-success/10 text-success', icon: CheckCircle2 },
-};
+import { getStatusInfo } from '@/lib/orderStatusConfig';
 
 export default function AdvocateOrders() {
   const { user } = useAuth();
@@ -64,7 +54,7 @@ export default function AdvocateOrders() {
         ) : (
           <div className="space-y-3">
             {orders?.map((order, index) => {
-              const status = statusConfig[order.status] || statusConfig.pending;
+              const status = getStatusInfo(order.status);
               const StatusIcon = status.icon;
               const showPaymentBadge = order.status === 'proof_uploaded';
               
@@ -81,7 +71,7 @@ export default function AdvocateOrders() {
                           <p className="font-semibold text-[15px] mt-0.5">{order.work_type?.name}</p>
                         </div>
                         <div className="flex flex-col items-end gap-1.5">
-                          <Badge className={`${status.color} border-0 text-xs font-medium`}>
+                          <Badge className={`${status.badgeClass} border-0 text-xs font-medium`}>
                             <StatusIcon className="w-3 h-3 mr-1" />
                             {status.label}
                           </Badge>
