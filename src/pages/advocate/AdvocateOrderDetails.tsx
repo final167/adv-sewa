@@ -712,8 +712,8 @@ export default function AdvocateOrderDetails() {
           </DialogContent>
         </Dialog>
 
-        {/* Sticky PAY NOW Button */}
-         {canMakePayment && !hasSubmittedPaymentProof && (
+        {/* Sticky PAY NOW Button - also for payment_failed re-upload */}
+         {((canMakePayment && !hasSubmittedPaymentProof) || canReuploadPayment) && (
           <div className="fixed bottom-20 left-0 right-0 p-4 bg-gradient-to-t from-background via-background to-transparent pointer-events-none z-40">
             <div className="max-w-md mx-auto pointer-events-auto">
               <Button 
@@ -722,7 +722,7 @@ export default function AdvocateOrderDetails() {
                 onClick={() => setPaymentDialogOpen(true)}
               >
                 <CreditCard className="w-5 h-5 mr-2" />
-                PAY NOW - ₹{Number(order.price)}
+                {canReuploadPayment ? 'RE-UPLOAD PAYMENT PROOF' : `PAY NOW - ₹${Number(order.price)}`}
               </Button>
             </div>
           </div>

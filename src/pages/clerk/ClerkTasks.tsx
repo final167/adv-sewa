@@ -190,12 +190,22 @@ export default function ClerkTasks() {
 
   const getStatusBadge = (status: string, clerkPaymentReceived?: boolean) => {
     switch (status) {
+      case 'clerk_assigned':
       case 'assigned':
         return <Badge className="bg-blue-100 text-blue-800"><Clock className="w-3 h-3 mr-1" />Assigned</Badge>;
+      case 'work_in_progress':
       case 'in_process':
         return <Badge className="bg-purple-100 text-purple-800"><FileText className="w-3 h-3 mr-1" />In Process</Badge>;
+      case 'work_completed':
       case 'proof_uploaded':
-        return <Badge className="bg-cyan-100 text-cyan-800"><CheckCircle2 className="w-3 h-3 mr-1" />Proof Uploaded</Badge>;
+        return <Badge className="bg-cyan-100 text-cyan-800"><CheckCircle2 className="w-3 h-3 mr-1" />Work Completed</Badge>;
+      case 'under_review':
+        return <Badge className="bg-indigo-100 text-indigo-800"><Clock className="w-3 h-3 mr-1" />Under Review</Badge>;
+      case 'order_closed':
+        if (clerkPaymentReceived) {
+          return <Badge className="bg-green-100 text-green-800"><CheckCircle2 className="w-3 h-3 mr-1" />Payment Received</Badge>;
+        }
+        return <Badge className="bg-green-100 text-green-800"><CheckCircle2 className="w-3 h-3 mr-1" />Completed</Badge>;
       case 'payment_initiated':
         return <Badge className="bg-orange-100 text-orange-800"><Clock className="w-3 h-3 mr-1" />Payment Pending</Badge>;
       case 'payment_received':
@@ -204,7 +214,7 @@ export default function ClerkTasks() {
         }
         return <Badge className="bg-amber-100 text-amber-800"><Clock className="w-3 h-3 mr-1" />Awaiting Payment</Badge>;
       default:
-        return <Badge variant="secondary">{status}</Badge>;
+        return <Badge variant="secondary">{status.replace(/_/g, ' ')}</Badge>;
     }
   };
 
