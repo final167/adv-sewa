@@ -342,11 +342,11 @@ export default function ClerkTasks() {
                       </div>
 
                       <div className="flex gap-2">
-                        {task.status === 'assigned' && (
+                        {(task.status === 'assigned' || task.status === 'clerk_assigned') && (
                           <Button 
                             size="sm" 
                             variant="outline"
-                            onClick={() => updateStatus.mutate({ orderId: task.id, status: 'in_process' })}
+                            onClick={() => updateStatus.mutate({ orderId: task.id, status: 'work_in_progress' })}
                             className="flex-1"
                             disabled={!isVerified}
                             title={!isVerified ? 'Verification required' : undefined}
@@ -354,7 +354,7 @@ export default function ClerkTasks() {
                             Start Work
                           </Button>
                         )}
-                        {task.status === 'in_process' && (
+                        {(task.status === 'in_process' || task.status === 'work_in_progress') && (
                           <Button 
                             size="sm"
                             onClick={() => setSelectedTask(task)}
