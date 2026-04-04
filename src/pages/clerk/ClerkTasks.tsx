@@ -172,7 +172,7 @@ export default function ClerkTasks() {
         if (proofError) throw proofError;
       }
 
-      await updateStatus.mutateAsync({ orderId: selectedTask.id, status: 'proof_uploaded' });
+      await updateStatus.mutateAsync({ orderId: selectedTask.id, status: 'work_completed' });
       
       setSelectedTask(null);
       setProofNotes('');
