@@ -257,7 +257,8 @@ export default function AdvocateOrderDetails() {
     );
   }
 
-  const status = statusConfig[order.status] || statusConfig.pending;
+  const status = getStatusInfo(order.status);
+  const StatusIcon = status.icon;
   const StatusIcon = status.icon;
   const hasClerkProof = clerkProofs && clerkProofs.length > 0;
   const canMakePayment = order.status === 'proof_uploaded' && hasClerkProof;
