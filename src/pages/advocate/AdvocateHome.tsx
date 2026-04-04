@@ -207,10 +207,10 @@ export default function AdvocateHome() {
         });
       if (proofError) throw proofError;
 
-      // Update order status to pending (payment proof uploaded)
+      // Update order status to payment_verification_pending
       const { error: statusError } = await supabase
         .from('orders')
-        .update({ status: 'pending' as never })
+        .update({ status: 'payment_verification_pending' as never })
         .eq('id', createdOrderId);
       if (statusError) throw statusError;
 

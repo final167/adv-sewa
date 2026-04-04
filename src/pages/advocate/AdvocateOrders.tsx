@@ -12,16 +12,7 @@ import { Loader2, FileText, Clock, CheckCircle2, CreditCard, ChevronRight } from
 import { format } from 'date-fns';
 import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner';
 
-const statusConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
-  payment_pending: { label: 'Payment Pending', color: 'bg-warning/10 text-warning', icon: CreditCard },
-  pending: { label: 'Pending', color: 'bg-warning/10 text-warning', icon: Clock },
-  assigned: { label: 'Assigned', color: 'bg-primary/10 text-primary', icon: FileText },
-  in_process: { label: 'In Process', color: 'bg-accent text-accent-foreground', icon: FileText },
-  proof_uploaded: { label: 'Proof Uploaded', color: 'bg-primary/10 text-primary', icon: FileText },
-  completed: { label: 'Completed', color: 'bg-success/10 text-success', icon: CheckCircle2 },
-  payment_initiated: { label: 'Payment Initiated', color: 'bg-warning/10 text-warning', icon: CreditCard },
-  payment_received: { label: 'Payment Received', color: 'bg-success/10 text-success', icon: CheckCircle2 },
-};
+import { getStatusInfo } from '@/lib/orderStatusConfig';
 
 export default function AdvocateOrders() {
   const { user } = useAuth();
