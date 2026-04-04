@@ -16,6 +16,11 @@ import {
 import { format } from 'date-fns';
 import { getStatusInfo } from '@/lib/orderStatusConfig';
 
+interface PaymentSetting {
+  setting_key: string;
+  setting_value: string;
+}
+
 const THANK_YOU_SHOWN_KEY = 'advsewa_thankyou_shown_orders';
 
 export default function AdvocateOrderDetails() {
