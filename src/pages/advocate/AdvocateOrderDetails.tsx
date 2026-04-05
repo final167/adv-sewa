@@ -262,12 +262,11 @@ export default function AdvocateOrderDetails() {
   const status = getStatusInfo(order.status);
   const StatusIcon = status.icon;
   const hasClerkProof = clerkProofs && clerkProofs.length > 0;
-  const canMakePayment = order.status === 'proof_uploaded' && hasClerkProof;
+  const canMakePayment = order.status === 'payment_pending';
   const existingPaymentProofCount = paymentProofs?.length || 0;
-  // Allow re-upload if payment was rejected
   const canReuploadPayment = order.status === 'payment_failed';
-  const isPaymentLocked = order.status === 'payment_initiated' || order.status === 'payment_received' || order.status === 'payment_verification_pending';
-  const hasSubmittedPaymentProof = existingPaymentProofCount > 0 || order.status === 'payment_initiated' || order.status === 'payment_received' || order.status === 'payment_verification_pending';
+  const isPaymentLocked = order.status === 'payment_verification_pending' || order.status === 'payment_verified' || order.status === 'payment_initiated' || order.status === 'payment_received';
+  const hasSubmittedPaymentProof = existingPaymentProofCount > 0 || isPaymentLocked;
 
   const hasUpiDetails = paymentSettings?.upi_id;
   const hasBankDetails = paymentSettings?.account_number && paymentSettings?.bank_name;
