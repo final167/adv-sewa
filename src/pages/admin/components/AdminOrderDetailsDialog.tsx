@@ -8,10 +8,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { toast } from 'sonner';
 import { 
   FileText, Eye, CheckCircle2, Clock, CreditCard, 
-  User, Image, Loader2, Wallet, AlertCircle, XCircle, Upload
+  User, Image, Loader2, Wallet, AlertCircle, Upload, ShieldCheck
 } from 'lucide-react';
 import { format } from 'date-fns';
 import type { Database } from '@/integrations/supabase/types';
+import { getStatusInfo } from '@/lib/orderStatusConfig';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
 
@@ -85,7 +86,7 @@ export function AdminOrderDetailsDialog({
     mutationFn: async ({ orderId, status }: { orderId: string; status: OrderStatus }) => {
       setLoading(status);
       const updateData: Record<string, unknown> = { status };
-      if (status === 'payment_received') {
+      if (status === 'order_closed') {
         updateData.completed_at = new Date().toISOString();
       }
 
@@ -123,41 +124,6 @@ export function AdminOrderDetailsDialog({
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
       onRefresh();
       toast.success('Clerk payment marked as received');
-    },
-    onError: (error: Error) => {
-      toast.error(error.message);
-    },
-    onSettled: () => {
-      setLoading(null);
-    },
-  });
-
-  // Reject payment proof - allows advocate to re-upload
-  const rejectPaymentProof = useMutation({
-    mutationFn: async (orderId: string) => {
-      setLoading('reject');
-      
-      // Delete existing payment proofs so advocate can re-upload
-      const { error: deleteError } = await supabase
-        .from('advocate_payment_proofs')
-        .delete()
-        .eq('order_id', orderId);
-
-      if (deleteError) throw deleteError;
-
-      // Reset status back to proof_uploaded
-      const { error: updateError } = await supabase
-        .from('orders')
-        .update({ status: 'proof_uploaded' })
-        .eq('id', orderId);
-
-      if (updateError) throw updateError;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-payment-proofs', order?.id] });
-      onRefresh();
-      toast.success('Payment proof rejected. Advocate can now re-upload.');
     },
     onError: (error: Error) => {
       toast.error(error.message);
@@ -211,6 +177,7 @@ export function AdminOrderDetailsDialog({
 
   const hasClerkProof = clerkProofs && clerkProofs.length > 0;
   const hasPaymentProof = paymentProofs && paymentProofs.length > 0;
+  const statusInfo = getStatusInfo(order.status);
 
   return (
     <>
@@ -232,7 +199,7 @@ export function AdminOrderDetailsDialog({
               <CardContent className="pt-4 space-y-3">
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">Status</span>
-                  <Badge>{order.status.replace(/_/g, ' ').toUpperCase()}</Badge>
+                  <Badge className={statusInfo.badgeClass}>{statusInfo.label}</Badge>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">Amount</span>
@@ -352,42 +319,45 @@ export function AdminOrderDetailsDialog({
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-              {/* Verify Advocate Payment */}
-                {order.status === 'payment_initiated' && hasPaymentProof && (
+                {/* Status-based actions */}
+                
+                {/* Work completed → under_review or order_closed */}
+                {order.status === 'work_completed' && (
                   <div className="flex gap-2">
                     <Button 
                       className="flex-1"
-                      onClick={() => updateOrderStatus.mutate({ 
-                        orderId: order.id, 
-                        status: 'payment_received' 
-                      })}
+                      onClick={() => updateOrderStatus.mutate({ orderId: order.id, status: 'under_review' })}
                       disabled={loading !== null}
                     >
-                      {loading === 'payment_received' ? (
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      ) : (
-                        <CheckCircle2 className="w-4 h-4 mr-2" />
-                      )}
-                      Approve Payment
+                      {loading === 'under_review' ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Eye className="w-4 h-4 mr-2" />}
+                      Mark Under Review
                     </Button>
                     <Button 
-                      variant="destructive"
+                      variant="outline"
                       className="flex-1"
-                      onClick={() => rejectPaymentProof.mutate(order.id)}
+                      onClick={() => updateOrderStatus.mutate({ orderId: order.id, status: 'order_closed' })}
                       disabled={loading !== null}
                     >
-                      {loading === 'reject' ? (
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      ) : (
-                        <XCircle className="w-4 h-4 mr-2" />
-                      )}
-                      Reject
+                      {loading === 'order_closed' ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                      Close Order
                     </Button>
                   </div>
                 )}
 
+                {/* Under review → order_closed */}
+                {order.status === 'under_review' && (
+                  <Button 
+                    className="w-full"
+                    onClick={() => updateOrderStatus.mutate({ orderId: order.id, status: 'order_closed' })}
+                    disabled={loading !== null}
+                  >
+                    {loading === 'order_closed' ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                    Close Order
+                  </Button>
+                )}
+
                 {/* Mark Clerk Payment Received */}
-                {order.status === 'payment_received' && !order.clerk_payment_received && (
+                {['order_closed', 'work_completed', 'under_review', 'payment_received', 'completed'].includes(order.status) && !order.clerk_payment_received && (
                   <Button 
                     variant="outline"
                     className="w-full"
@@ -404,11 +374,11 @@ export function AdminOrderDetailsDialog({
                 )}
 
                 {/* Payment Status Indicators */}
-                {order.status === 'payment_received' && (
+                {order.status === 'payment_verified' && (
                   <div className="flex items-center gap-2 p-3 rounded-lg bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800">
-                    <CheckCircle2 className="w-4 h-4 text-green-600" />
+                    <ShieldCheck className="w-4 h-4 text-green-600" />
                     <span className="text-sm text-green-800 dark:text-green-200">
-                      Advocate payment verified
+                      Payment verified — ready for clerk assignment
                     </span>
                   </div>
                 )}
@@ -421,20 +391,11 @@ export function AdminOrderDetailsDialog({
                     </span>
                   </div>
                 )}
-
-                {order.status === 'proof_uploaded' && !hasPaymentProof && (
-                  <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
-                    <Clock className="w-4 h-4 text-amber-600" />
-                    <span className="text-sm text-amber-800 dark:text-amber-200">
-                      Waiting for advocate to upload payment proof
-                    </span>
-                  </div>
-                )}
               </CardContent>
             </Card>
 
             {/* Admin → Clerk Payment Proof */}
-            {order.status === 'payment_received' && (
+            {['order_closed', 'work_completed', 'under_review', 'payment_received', 'completed'].includes(order.status) && (
               <Card>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base flex items-center gap-2">
@@ -459,39 +420,32 @@ export function AdminOrderDetailsDialog({
                           View
                         </Button>
                       </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
                         className="w-full"
                         onClick={() => adminProofInputRef.current?.click()}
                         disabled={uploadingAdminProof}
                       >
-                        {uploadingAdminProof ? (
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        ) : (
-                          <Upload className="w-4 h-4 mr-2" />
-                        )}
-                        Re-upload Proof
+                        {uploadingAdminProof ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
+                        Replace Proof
                       </Button>
                     </div>
                   ) : (
-                    <Button
+                    <Button 
+                      variant="outline" 
                       className="w-full"
                       onClick={() => adminProofInputRef.current?.click()}
                       disabled={uploadingAdminProof}
                     >
-                      {uploadingAdminProof ? (
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      ) : (
-                        <Upload className="w-4 h-4 mr-2" />
-                      )}
-                      Upload Payment Proof to Clerk
+                      {uploadingAdminProof ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
+                      Upload Clerk Payment Proof
                     </Button>
                   )}
                   <input
-                    ref={adminProofInputRef}
                     type="file"
-                    accept="image/*,.pdf"
+                    ref={adminProofInputRef}
+                    accept="image/*"
                     onChange={handleAdminProofUpload}
                     className="hidden"
                   />

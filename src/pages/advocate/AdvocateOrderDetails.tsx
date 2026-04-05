@@ -16,6 +16,7 @@ import {
 import { format } from 'date-fns';
 import { getStatusInfo } from '@/lib/orderStatusConfig';
 import { UrgentSupportMessage } from '@/components/advocate/UrgentSupportMessage';
+import { CustomerCarePhone } from '@/components/support/CustomerCarePhone';
 
 interface PaymentSetting {
   setting_key: string;
@@ -181,10 +182,10 @@ export default function AdvocateOrderDetails() {
 
       await Promise.all(uploadPromises);
 
-      // Update order status to payment_initiated
+      // Update order status to payment_verification_pending
       const { error: updateError } = await supabase
         .from('orders')
-        .update({ status: 'payment_initiated' })
+        .update({ status: 'payment_verification_pending' as never })
         .eq('id', orderId);
 
       if (updateError) throw updateError;
@@ -261,12 +262,11 @@ export default function AdvocateOrderDetails() {
   const status = getStatusInfo(order.status);
   const StatusIcon = status.icon;
   const hasClerkProof = clerkProofs && clerkProofs.length > 0;
-  const canMakePayment = order.status === 'proof_uploaded' && hasClerkProof;
+  const canMakePayment = order.status === 'payment_pending';
   const existingPaymentProofCount = paymentProofs?.length || 0;
-  // Allow re-upload if payment was rejected
   const canReuploadPayment = order.status === 'payment_failed';
-  const isPaymentLocked = order.status === 'payment_initiated' || order.status === 'payment_received' || order.status === 'payment_verification_pending';
-  const hasSubmittedPaymentProof = existingPaymentProofCount > 0 || order.status === 'payment_initiated' || order.status === 'payment_received' || order.status === 'payment_verification_pending';
+  const isPaymentLocked = order.status === 'payment_verification_pending' || order.status === 'payment_verified' || order.status === 'payment_initiated' || order.status === 'payment_received';
+  const hasSubmittedPaymentProof = existingPaymentProofCount > 0 || isPaymentLocked;
 
   const hasUpiDetails = paymentSettings?.upi_id;
   const hasBankDetails = paymentSettings?.account_number && paymentSettings?.bank_name;
@@ -290,8 +290,8 @@ export default function AdvocateOrderDetails() {
           </div>
         </div>
 
-         {/* Payment Pending Soft Reminder - Only show if no payment proof submitted */}
-         {canMakePayment && !hasSubmittedPaymentProof && (
+         {/* Payment Pending Soft Reminder */}
+         {(canMakePayment || canReuploadPayment) && !hasSubmittedPaymentProof && (
           <div className="flex items-center gap-3 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg">
             <Bell className="h-4 w-4 text-amber-600 flex-shrink-0" />
             <p className="text-sm text-amber-800 dark:text-amber-200">
@@ -392,8 +392,13 @@ export default function AdvocateOrderDetails() {
           <UrgentSupportMessage />
         )}
 
+        {/* Customer care for payment pending/verification */}
+        {['payment_pending', 'payment_verification_pending', 'payment_failed'].includes(order.status) && (
+          <CustomerCarePhone />
+        )}
+
         {/* Payment Section */}
-        {(canMakePayment || canReuploadPayment || order.status === 'payment_initiated' || order.status === 'payment_received' || order.status === 'payment_verification_pending') && (
+        {(canMakePayment || canReuploadPayment || isPaymentLocked) && (
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base flex items-center gap-2">

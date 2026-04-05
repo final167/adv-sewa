@@ -183,6 +183,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
   const renderOrderCard = (order: Order) => {
     const isPaymentVerificationPending = order.status === 'payment_verification_pending' || order.status === 'pending';
     const canAssignClerk = order.status === 'payment_verified';
+    const isClickable = !isPaymentVerificationPending && !canAssignClerk && order.status !== 'payment_failed' && order.status !== 'payment_pending';
 
     return (
       <Card key={order.id} className="mb-3">
@@ -292,8 +293,8 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
             </div>
           )}
 
-          {/* View Details Button */}
-          {['proof_uploaded', 'work_completed', 'under_review', 'payment_initiated', 'payment_received', 'completed', 'order_closed', 'clerk_assigned', 'work_in_progress', 'work_delayed'].includes(order.status) && (
+          {/* View Details Button - show for all non-payment-pending statuses */}
+          {isClickable && (
             <Button
               size="sm"
               variant="outline"
