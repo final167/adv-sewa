@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { Building2, FileText, AlertCircle, ChevronRight, Loader2, Gift, QrCode, Download, Upload, CheckCircle2, Image } from 'lucide-react';
 import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner';
 import { UrgentSupportMessage } from '@/components/advocate/UrgentSupportMessage';
+import { CustomerCarePhone } from '@/components/support/CustomerCarePhone';
 
 type CreateStep = 'request' | 'confirm' | 'payment';
 
@@ -122,48 +123,13 @@ export default function AdvocateHome() {
   const totalAmount = price;
   const canContinue = selectedCourt && selectedWorkType;
 
-  const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
-
-  const handleSubmit = async () => {
-    if (!user || !selectedCourt || !selectedWorkType || loading) {
-      if (!loading) toast.error('Please fill all required fields');
+  // Move to payment step WITHOUT creating order
+  const handleProceedToPayment = () => {
+    if (!user || !selectedCourt || !selectedWorkType) {
+      toast.error('Please fill all required fields');
       return;
     }
-    try {
-      setLoading(true);
-      const { data: orderData, error: orderError } = await supabase
-        .from('orders')
-        .insert({
-          advocate_id: user.id,
-          court_id: selectedCourt,
-          work_type_id: selectedWorkType,
-          description: description || null,
-          instructions: instructions || null,
-          is_urgent: isUrgent,
-          price,
-          platform_fee: platformFee,
-          total_amount: totalAmount,
-          commission: 0,
-          order_number: `ADV${Date.now()}`,
-          status: 'payment_pending' as never,
-        } as never)
-        .select()
-        .single();
-
-      if (orderError) throw orderError;
-
-      if (canGetDiscount) {
-        await supabase.from('profiles').update({ first_order_discount_used: true }).eq('user_id', user.id);
-      }
-
-      setCreatedOrderId(orderData.id);
-      setStep('payment');
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : 'Failed to create order';
-      toast.error(msg);
-    } finally {
-      setLoading(false);
-    }
+    setStep('payment');
   };
 
   const handleScreenshotSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -179,12 +145,39 @@ export default function AdvocateHome() {
     reader.readAsDataURL(file);
   };
 
+  // Create order AND upload screenshot in one step
   const handlePaymentSubmit = async () => {
-    if (!screenshotFile || !createdOrderId || !user) return;
+    if (!screenshotFile || !user || !selectedCourt || !selectedWorkType) {
+      toast.error('Please complete payment and upload screenshot to continue.');
+      return;
+    }
     setSubmittingPayment(true);
     try {
+      // Step 1: Create the order
+      const { data: orderData, error: orderError } = await supabase
+        .from('orders')
+        .insert({
+          advocate_id: user.id,
+          court_id: selectedCourt,
+          work_type_id: selectedWorkType,
+          description: description || null,
+          instructions: instructions || null,
+          is_urgent: isUrgent,
+          price,
+          platform_fee: platformFee,
+          total_amount: totalAmount,
+          commission: 0,
+          order_number: `ADV${Date.now()}`,
+          status: 'payment_verification_pending' as never,
+        } as never)
+        .select()
+        .single();
+
+      if (orderError) throw orderError;
+
+      // Step 2: Upload screenshot
       const fileExt = screenshotFile.name.split('.').pop();
-      const filePath = `${user.id}/${createdOrderId}/payment-${Date.now()}.${fileExt}`;
+      const filePath = `${user.id}/${orderData.id}/payment-${Date.now()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from('advocate-payments')
@@ -195,11 +188,11 @@ export default function AdvocateHome() {
         .from('advocate-payments')
         .getPublicUrl(filePath);
 
-      // Save proof record
+      // Step 3: Save proof record
       const { error: proofError } = await supabase
         .from('advocate_payment_proofs')
         .insert({
-          order_id: createdOrderId,
+          order_id: orderData.id,
           uploaded_by: user.id,
           file_url: publicUrl,
           file_name: screenshotFile.name,
@@ -208,12 +201,10 @@ export default function AdvocateHome() {
         });
       if (proofError) throw proofError;
 
-      // Update order status to payment_verification_pending
-      const { error: statusError } = await supabase
-        .from('orders')
-        .update({ status: 'payment_verification_pending' as never })
-        .eq('id', createdOrderId);
-      if (statusError) throw statusError;
+      // Step 4: Apply first order discount if applicable
+      if (canGetDiscount) {
+        await supabase.from('profiles').update({ first_order_discount_used: true }).eq('user_id', user.id);
+      }
 
       setPaymentSubmitted(true);
       toast.success('Payment submitted successfully!');
@@ -419,12 +410,8 @@ export default function AdvocateHome() {
                   <Button variant="outline" onClick={() => setStep('request')} className="flex-1">
                     Back
                   </Button>
-                  <Button onClick={handleSubmit} disabled={loading} className="flex-1">
-                    {loading ? (
-                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Creating...</>
-                    ) : (
-                      'Confirm Order'
-                    )}
+                  <Button onClick={handleProceedToPayment} className="flex-1">
+                    Proceed to Payment <ChevronRight className="w-4 h-4 ml-1" />
                   </Button>
                 </div>
               </CardContent>
@@ -511,6 +498,9 @@ export default function AdvocateHome() {
                 {/* Urgent support message */}
                 {isUrgent && <UrgentSupportMessage />}
 
+                {/* Customer care call button */}
+                <CustomerCarePhone />
+
                 {/* Screenshot Upload */}
                 <div className="space-y-2">
                   <Label className="text-[13px] font-medium">Upload Payment Screenshot *</Label>
@@ -571,10 +561,14 @@ export default function AdvocateHome() {
                 </Button>
 
                 {!screenshotFile && (
-                  <p className="text-xs text-muted-foreground text-center">
-                    Upload a payment screenshot to proceed
+                  <p className="text-xs text-destructive text-center">
+                    Please complete payment and upload screenshot to continue.
                   </p>
                 )}
+
+                <Button variant="outline" onClick={() => setStep('confirm')} className="w-full">
+                  Back
+                </Button>
               </CardContent>
             </Card>
           </AnimatedCard>
