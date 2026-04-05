@@ -182,10 +182,10 @@ export default function AdvocateOrderDetails() {
 
       await Promise.all(uploadPromises);
 
-      // Update order status to payment_initiated
+      // Update order status to payment_verification_pending
       const { error: updateError } = await supabase
         .from('orders')
-        .update({ status: 'payment_initiated' })
+        .update({ status: 'payment_verification_pending' as never })
         .eq('id', orderId);
 
       if (updateError) throw updateError;
