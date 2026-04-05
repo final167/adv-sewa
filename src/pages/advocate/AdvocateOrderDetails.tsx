@@ -398,7 +398,7 @@ export default function AdvocateOrderDetails() {
         )}
 
         {/* Payment Section */}
-        {(canMakePayment || canReuploadPayment || order.status === 'payment_initiated' || order.status === 'payment_received' || order.status === 'payment_verification_pending') && (
+        {(canMakePayment || canReuploadPayment || isPaymentLocked) && (
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base flex items-center gap-2">
