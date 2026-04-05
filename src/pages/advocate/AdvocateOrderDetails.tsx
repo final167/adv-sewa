@@ -290,8 +290,8 @@ export default function AdvocateOrderDetails() {
           </div>
         </div>
 
-         {/* Payment Pending Soft Reminder - Only show if no payment proof submitted */}
-         {canMakePayment && !hasSubmittedPaymentProof && (
+         {/* Payment Pending Soft Reminder */}
+         {(canMakePayment || canReuploadPayment) && !hasSubmittedPaymentProof && (
           <div className="flex items-center gap-3 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg">
             <Bell className="h-4 w-4 text-amber-600 flex-shrink-0" />
             <p className="text-sm text-amber-800 dark:text-amber-200">
