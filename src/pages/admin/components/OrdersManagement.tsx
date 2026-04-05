@@ -183,6 +183,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
   const renderOrderCard = (order: Order) => {
     const isPaymentVerificationPending = order.status === 'payment_verification_pending' || order.status === 'pending';
     const canAssignClerk = order.status === 'payment_verified';
+    const isClickable = !isPaymentVerificationPending && !canAssignClerk && order.status !== 'payment_failed' && order.status !== 'payment_pending';
 
     return (
       <Card key={order.id} className="mb-3">
