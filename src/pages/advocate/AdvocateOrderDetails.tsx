@@ -16,6 +16,7 @@ import {
 import { format } from 'date-fns';
 import { getStatusInfo } from '@/lib/orderStatusConfig';
 import { UrgentSupportMessage } from '@/components/advocate/UrgentSupportMessage';
+import { CustomerCarePhone } from '@/components/support/CustomerCarePhone';
 
 interface PaymentSetting {
   setting_key: string;
