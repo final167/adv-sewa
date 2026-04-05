@@ -393,6 +393,11 @@ export default function AdvocateOrderDetails() {
           <UrgentSupportMessage />
         )}
 
+        {/* Customer care for payment pending/verification */}
+        {['payment_pending', 'payment_verification_pending', 'payment_failed'].includes(order.status) && (
+          <CustomerCarePhone />
+        )}
+
         {/* Payment Section */}
         {(canMakePayment || canReuploadPayment || order.status === 'payment_initiated' || order.status === 'payment_received' || order.status === 'payment_verification_pending') && (
           <Card>
