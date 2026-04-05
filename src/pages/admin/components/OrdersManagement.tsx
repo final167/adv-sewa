@@ -293,8 +293,8 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
             </div>
           )}
 
-          {/* View Details Button */}
-          {['proof_uploaded', 'work_completed', 'under_review', 'payment_initiated', 'payment_received', 'completed', 'order_closed', 'clerk_assigned', 'work_in_progress', 'work_delayed'].includes(order.status) && (
+          {/* View Details Button - show for all non-payment-pending statuses */}
+          {isClickable && (
             <Button
               size="sm"
               variant="outline"

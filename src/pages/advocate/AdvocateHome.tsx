@@ -32,7 +32,7 @@ export default function AdvocateHome() {
   const [description, setDescription] = useState('');
   const [instructions, setInstructions] = useState('');
   const [isUrgent, setIsUrgent] = useState(false);
-  const [loading, setLoading] = useState(false);
+  
   const [commissionRate, setCommissionRate] = useState(0.18);
 
   // Payment step state

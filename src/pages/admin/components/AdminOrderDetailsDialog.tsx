@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { toast } from 'sonner';
 import { 
   FileText, Eye, CheckCircle2, Clock, CreditCard, 
-  User, Image, Loader2, Wallet, AlertCircle, XCircle, Upload, ShieldCheck
+  User, Image, Loader2, Wallet, AlertCircle, Upload, ShieldCheck
 } from 'lucide-react';
 import { format } from 'date-fns';
 import type { Database } from '@/integrations/supabase/types';
