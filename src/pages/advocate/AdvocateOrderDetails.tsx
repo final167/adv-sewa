@@ -615,14 +615,13 @@ export default function AdvocateOrderDetails() {
               {/* File Upload Section */}
               <div className="space-y-3 pt-4 border-t">
                 <p className="text-sm font-medium">
-                  Upload Payment Screenshot (Max 2 files)
+                  Upload Payment Screenshot
                 </p>
                 
                 <input
                   type="file"
                   ref={fileInputRef}
-                  accept="image/*,.pdf"
-                  multiple
+                  accept="image/*"
                   onChange={handleFileSelect}
                   className="hidden"
                 />
@@ -632,18 +631,11 @@ export default function AdvocateOrderDetails() {
                   <div className="space-y-2">
                     {filePreviews.map((preview, index) => (
                       <div key={index} className="relative">
-                        {selectedFiles[index]?.type?.startsWith('image/') ? (
-                          <img 
-                            src={preview} 
-                            alt={`Preview ${index + 1}`}
-                            className="w-full h-32 object-contain rounded-lg border bg-muted"
-                          />
-                        ) : (
-                          <div className="w-full h-16 flex items-center justify-center rounded-lg border bg-muted">
-                            <FileText className="w-6 h-6 mr-2" />
-                            <span className="text-sm truncate">{selectedFiles[index]?.name}</span>
-                          </div>
-                        )}
+                        <img 
+                          src={preview} 
+                          alt={`Preview ${index + 1}`}
+                          className="w-full h-32 object-contain rounded-lg border bg-muted"
+                        />
                         <Button
                           variant="destructive"
                           size="icon"
@@ -657,14 +649,14 @@ export default function AdvocateOrderDetails() {
                   </div>
                 )}
 
-                {selectedFiles.length < (2 - existingPaymentProofCount) && (
+                {selectedFiles.length === 0 && (
                   <Button
                     variant="outline"
                     className="w-full"
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <Upload className="w-4 h-4 mr-2" />
-                    Select File
+                    Select Screenshot
                   </Button>
                 )}
               </div>

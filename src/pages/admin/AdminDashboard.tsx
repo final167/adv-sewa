@@ -77,6 +77,17 @@ export default function AdminDashboard() {
 
   useEffect(() => { fetchData(); }, []);
 
+  // Real-time subscription for orders updates
+  useEffect(() => {
+    const channel = supabase
+      .channel('admin-orders-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+        fetchData();
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, []);
+
   const stats = {
     totalAdvocates: advocates.length, totalClerks: clerks.length,
     pendingVerifications: [...advocates, ...clerks].filter(u => u.verification_status === 'pending').length,
