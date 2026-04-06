@@ -59,8 +59,19 @@ export default function AdvocateOrderDetails() {
       return data;
     },
     enabled: !!orderId && !!user?.id,
-    refetchInterval: 10000, // Poll every 10s for status updates
   });
+
+  // Real-time subscription for this order
+  useEffect(() => {
+    if (!orderId) return;
+    const channel = supabase
+      .channel(`order-${orderId}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${orderId}` }, () => {
+        queryClient.invalidateQueries({ queryKey: ['advocate-order-details', orderId] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [orderId, queryClient]);
 
   // Fetch clerk proofs
   const { data: clerkProofs } = useQuery({
