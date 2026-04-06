@@ -59,8 +59,19 @@ export default function AdvocateOrderDetails() {
       return data;
     },
     enabled: !!orderId && !!user?.id,
-    refetchInterval: 10000, // Poll every 10s for status updates
   });
+
+  // Real-time subscription for this order
+  useEffect(() => {
+    if (!orderId) return;
+    const channel = supabase
+      .channel(`order-${orderId}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${orderId}` }, () => {
+        queryClient.invalidateQueries({ queryKey: ['advocate-order-details', orderId] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [orderId, queryClient]);
 
   // Fetch clerk proofs
   const { data: clerkProofs } = useQuery({
@@ -116,30 +127,34 @@ export default function AdvocateOrderDetails() {
     };
   }, [filePreviews]);
 
+  // Compress image before upload
+  const compressImage = async (file: File, maxWidth = 1200, quality = 0.7): Promise<File> => {
+    if (!file.type.startsWith('image/')) return file;
+    return new Promise((resolve) => {
+      const img = new window.Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const ratio = Math.min(maxWidth / img.width, maxWidth / img.height, 1);
+        canvas.width = img.width * ratio;
+        canvas.height = img.height * ratio;
+        const ctx = canvas.getContext('2d')!;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob((blob) => {
+          if (blob) resolve(new File([blob], file.name, { type: 'image/jpeg' }));
+          else resolve(file);
+        }, 'image/jpeg', quality);
+      };
+      img.onerror = () => resolve(file);
+      img.src = URL.createObjectURL(file);
+    });
+  };
+
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files) return;
-
-    const existingCount = paymentProofs?.length || 0;
-    const remainingSlots = 2 - existingCount;
-    
-    if (remainingSlots <= 0) {
-      toast.error('Maximum 2 payment proofs allowed per order');
-      return;
-    }
-
-    const newFiles = Array.from(files).slice(0, remainingSlots - selectedFiles.length);
-    
-    if (selectedFiles.length + newFiles.length > remainingSlots) {
-      toast.error(`You can only upload ${remainingSlots} more file(s)`);
-      return;
-    }
-
-    // Create previews
-    const newPreviews = newFiles.map(file => URL.createObjectURL(file));
-    
-    setSelectedFiles(prev => [...prev, ...newFiles]);
-    setFilePreviews(prev => [...prev, ...newPreviews]);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    // Only allow 1 file for re-upload (replace old)
+    setSelectedFiles([file]);
+    setFilePreviews(prev => { prev.forEach(u => URL.revokeObjectURL(u)); return [URL.createObjectURL(file)]; });
   };
 
   const removeFile = (index: number) => {
@@ -152,61 +167,55 @@ export default function AdvocateOrderDetails() {
     mutationFn: async () => {
       if (!user || !orderId || selectedFiles.length === 0) return;
 
-      const uploadPromises = selectedFiles.map(async (file) => {
-        const fileExt = file.name.split('.').pop();
-        const filePath = `${user.id}/${orderId}/${Date.now()}.${fileExt}`;
+      // Delete old proofs first (replace, not accumulate)
+      await supabase.from('advocate_payment_proofs').delete().eq('order_id', orderId);
 
-        const { error: uploadError } = await supabase.storage
-          .from('advocate-payments')
-          .upload(filePath, file);
+      const file = await compressImage(selectedFiles[0]);
+      const fileExt = file.name.split('.').pop();
+      const filePath = `${user.id}/${orderId}/payment-${Date.now()}.${fileExt}`;
 
-        if (uploadError) throw uploadError;
+      const { error: uploadError } = await supabase.storage
+        .from('advocate-payments')
+        .upload(filePath, file, { upsert: true });
+      if (uploadError) throw uploadError;
 
-        const { data: { publicUrl } } = supabase.storage
-          .from('advocate-payments')
-          .getPublicUrl(filePath);
+      const { data: { publicUrl } } = supabase.storage
+        .from('advocate-payments')
+        .getPublicUrl(filePath);
 
-        // Insert payment proof record
-        const { error: proofError } = await supabase
-          .from('advocate_payment_proofs')
-          .insert({
-            order_id: orderId,
-            uploaded_by: user.id,
-            file_url: publicUrl,
-            file_name: file.name,
-            file_type: file.type,
-          });
-
-        if (proofError) throw proofError;
-      });
-
-      await Promise.all(uploadPromises);
+      const { error: proofError } = await supabase
+        .from('advocate_payment_proofs')
+        .insert({
+          order_id: orderId,
+          uploaded_by: user.id,
+          file_url: publicUrl,
+          file_name: file.name,
+          file_type: file.type,
+        });
+      if (proofError) throw proofError;
 
       // Update order status to payment_verification_pending
       const { error: updateError } = await supabase
         .from('orders')
         .update({ status: 'payment_verification_pending' as never })
         .eq('id', orderId);
-
       if (updateError) throw updateError;
 
-       // Mark this order as having shown the thank you popup
-       const shownOrders = JSON.parse(localStorage.getItem(THANK_YOU_SHOWN_KEY) || '[]');
-       if (!shownOrders.includes(orderId)) {
-         shownOrders.push(orderId);
-         localStorage.setItem(THANK_YOU_SHOWN_KEY, JSON.stringify(shownOrders));
-       }
+      const shownOrders = JSON.parse(localStorage.getItem(THANK_YOU_SHOWN_KEY) || '[]');
+      if (!shownOrders.includes(orderId)) {
+        shownOrders.push(orderId);
+        localStorage.setItem(THANK_YOU_SHOWN_KEY, JSON.stringify(shownOrders));
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['advocate-order-details', orderId] });
       queryClient.invalidateQueries({ queryKey: ['advocate-payment-proofs', orderId] });
-       queryClient.invalidateQueries({ queryKey: ['pending-payment-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['pending-payment-orders'] });
       setPaymentDialogOpen(false);
       setSelectedFiles([]);
       filePreviews.forEach(url => URL.revokeObjectURL(url));
       setFilePreviews([]);
-       // Show thank you popup
-       setShowThankYouPopup(true);
+      setShowThankYouPopup(true);
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Failed to upload payment proof');
@@ -606,14 +615,13 @@ export default function AdvocateOrderDetails() {
               {/* File Upload Section */}
               <div className="space-y-3 pt-4 border-t">
                 <p className="text-sm font-medium">
-                  Upload Payment Screenshot (Max 2 files)
+                  Upload Payment Screenshot
                 </p>
                 
                 <input
                   type="file"
                   ref={fileInputRef}
-                  accept="image/*,.pdf"
-                  multiple
+                  accept="image/*"
                   onChange={handleFileSelect}
                   className="hidden"
                 />
@@ -623,18 +631,11 @@ export default function AdvocateOrderDetails() {
                   <div className="space-y-2">
                     {filePreviews.map((preview, index) => (
                       <div key={index} className="relative">
-                        {selectedFiles[index]?.type?.startsWith('image/') ? (
-                          <img 
-                            src={preview} 
-                            alt={`Preview ${index + 1}`}
-                            className="w-full h-32 object-contain rounded-lg border bg-muted"
-                          />
-                        ) : (
-                          <div className="w-full h-16 flex items-center justify-center rounded-lg border bg-muted">
-                            <FileText className="w-6 h-6 mr-2" />
-                            <span className="text-sm truncate">{selectedFiles[index]?.name}</span>
-                          </div>
-                        )}
+                        <img 
+                          src={preview} 
+                          alt={`Preview ${index + 1}`}
+                          className="w-full h-32 object-contain rounded-lg border bg-muted"
+                        />
                         <Button
                           variant="destructive"
                           size="icon"
@@ -648,14 +649,14 @@ export default function AdvocateOrderDetails() {
                   </div>
                 )}
 
-                {selectedFiles.length < (2 - existingPaymentProofCount) && (
+                {selectedFiles.length === 0 && (
                   <Button
                     variant="outline"
                     className="w-full"
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <Upload className="w-4 h-4 mr-2" />
-                    Select File
+                    Select Screenshot
                   </Button>
                 )}
               </div>

@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
@@ -16,6 +17,7 @@ import { getStatusInfo } from '@/lib/orderStatusConfig';
 export default function AdvocateOrders() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const { data: orders, isLoading } = useQuery({
     queryKey: ['advocate-orders', user?.id],
@@ -30,6 +32,18 @@ export default function AdvocateOrders() {
     },
     enabled: !!user?.id,
   });
+
+  // Real-time subscription for advocate's orders
+  useEffect(() => {
+    if (!user?.id) return;
+    const channel = supabase
+      .channel('advocate-orders-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `advocate_id=eq.${user.id}` }, () => {
+        queryClient.invalidateQueries({ queryKey: ['advocate-orders', user.id] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [user?.id, queryClient]);
 
   return (
     <BottomNav>
