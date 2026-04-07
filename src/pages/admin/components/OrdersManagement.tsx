@@ -292,18 +292,16 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
             </div>
           )}
 
-          {/* View Details Button - show for all non-payment-pending statuses */}
-          {isClickable && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="w-full"
-              onClick={() => openDetails(order)}
-            >
-              <Eye className="w-4 h-4 mr-2" />
-              View Details & Proofs
-            </Button>
-          )}
+          {/* View Details Button - always visible */}
+          <Button
+            size="sm"
+            variant="outline"
+            className="w-full"
+            onClick={() => openDetails(order)}
+          >
+            <Eye className="w-4 h-4 mr-2" />
+            View Details & Proofs
+          </Button>
         </CardContent>
       </Card>
     );
