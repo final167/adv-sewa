@@ -39,6 +39,7 @@ interface Order {
   advocate_phone?: string;
   clerk_name?: string;
   clerk_phone?: string;
+  completed_at?: string | null;
 }
 
 interface AdminOrderDetailsDialogProps {
