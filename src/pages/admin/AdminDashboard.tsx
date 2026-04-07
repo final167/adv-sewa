@@ -77,15 +77,24 @@ export default function AdminDashboard() {
 
   useEffect(() => { fetchData(); }, []);
 
-  // Real-time subscription for orders updates
+  // Real-time subscription for orders and payment proofs
   useEffect(() => {
-    const channel = supabase
+    const ordersChannel = supabase
       .channel('admin-orders-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
         fetchData();
       })
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    const proofsChannel = supabase
+      .channel('admin-proofs-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'advocate_payment_proofs' }, () => {
+        fetchData();
+      })
+      .subscribe();
+    return () => {
+      supabase.removeChannel(ordersChannel);
+      supabase.removeChannel(proofsChannel);
+    };
   }, []);
 
   const stats = {
