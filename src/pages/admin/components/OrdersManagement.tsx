@@ -185,8 +185,8 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
     const canAssignClerk = order.status === 'payment_verified';
 
     return (
-      <Card key={order.id} className="mb-3 cursor-pointer hover:shadow-md transition-shadow" onClick={() => openDetails(order)}>
-        <CardContent className="pt-4" onClick={(e) => e.stopPropagation()}>
+      <Card key={order.id} className="mb-3 cursor-pointer hover:shadow-md transition-shadow">
+        <CardContent className="pt-4">
           <div className="flex justify-between items-start mb-2">
             <div>
               <h4 className="font-medium">{order.order_number}</h4>
