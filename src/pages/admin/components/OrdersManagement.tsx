@@ -183,11 +183,10 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
   const renderOrderCard = (order: Order) => {
     const isPaymentVerificationPending = order.status === 'payment_verification_pending' || order.status === 'pending';
     const canAssignClerk = order.status === 'payment_verified';
-    const isClickable = !isPaymentVerificationPending && !canAssignClerk && order.status !== 'payment_failed' && order.status !== 'payment_pending';
 
     return (
-      <Card key={order.id} className="mb-3">
-        <CardContent className="pt-4">
+      <Card key={order.id} className="mb-3 cursor-pointer hover:shadow-md transition-shadow" onClick={() => openDetails(order)}>
+        <CardContent className="pt-4" onClick={(e) => e.stopPropagation()}>
           <div className="flex justify-between items-start mb-2">
             <div>
               <h4 className="font-medium">{order.order_number}</h4>
