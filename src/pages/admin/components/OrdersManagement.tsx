@@ -183,10 +183,9 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
   const renderOrderCard = (order: Order) => {
     const isPaymentVerificationPending = order.status === 'payment_verification_pending' || order.status === 'pending';
     const canAssignClerk = order.status === 'payment_verified';
-    const isClickable = !isPaymentVerificationPending && !canAssignClerk && order.status !== 'payment_failed' && order.status !== 'payment_pending';
 
     return (
-      <Card key={order.id} className="mb-3">
+      <Card key={order.id} className="mb-3 cursor-pointer hover:shadow-md transition-shadow">
         <CardContent className="pt-4">
           <div className="flex justify-between items-start mb-2">
             <div>
@@ -293,18 +292,16 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
             </div>
           )}
 
-          {/* View Details Button - show for all non-payment-pending statuses */}
-          {isClickable && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="w-full"
-              onClick={() => openDetails(order)}
-            >
-              <Eye className="w-4 h-4 mr-2" />
-              View Details & Proofs
-            </Button>
-          )}
+          {/* View Details Button - always visible */}
+          <Button
+            size="sm"
+            variant="outline"
+            className="w-full"
+            onClick={() => openDetails(order)}
+          >
+            <Eye className="w-4 h-4 mr-2" />
+            View Details & Proofs
+          </Button>
         </CardContent>
       </Card>
     );
