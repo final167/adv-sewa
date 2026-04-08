@@ -23,6 +23,7 @@ import ClerkProfile from "./pages/clerk/ClerkProfile";
 // Admin pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import TestingDashboard from "./pages/admin/TestingDashboard";
+import TermsAndConditions from "./pages/TermsAndConditions";
 
 const queryClient = new QueryClient();
 
@@ -36,6 +37,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/terms" element={<TermsAndConditions />} />
             
             {/* Advocate Routes */}
             <Route path="/advocate" element={<AdvocateHome />} />

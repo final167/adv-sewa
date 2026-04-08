@@ -17,6 +17,7 @@ import { format } from 'date-fns';
 import { getStatusInfo } from '@/lib/orderStatusConfig';
 import { UrgentSupportMessage } from '@/components/advocate/UrgentSupportMessage';
 import { CustomerCarePhone } from '@/components/support/CustomerCarePhone';
+import { Disclaimer } from '@/components/legal/Disclaimer';
 
 interface PaymentSetting {
   setting_key: string;
@@ -717,6 +718,12 @@ export default function AdvocateOrderDetails() {
             )}
           </DialogContent>
         </Dialog>
+
+        {/* Order detail disclaimer */}
+        <Disclaimer 
+          text="Disclaimer: This platform is not a law firm. We only facilitate service requests between users and professionals." 
+          className="mx-4 mb-4"
+        />
 
         {/* Sticky PAY NOW Button - also for payment_failed re-upload */}
          {((canMakePayment && !hasSubmittedPaymentProof) || canReuploadPayment) && (

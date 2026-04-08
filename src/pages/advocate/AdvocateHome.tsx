@@ -17,6 +17,7 @@ import { Building2, FileText, AlertCircle, ChevronRight, Loader2, Gift, QrCode, 
 import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner';
 import { UrgentSupportMessage } from '@/components/advocate/UrgentSupportMessage';
 import { CustomerCarePhone } from '@/components/support/CustomerCarePhone';
+import { Disclaimer } from '@/components/legal/Disclaimer';
 
 type CreateStep = 'request' | 'confirm' | 'payment';
 
@@ -429,6 +430,14 @@ export default function AdvocateHome() {
                   </div>
                 </div>
 
+                {/* Urgent order warning */}
+                {isUrgent && (
+                  <Disclaimer text="Urgent requests are prioritized but not guaranteed due to court procedures." />
+                )}
+
+                {/* Order creation disclaimer */}
+                <Disclaimer text="Note: This platform only connects you with service providers. We do not take responsibility for legal outcomes or court decisions." />
+
                 <div className="flex gap-3">
                   <Button variant="outline" onClick={() => setStep('request')} className="flex-1">
                     Back
@@ -518,6 +527,9 @@ export default function AdvocateHome() {
                   </p>
                 </div>
 
+                {/* Payment disclaimer */}
+                <Disclaimer text="By proceeding with payment, you agree that this platform is only a facilitator. All services are executed by third-party professionals. No legal outcome is guaranteed." />
+
                 {/* Urgent support message */}
                 {isUrgent && <UrgentSupportMessage />}
 
@@ -606,6 +618,12 @@ export default function AdvocateHome() {
         subtitle={`Step ${step === 'request' ? '1' : step === 'confirm' ? '2' : '3'} of 3`}
       />
       <div className="px-4 py-4 max-w-[420px] mx-auto space-y-4">
+        {/* Global facilitator disclaimer */}
+        <Disclaimer 
+          text="This platform acts only as a facilitator between advocates and service providers. We do not provide legal advice or guarantee any legal outcome."
+          variant="subtle"
+        />
+
         <PendingPaymentBanner />
 
         {/* Progress indicator */}
