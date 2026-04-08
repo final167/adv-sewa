@@ -42,6 +42,7 @@ export function CustomerCarePhone() {
             Call
           </Button>
         </div>
+        <p className="text-[10px] text-muted-foreground mt-2">For assistance and coordination support only. Legal advice is not provided.</p>
       </CardContent>
     </Card>
   );
