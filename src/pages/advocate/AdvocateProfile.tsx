@@ -317,6 +317,22 @@ export default function AdvocateProfile() {
           <TabsContent value="support" className="mt-4 space-y-4 animate-slide-up">
             <CustomerCarePhone />
             <SupportTickets />
+            
+            {/* Terms & Conditions link */}
+            <Card>
+              <CardContent className="py-3">
+                <button
+                  onClick={() => navigate('/terms')}
+                  className="w-full flex items-center justify-between text-sm"
+                >
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-muted-foreground" />
+                    <span>Terms & Conditions</span>
+                  </div>
+                  <span className="text-muted-foreground text-xs">View →</span>
+                </button>
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </div>

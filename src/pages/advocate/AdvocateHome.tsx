@@ -618,6 +618,12 @@ export default function AdvocateHome() {
         subtitle={`Step ${step === 'request' ? '1' : step === 'confirm' ? '2' : '3'} of 3`}
       />
       <div className="px-4 py-4 max-w-[420px] mx-auto space-y-4">
+        {/* Global facilitator disclaimer */}
+        <Disclaimer 
+          text="This platform acts only as a facilitator between advocates and service providers. We do not provide legal advice or guarantee any legal outcome."
+          variant="subtle"
+        />
+
         <PendingPaymentBanner />
 
         {/* Progress indicator */}
