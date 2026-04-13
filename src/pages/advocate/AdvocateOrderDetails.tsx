@@ -62,13 +62,16 @@ export default function AdvocateOrderDetails() {
     enabled: !!orderId && !!user?.id,
   });
 
-  // Real-time subscription for this order
+  // Real-time subscription for this order + payment proofs
   useEffect(() => {
     if (!orderId) return;
     const channel = supabase
       .channel(`order-${orderId}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${orderId}` }, () => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `id=eq.${orderId}` }, () => {
         queryClient.invalidateQueries({ queryKey: ['advocate-order-details', orderId] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'advocate_payment_proofs' }, () => {
+        queryClient.invalidateQueries({ queryKey: ['advocate-payment-proofs', orderId] });
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
