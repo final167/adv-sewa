@@ -158,6 +158,7 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
   const handleVerifyPayment = async () => {
     if (await handleAction('verify', { status: 'payment_verified' }))
       toast.success('Payment verified successfully');
+    setConfirmAction(null);
   };
 
   const handleRejectPayment = async () => {
@@ -171,7 +172,7 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
       onRefresh();
       toast.success('Payment rejected. Advocate can re-upload.');
     } catch { toast.error('Failed to reject payment'); }
-    finally { setLoading(null); }
+    finally { setLoading(null); setConfirmAction(null); }
   };
 
   const handleAssignClerk = async () => {
@@ -351,12 +352,12 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
                 {/* Verify / Reject Buttons */}
                 {isPaymentVerificationPending && hasPaymentProof && (
                   <div className="flex gap-2">
-                    <Button className="flex-1 bg-green-600 hover:bg-green-700" onClick={handleVerifyPayment} disabled={loading !== null}>
-                      {loading === 'verify' ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <ShieldCheck className="w-4 h-4 mr-1" />}
+                    <Button className="flex-1 bg-green-600 hover:bg-green-700" onClick={() => setConfirmAction('verify')} disabled={loading !== null}>
+                      <ShieldCheck className="w-4 h-4 mr-1" />
                       Verify Payment
                     </Button>
-                    <Button variant="destructive" className="flex-1" onClick={handleRejectPayment} disabled={loading !== null}>
-                      {loading === 'reject' ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <XCircle className="w-4 h-4 mr-1" />}
+                    <Button variant="destructive" className="flex-1" onClick={() => setConfirmAction('reject')} disabled={loading !== null}>
+                      <XCircle className="w-4 h-4 mr-1" />
                       Reject Payment
                     </Button>
                   </div>
@@ -569,6 +570,40 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Confirmation Dialog for Verify/Reject */}
+      <AlertDialog open={confirmAction !== null} onOpenChange={(open) => { if (!open) setConfirmAction(null); }}>
+        <AlertDialogContent className="max-w-[90vw] sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              {confirmAction === 'verify' ? (
+                <><ShieldCheck className="w-5 h-5 text-green-600" /> Verify Payment</>
+              ) : (
+                <><XCircle className="w-5 h-5 text-destructive" /> Reject Payment</>
+              )}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmAction === 'verify'
+                ? 'Are you sure you want to verify this payment? The order will move to clerk assignment.'
+                : 'Are you sure you want to reject this payment? The advocate will need to re-upload a valid screenshot.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row gap-2">
+            <Button variant="outline" onClick={() => setConfirmAction(null)} disabled={loading !== null} className="flex-1">
+              Cancel
+            </Button>
+            <Button
+              variant={confirmAction === 'reject' ? 'destructive' : 'default'}
+              className={`flex-1 ${confirmAction === 'verify' ? 'bg-green-600 hover:bg-green-700' : ''}`}
+              onClick={confirmAction === 'verify' ? handleVerifyPayment : handleRejectPayment}
+              disabled={loading !== null}
+            >
+              {loading !== null ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+              Confirm
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
