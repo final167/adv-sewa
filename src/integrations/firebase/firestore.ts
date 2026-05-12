@@ -33,10 +33,10 @@ export async function getDocById<T = DocumentData>(
   return snap.exists() ? ({ id: snap.id, ...snap.data() } as T) : null;
 }
 
-export async function setDocById<T extends DocumentData>(
+export async function setDocById(
   path: string,
   id: string,
-  data: WithFieldValue<T>,
+  data: WithFieldValue<DocumentData>,
   merge = true
 ): Promise<void> {
   await setDoc(doc(ensureDb(), path, id), data, { merge });
