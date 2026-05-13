@@ -1,16 +1,14 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
-import { ArrowLeft, CheckCircle2, User, Briefcase, ExternalLink, Loader2, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, User, Briefcase, Loader2, MailCheck } from 'lucide-react';
+import { dualSignUp } from '@/integrations/firebase/dualAuth';
 
-type SignupStep = 'details' | 'otp' | 'success';
+type SignupStep = 'details' | 'success';
 type UserRole = 'advocate' | 'clerk';
 
 interface SignupDialogProps {
@@ -21,107 +19,30 @@ interface SignupDialogProps {
 
 const PRIVACY_POLICY_URL = 'https://sites.google.com/view/advsewaprivacypolicy/home';
 
-function generateOTP(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
-}
-
 export default function SignupDialog({ open, onOpenChange, role }: SignupDialogProps) {
-  const navigate = useNavigate();
   const [step, setStep] = useState<SignupStep>('details');
   const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
   const [agreedToPolicy, setAgreedToPolicy] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-  const [generatedOtp, setGeneratedOtp] = useState('');
 
   const roleLabel = role === 'advocate' ? 'Advocate' : 'Clerk';
   const RoleIcon = role === 'advocate' ? User : Briefcase;
 
-  const handleVerifyAndCreate = useCallback(async (otpValue: string) => {
-    if (otpValue.length !== 6) return;
-
-    setVerifying(true);
-    setLoading(true);
-    try {
-      const email = `${phone}@advsewa.app`;
-      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { phone_number: phone, role, full_name: fullName }
-        }
-      });
-
-      if (signUpError) {
-        if (signUpError.message?.includes('already registered')) {
-          toast.error('This phone number is already registered. Please login instead.');
-          return;
-        }
-        throw signUpError;
-      }
-
-      if (signUpData?.user) {
-        const { error: profileError } = await supabase.from('profiles').insert([{
-          user_id: signUpData.user.id,
-          phone_number: phone,
-          full_name: fullName.trim()
-        }]);
-
-        if (profileError && !profileError.message?.includes('duplicate')) {
-          console.error('Profile creation error:', profileError);
-        }
-
-        await supabase.rpc('assign_initial_role' as never, {
-          p_user_id: signUpData.user.id,
-          p_role: role
-        } as never);
-
-        setStep('success');
-        toast.success('Account created successfully!');
-
-        setTimeout(() => {
-          onOpenChange(false);
-          if (role === 'advocate') {
-            navigate('/advocate', { replace: true });
-          } else {
-            navigate('/clerk', { replace: true });
-          }
-        }, 1500);
-      }
-    } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : 'Signup failed';
-      toast.error(errorMessage);
-    } finally {
-      setLoading(false);
-      setVerifying(false);
-    }
-  }, [phone, password, role, fullName, navigate, onOpenChange]);
-
-  // Auto-verify after OTP is filled
-  useEffect(() => {
-    if (step === 'otp' && otp.length === 6 && otp === generatedOtp && !verifying) {
-      const timer = setTimeout(() => {
-        handleVerifyAndCreate(otp);
-      }, 800);
-      return () => clearTimeout(timer);
-    }
-  }, [otp, step, generatedOtp, verifying, handleVerifyAndCreate]);
-
   const validateDetails = () => {
-    if (!fullName.trim()) {
-      toast.error('Please enter your full name');
+    if (!fullName.trim() || fullName.trim().length < 3) {
+      toast.error('Please enter your full name (min 3 characters)');
       return false;
     }
-    if (fullName.trim().length < 3) {
-      toast.error('Name must be at least 3 characters');
+    if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email.trim())) {
+      toast.error('Please enter a valid email address');
       return false;
     }
     if (!phone || phone.length !== 10) {
-      toast.error('Please enter a valid 10-digit phone number');
+      toast.error('Please enter a valid 10-digit mobile number');
       return false;
     }
     if (password.length < 6) {
@@ -139,36 +60,29 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
     return true;
   };
 
-  const handleSendOtp = async () => {
+  const handleSignup = async () => {
     if (!validateDetails()) return;
-
     setLoading(true);
     try {
-      const { data: existingProfile } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('phone_number', phone)
-        .maybeSingle();
-
-      if (existingProfile) {
-        toast.error('This phone number is already registered. Please login instead.');
-        setLoading(false);
-        return;
-      }
-
-      const newOtp = generateOTP();
-      setGeneratedOtp(newOtp);
-      
-      toast.success('Verifying your mobile number...');
-      setStep('otp');
-
-      // Auto-fill OTP after short delay to simulate verification
-      setTimeout(() => {
-        setOtp(newOtp);
-      }, 600);
+      await dualSignUp({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        password,
+        phone,
+        role,
+      });
+      setStep('success');
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : 'Verification failed';
-      toast.error(errorMessage);
+      const msg = error instanceof Error ? error.message : 'Signup failed';
+      if (/email-already-in-use|already registered/i.test(msg)) {
+        toast.error('This email is already registered. Please login instead.');
+      } else if (/weak-password/i.test(msg)) {
+        toast.error('Password is too weak');
+      } else if (/invalid-email/i.test(msg)) {
+        toast.error('Invalid email address');
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -177,11 +91,10 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
   const handleClose = () => {
     setStep('details');
     setFullName('');
+    setEmail('');
     setPhone('');
     setPassword('');
     setConfirmPassword('');
-    setOtp('');
-    setGeneratedOtp('');
     setAgreedToPolicy(false);
     onOpenChange(false);
   };
@@ -198,8 +111,7 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
           <DialogTitle className="text-center">{roleLabel} Sign Up</DialogTitle>
           <DialogDescription className="text-center">
             {step === 'details' && 'Create your account to get started'}
-            {step === 'otp' && `Verifying +91 ${phone}`}
-            {step === 'success' && 'Welcome to Adv Sewa!'}
+            {step === 'success' && 'Verify your email to continue'}
           </DialogDescription>
         </DialogHeader>
 
@@ -219,6 +131,18 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
               </div>
 
               <div className="space-y-2">
+                <Label htmlFor="signupEmail">Email *</Label>
+                <Input
+                  id="signupEmail"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                />
+              </div>
+
+              <div className="space-y-2">
                 <Label htmlFor="signupPhone">Mobile Number *</Label>
                 <div className="flex gap-2">
                   <div className="flex items-center px-3 bg-muted rounded-md border">
@@ -227,7 +151,7 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
                   <Input
                     id="signupPhone"
                     type="tel"
-                    placeholder="Enter 10-digit number"
+                    placeholder="Contact number"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     maxLength={10}
@@ -244,6 +168,7 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
                   placeholder="Minimum 6 characters"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="new-password"
                 />
               </div>
 
@@ -255,6 +180,7 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
                   placeholder="Re-enter password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
                 />
               </div>
 
@@ -270,7 +196,7 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
                     className="text-[12px] text-muted-foreground leading-relaxed cursor-pointer"
                   >
                     I agree to the{' '}
-                    <a 
+                    <a
                       href="https://docs.google.com/document/d/1AcpJt7oMSUI691p_M4HInITXduthtHy6QVaEPI0WLz4/view"
                       target="_blank"
                       rel="noopener noreferrer"
@@ -280,7 +206,7 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
                       Terms &amp; Conditions
                     </a>
                     {' '}and{' '}
-                    <a 
+                    <a
                       href={PRIVACY_POLICY_URL}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -294,66 +220,45 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
                 </div>
               </div>
 
-              <Button 
-                onClick={handleSendOtp} 
+              <Button
+                onClick={handleSignup}
                 disabled={loading || !agreedToPolicy}
                 className="w-full rounded-full h-12 text-base font-medium active:scale-[0.97] transition-transform"
               >
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Verifying...
+                    Creating account...
                   </>
                 ) : (
-                  'Continue'
+                  'Create Account'
                 )}
               </Button>
             </>
           )}
 
-          {step === 'otp' && (
-            <div className="space-y-6 py-2">
-              <div className="flex flex-col items-center gap-4">
-                <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center animate-pulse">
-                  <ShieldCheck className="w-8 h-8 text-primary" />
-                </div>
-                <div className="text-center space-y-1">
-                  <p className="font-medium">Instant Verification</p>
-                  <p className="text-sm text-muted-foreground">Verifying your mobile number</p>
-                </div>
-              </div>
-              <div className="flex justify-center">
-                <InputOTP value={otp} onChange={setOtp} maxLength={6} disabled>
-                  <InputOTPGroup>
-                    <InputOTPSlot index={0} />
-                    <InputOTPSlot index={1} />
-                    <InputOTPSlot index={2} />
-                    <InputOTPSlot index={3} />
-                    <InputOTPSlot index={4} />
-                    <InputOTPSlot index={5} />
-                  </InputOTPGroup>
-                </InputOTP>
-              </div>
-              {otp.length === 6 && (
-                <div className="flex items-center justify-center gap-2 text-primary">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span className="text-sm font-medium">Verifying...</span>
-                </div>
-              )}
-            </div>
-          )}
-
           {step === 'success' && (
-            <div className="text-center space-y-4 py-6">
+            <div className="text-center space-y-4 py-4">
               <div className="mx-auto w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center">
                 <CheckCircle2 className="w-8 h-8 text-green-600" />
               </div>
-              <div>
+              <div className="space-y-2">
                 <h3 className="font-semibold text-lg">Account Created!</h3>
-                <p className="text-sm text-muted-foreground">
-                  Redirecting to your dashboard...
+                <div className="flex items-center justify-center gap-2 text-primary">
+                  <MailCheck className="w-4 h-4" />
+                  <span className="text-sm font-medium">Verification email sent</span>
+                </div>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Please verify your email <span className="font-medium">{email}</span> before logging in.
+                  Check your inbox (and spam folder) for the verification link.
                 </p>
               </div>
+              <Button
+                onClick={handleClose}
+                className="w-full rounded-full h-12 text-base font-medium active:scale-[0.97] transition-transform"
+              >
+                Go to Login
+              </Button>
             </div>
           )}
         </div>
