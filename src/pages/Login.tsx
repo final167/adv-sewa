@@ -5,11 +5,11 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
 import AdminLoginDialog from '@/components/auth/AdminLoginDialog';
 import ForgotPasswordDialog from '@/components/auth/ForgotPasswordDialog';
 import SignupDialog from '@/components/auth/SignupDialog';
 import { User, Briefcase, ArrowLeft, ExternalLink } from 'lucide-react';
+import { dualSignIn, dualSignOut } from '@/integrations/firebase/dualAuth';
 
 type UserRole = 'advocate' | 'clerk';
 type LoginStep = 'role' | 'credentials';
@@ -20,7 +20,7 @@ export default function Login() {
   const navigate = useNavigate();
   const [step, setStep] = useState<LoginStep>('role');
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
-  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [logoTapCount, setLogoTapCount] = useState(0);
@@ -44,8 +44,9 @@ export default function Login() {
   };
 
   const handleLogin = async () => {
-    if (!phone || phone.length !== 10) {
-      toast.error('Please enter a valid 10-digit phone number');
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !/^\S+@\S+\.\S+$/.test(cleanEmail)) {
+      toast.error('Please enter a valid email address');
       return;
     }
     if (!password || password.length < 6) {
@@ -59,44 +60,31 @@ export default function Login() {
 
     setLoading(true);
     try {
-      const email = `${phone}@advsewa.app`;
-      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password
-      });
+      const { role } = await dualSignIn(cleanEmail, password);
 
-      if (signInError) {
-        if (signInError.message?.includes('Invalid login credentials')) {
-          toast.error('Invalid phone number or password');
-        } else {
-          throw signInError;
-        }
+      if (role && role !== selectedRole) {
+        await dualSignOut();
+        toast.error(`You are not registered as ${selectedRole === 'advocate' ? 'an Advocate' : 'a Clerk'}`);
         return;
       }
 
-      if (signInData?.user) {
-        const { data: userRole } = await supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', signInData.user.id)
-          .maybeSingle();
-
-        if (userRole?.role !== selectedRole) {
-          await supabase.auth.signOut();
-          toast.error(`You are not registered as ${selectedRole === 'advocate' ? 'an Advocate' : 'a Clerk'}`);
-          return;
-        }
-
-        toast.success('Login successful!');
-        if (selectedRole === 'advocate') {
-          navigate('/advocate', { replace: true });
-        } else {
-          navigate('/clerk', { replace: true });
-        }
+      toast.success('Login successful!');
+      if (selectedRole === 'advocate') {
+        navigate('/advocate', { replace: true });
+      } else {
+        navigate('/clerk', { replace: true });
       }
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : 'Login failed';
-      toast.error(errorMessage);
+      const msg = error instanceof Error ? error.message : 'Login failed';
+      if (msg === 'email-not-verified') {
+        toast.error('Please verify your email before logging in. Verification link re-sent.');
+      } else if (/invalid-credential|user-not-found|wrong-password/i.test(msg)) {
+        toast.error('Invalid email or password');
+      } else if (/too-many-requests/i.test(msg)) {
+        toast.error('Too many attempts. Try again later.');
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -105,7 +93,7 @@ export default function Login() {
   const goBack = () => {
     setStep('role');
     setSelectedRole(null);
-    setPhone('');
+    setEmail('');
     setPassword('');
   };
 
@@ -179,21 +167,15 @@ export default function Login() {
             {step === 'credentials' && (
               <>
                 <div className="space-y-2">
-                  <Label htmlFor="phone" className="text-[13px]">Mobile Number</Label>
-                  <div className="flex gap-2">
-                    <div className="flex items-center px-3.5 bg-muted rounded-[14px] text-sm text-muted-foreground font-medium">
-                      +91
-                    </div>
-                    <Input
-                      id="phone"
-                      type="tel"
-                      placeholder="Enter 10-digit number"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                      maxLength={10}
-                      className="flex-1"
-                    />
-                  </div>
+                  <Label htmlFor="email" className="text-[13px]">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="email"
+                  />
                 </div>
 
                 <div className="space-y-2">
@@ -205,6 +187,7 @@ export default function Login() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
+                    autoComplete="current-password"
                   />
                 </div>
 
@@ -215,7 +198,7 @@ export default function Login() {
                   </Button>
                   <Button 
                     onClick={handleLogin} 
-                    disabled={loading || phone.length !== 10 || password.length < 6}
+                    disabled={loading || !email || password.length < 6}
                     className="flex-1"
                   >
                     {loading ? 'Logging in...' : 'Login'}
