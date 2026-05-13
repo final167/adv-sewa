@@ -25,6 +25,10 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import TestingDashboard from "./pages/admin/TestingDashboard";
 import TermsAndConditions from "./pages/TermsAndConditions";
 
+// Firebase (parallel) auth pages
+import FirebaseLogin from "./pages/firebase/FirebaseLogin";
+import FirebaseSignup from "./pages/firebase/FirebaseSignup";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -37,6 +41,8 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/firebase-login" element={<FirebaseLogin />} />
+            <Route path="/firebase-signup" element={<FirebaseSignup />} />
             <Route path="/terms" element={<TermsAndConditions />} />
             
             {/* Advocate Routes */}
