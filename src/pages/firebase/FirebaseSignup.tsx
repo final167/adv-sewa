@@ -64,13 +64,13 @@ export default function FirebaseSignup() {
   };
 
   return (
-    <div className="min-h-screen min-h-[100dvh] flex flex-col items-center px-5 py-8 page-transition overflow-y-auto">
+    <div className="min-h-screen min-h-[100dvh] flex flex-col items-center px-5 py-6 page-transition overflow-y-auto">
       <div className="w-full max-w-[420px] my-auto">
-        <Card className="w-full shadow-lg animate-scale-in">
-          <CardHeader className="text-center pb-4 pt-8">
-            <div className="mx-auto mb-5 select-none">
-              <div className="w-[72px] h-[72px] bg-primary rounded-[22px] flex items-center justify-center shadow-md">
-                <span className="text-primary-foreground text-2xl font-bold">AS</span>
+        <Card className="w-full shadow-lg animate-scale-in flex flex-col max-h-[calc(100dvh-3rem)]">
+          <CardHeader className="text-center pb-4 pt-6 flex-shrink-0">
+            <div className="mx-auto mb-4 select-none">
+              <div className="w-[60px] h-[60px] bg-primary rounded-[20px] flex items-center justify-center shadow-md">
+                <span className="text-primary-foreground text-xl font-bold">AS</span>
               </div>
             </div>
             <CardTitle className="text-2xl font-bold tracking-tight">Create Account</CardTitle>
@@ -79,7 +79,7 @@ export default function FirebaseSignup() {
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="space-y-4 pb-8">
+          <CardContent className="space-y-4 pb-6 overflow-y-auto">
             {step === 'role' && (
               <div className="space-y-3">
                 <button
@@ -135,15 +135,15 @@ export default function FirebaseSignup() {
                 </div>
 
                 <div className="flex gap-3 pt-2">
-                  <Button variant="outline" onClick={() => setStep('role')} className="flex-1">
+                  <Button variant="outline" onClick={() => setStep('role')} className="flex-1 rounded-full h-11 text-sm font-medium">
                     <ArrowLeft className="w-4 h-4 mr-2" /> Back
                   </Button>
-                  <Button onClick={handleSignup} disabled={loading} className="flex-1">
+                  <Button onClick={handleSignup} disabled={loading} className="flex-1 rounded-full h-11 text-sm font-medium active:scale-[0.97] transition-transform">
                     {loading ? 'Creating...' : 'Sign Up'}
                   </Button>
                 </div>
 
-                <p className="text-[12px] text-muted-foreground text-center pt-1">
+                <p className="text-[12px] text-muted-foreground text-center pt-2 pb-2">
                   Already have an account?{' '}
                   <Link to="/firebase-login" className="text-primary hover:underline font-semibold">Login</Link>
                 </p>
