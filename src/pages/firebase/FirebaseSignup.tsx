@@ -79,7 +79,7 @@ export default function FirebaseSignup() {
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="space-y-4 pb-6 overflow-y-auto">
+          <CardContent className="space-y-4 pb-6">
             {step === 'role' && (
               <div className="space-y-3">
                 <button
