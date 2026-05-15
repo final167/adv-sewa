@@ -66,8 +66,8 @@ export default function FirebaseSignup() {
   return (
     <div className="min-h-screen min-h-[100dvh] flex flex-col items-center px-5 py-6 page-transition overflow-y-auto">
       <div className="w-full max-w-[420px] my-auto">
-        <Card className="w-full shadow-lg animate-scale-in flex flex-col max-h-[calc(100dvh-3rem)]">
-          <CardHeader className="text-center pb-4 pt-6 flex-shrink-0">
+        <Card className="w-full shadow-lg animate-scale-in">
+          <CardHeader className="text-center pb-4 pt-6">
             <div className="mx-auto mb-4 select-none">
               <div className="w-[60px] h-[60px] bg-primary rounded-[20px] flex items-center justify-center shadow-md">
                 <span className="text-primary-foreground text-xl font-bold">AS</span>
