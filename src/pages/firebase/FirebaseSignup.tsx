@@ -11,8 +11,16 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { User, Briefcase, ArrowLeft } from 'lucide-react';
+import { User, Briefcase, ArrowLeft, Info, Mail } from 'lucide-react';
 import { signUpWithEmail } from '@/integrations/firebase/auth';
 import { createUserProfile, type FirebaseUserRole } from '@/integrations/firebase/userProfile';
 import { signOutFirebase } from '@/integrations/firebase/auth';
@@ -26,11 +34,20 @@ export default function FirebaseSignup() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
+
+  const isEmailValid = /^\S+@\S+\.\S+$/.test(email.trim());
+  const isFormValid =
+    !!role &&
+    fullName.trim().length >= 2 &&
+    isEmailValid &&
+    password.length >= 6 &&
+    password === confirm;
 
   const handleSignup = async () => {
     if (!role) return toast.error('Please select a role');
     if (!fullName.trim()) return toast.error('Please enter your full name');
-    if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) return toast.error('Please enter a valid email');
+    if (!isEmailValid) return toast.error('Please enter a valid email');
     if (password.length < 6) return toast.error('Password must be at least 6 characters');
     if (password !== confirm) return toast.error('Passwords do not match');
 
@@ -48,10 +65,9 @@ export default function FirebaseSignup() {
       } catch {
         /* non-fatal */
       }
-      // Sign out so user must verify email before logging in
       await signOutFirebase();
       toast.success('Account created. Please verify your email before logging in.');
-      navigate('/firebase-login', { replace: true });
+      setShowHelp(true);
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Signup failed';
       if (msg.includes('email-already-in-use')) toast.error('Email already in use');
@@ -64,8 +80,8 @@ export default function FirebaseSignup() {
   };
 
   return (
-    <div className="min-h-screen min-h-[100dvh] flex flex-col items-center px-5 py-6 page-transition overflow-y-auto">
-      <div className="w-full max-w-[420px] my-auto">
+    <div className="min-h-screen min-h-[100dvh] flex flex-col items-center px-5 pt-6 pb-[max(2rem,env(safe-area-inset-bottom))] page-transition overflow-y-auto">
+      <div className="w-full max-w-[420px] mx-auto">
         <Card className="w-full shadow-lg animate-scale-in">
           <CardHeader className="text-center pb-4 pt-6">
             <div className="mx-auto mb-4 select-none">
@@ -119,29 +135,42 @@ export default function FirebaseSignup() {
               <>
                 <div className="space-y-2">
                   <Label htmlFor="fullName" className="text-[13px]">Full Name</Label>
-                  <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your full name" />
+                  <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your full name" autoComplete="name" />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="email" className="text-[13px]">Email</Label>
-                  <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+                  <Input id="email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="password" className="text-[13px]">Password</Label>
-                  <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" />
+                  <Input id="password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="confirm" className="text-[13px]">Confirm Password</Label>
-                  <Input id="confirm" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Re-enter password" onKeyDown={(e) => e.key === 'Enter' && handleSignup()} />
+                  <Input id="confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Re-enter password" onKeyDown={(e) => e.key === 'Enter' && isFormValid && handleSignup()} />
                 </div>
 
                 <div className="flex gap-3 pt-2">
                   <Button variant="outline" onClick={() => setStep('role')} className="flex-1 rounded-full h-11 text-sm font-medium">
                     <ArrowLeft className="w-4 h-4 mr-2" /> Back
                   </Button>
-                  <Button onClick={handleSignup} disabled={loading} className="flex-1 rounded-full h-11 text-sm font-medium active:scale-[0.97] transition-transform">
+                  <Button
+                    onClick={handleSignup}
+                    disabled={loading || !isFormValid}
+                    className="flex-1 rounded-full h-11 text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-transform shadow-md disabled:opacity-60"
+                  >
                     {loading ? 'Creating...' : 'Sign Up'}
                   </Button>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowHelp(true)}
+                  className="w-full mt-2 flex items-center gap-2 rounded-[12px] border border-blue-200 bg-blue-50 px-3 py-2.5 text-[12.5px] font-medium text-blue-700 hover:bg-blue-100 active:scale-[0.98] transition-all"
+                >
+                  <Info className="w-4 h-4 flex-shrink-0" />
+                  <span>Didn't receive the verification email? Click here</span>
+                </button>
 
                 <p className="text-[12px] text-muted-foreground text-center pt-2 pb-2">
                   Already have an account?{' '}
@@ -152,6 +181,63 @@ export default function FirebaseSignup() {
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={showHelp} onOpenChange={setShowHelp}>
+        <DialogContent className="max-w-[92vw] sm:max-w-md rounded-[20px] p-0 overflow-hidden">
+          <div className="bg-gradient-to-br from-blue-500 to-blue-600 px-5 py-4 text-white">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+                <Mail className="w-5 h-5" />
+              </div>
+              <div>
+                <DialogHeader className="text-left space-y-0">
+                  <DialogTitle className="text-white text-base">Verify your email</DialogTitle>
+                  <DialogDescription className="text-white/85 text-[12px]">
+                    Simple steps to find and confirm
+                  </DialogDescription>
+                </DialogHeader>
+              </div>
+            </div>
+          </div>
+
+          <div className="px-5 py-4 space-y-3 max-h-[60vh] overflow-y-auto">
+            <p className="text-[13px] text-foreground leading-relaxed">
+              After creating your account, a verification email is sent to your Gmail.
+            </p>
+            <ol className="space-y-2.5">
+              {[
+                'Open your Gmail app or Gmail website.',
+                'Check your Inbox for the verification email.',
+                'If you do not see it, tap the three lines (☰) on the top left and open the Spam folder.',
+                'Open the verification email and tap the verification link.',
+                'Return to the app and login using the same Gmail and password.',
+              ].map((s, i) => (
+                <li key={i} className="flex gap-3 text-[13px] leading-relaxed">
+                  <span className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-[12px] font-semibold flex items-center justify-center">
+                    {i + 1}
+                  </span>
+                  <span className="text-foreground">{s}</span>
+                </li>
+              ))}
+            </ol>
+            <div className="rounded-[12px] bg-blue-50 border border-blue-100 px-3 py-2.5 text-[12px] text-blue-800">
+              Tip: Add our sender to your contacts to always receive emails in the Inbox.
+            </div>
+          </div>
+
+          <DialogFooter className="px-5 pb-5 pt-1">
+            <Button
+              onClick={() => {
+                setShowHelp(false);
+                navigate('/firebase-login', { replace: true });
+              }}
+              className="w-full rounded-full h-11 bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+            >
+              Got it, go to Login
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
