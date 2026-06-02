@@ -22,6 +22,7 @@ export default function FirebaseLogin() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
+  const [verifyDialog, setVerifyDialog] = useState<{ open: boolean; attempt: number; email: string; password: string }>({ open: false, attempt: 0, email: '', password: '' });
 
   const handleLogin = async () => {
     if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) return toast.error('Please enter a valid email');
@@ -29,11 +30,16 @@ export default function FirebaseLogin() {
 
     setLoading(true);
     try {
-      const user = await signInWithEmail(email.trim(), password);
+      const cleanEmail = email.trim().toLowerCase();
+      const user = await signInWithEmail(cleanEmail, password);
       if (!user.emailVerified) {
         try { await sendEmailVerification(user); } catch { /* ignore */ }
         await signOutFirebase();
-        toast.error('Please verify your email before logging in. Verification link re-sent.');
+        const key = `unverified_attempts_${cleanEmail}`;
+        const prev = parseInt(localStorage.getItem(key) || '0', 10) || 0;
+        const next = prev + 1;
+        localStorage.setItem(key, String(next));
+        setVerifyDialog({ open: true, attempt: next, email: cleanEmail, password });
         return;
       }
 
