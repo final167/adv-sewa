@@ -10,7 +10,14 @@ export default function Index() {
   useEffect(() => {
     if (!loading) {
       if (!user) {
-        navigate('/login');
+        // First-time user → Sign Up. Returning visitor → Login.
+        const visited = localStorage.getItem('adv_sewa_visited');
+        if (visited) {
+          navigate('/firebase-login', { replace: true });
+        } else {
+          localStorage.setItem('adv_sewa_visited', '1');
+          navigate('/firebase-signup', { replace: true });
+        }
       } else if (role === 'admin') {
         navigate('/admin');
       } else if (role === 'clerk') {
@@ -21,6 +28,7 @@ export default function Index() {
       // If no role yet, stay on this page
     }
   }, [user, role, loading, navigate]);
+
 
   if (loading) {
     return (
