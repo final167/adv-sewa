@@ -120,6 +120,14 @@ export default function FirebaseLogin() {
           </CardContent>
         </Card>
       </div>
+
+      <EmailVerificationDialog
+        open={verifyDialog.open}
+        onOpenChange={(o) => setVerifyDialog((s) => ({ ...s, open: o }))}
+        email={verifyDialog.email}
+        password={verifyDialog.password}
+        attempt={verifyDialog.attempt}
+      />
     </div>
   );
 }
