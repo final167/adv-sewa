@@ -79,7 +79,11 @@ export default function Login() {
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Login failed';
       if (msg === 'email-not-verified') {
-        toast.error('Please verify your email before logging in. Verification link re-sent.');
+        const key = `unverified_attempts_${cleanEmail}`;
+        const prev = parseInt(localStorage.getItem(key) || '0', 10) || 0;
+        const next = prev + 1;
+        localStorage.setItem(key, String(next));
+        setVerifyDialog({ open: true, attempt: next, email: cleanEmail, password });
       } else if (/invalid-credential|user-not-found|wrong-password/i.test(msg)) {
         toast.error('Invalid email or password');
       } else if (/too-many-requests/i.test(msg)) {
