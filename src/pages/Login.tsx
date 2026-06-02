@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import AdminLoginDialog from '@/components/auth/AdminLoginDialog';
 import ForgotPasswordDialog from '@/components/auth/ForgotPasswordDialog';
 import SignupDialog from '@/components/auth/SignupDialog';
+import EmailVerificationDialog from '@/components/auth/EmailVerificationDialog';
 import { User, Briefcase, ArrowLeft, ExternalLink } from 'lucide-react';
 import { dualSignIn, dualSignOut } from '@/integrations/firebase/dualAuth';
 
