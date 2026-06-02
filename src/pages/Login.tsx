@@ -28,6 +28,7 @@ export default function Login() {
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [showSignup, setShowSignup] = useState(false);
+  const [verifyDialog, setVerifyDialog] = useState<{ open: boolean; attempt: number; email: string; password: string }>({ open: false, attempt: 0, email: '', password: '' });
 
   const handleLogoTap = () => {
     const newCount = logoTapCount + 1;
