@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import AdminLoginDialog from '@/components/auth/AdminLoginDialog';
 import ForgotPasswordDialog from '@/components/auth/ForgotPasswordDialog';
 import SignupDialog from '@/components/auth/SignupDialog';
+import EmailVerificationDialog from '@/components/auth/EmailVerificationDialog';
 import { User, Briefcase, ArrowLeft, ExternalLink } from 'lucide-react';
 import { dualSignIn, dualSignOut } from '@/integrations/firebase/dualAuth';
 
@@ -27,6 +28,7 @@ export default function Login() {
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [showSignup, setShowSignup] = useState(false);
+  const [verifyDialog, setVerifyDialog] = useState<{ open: boolean; attempt: number; email: string; password: string }>({ open: false, attempt: 0, email: '', password: '' });
 
   const handleLogoTap = () => {
     const newCount = logoTapCount + 1;
@@ -77,7 +79,11 @@ export default function Login() {
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Login failed';
       if (msg === 'email-not-verified') {
-        toast.error('Please verify your email before logging in. Verification link re-sent.');
+        const key = `unverified_attempts_${cleanEmail}`;
+        const prev = parseInt(localStorage.getItem(key) || '0', 10) || 0;
+        const next = prev + 1;
+        localStorage.setItem(key, String(next));
+        setVerifyDialog({ open: true, attempt: next, email: cleanEmail, password });
       } else if (/invalid-credential|user-not-found|wrong-password/i.test(msg)) {
         toast.error('Invalid email or password');
       } else if (/too-many-requests/i.test(msg)) {
@@ -249,6 +255,14 @@ export default function Login() {
           role={selectedRole}
         />
       )}
+
+      <EmailVerificationDialog
+        open={verifyDialog.open}
+        onOpenChange={(o) => setVerifyDialog((s) => ({ ...s, open: o }))}
+        email={verifyDialog.email}
+        password={verifyDialog.password}
+        attempt={verifyDialog.attempt}
+      />
     </div>
   );
 }

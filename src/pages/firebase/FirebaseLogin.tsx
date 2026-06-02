@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { signInWithEmail, resetPassword, signOutFirebase } from '@/integrations/firebase/auth';
 import { getUserProfile } from '@/integrations/firebase/userProfile';
+import EmailVerificationDialog from '@/components/auth/EmailVerificationDialog';
 
 export default function FirebaseLogin() {
   const navigate = useNavigate();
@@ -21,6 +22,7 @@ export default function FirebaseLogin() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
+  const [verifyDialog, setVerifyDialog] = useState<{ open: boolean; attempt: number; email: string; password: string }>({ open: false, attempt: 0, email: '', password: '' });
 
   const handleLogin = async () => {
     if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) return toast.error('Please enter a valid email');
@@ -28,11 +30,16 @@ export default function FirebaseLogin() {
 
     setLoading(true);
     try {
-      const user = await signInWithEmail(email.trim(), password);
+      const cleanEmail = email.trim().toLowerCase();
+      const user = await signInWithEmail(cleanEmail, password);
       if (!user.emailVerified) {
         try { await sendEmailVerification(user); } catch { /* ignore */ }
         await signOutFirebase();
-        toast.error('Please verify your email before logging in. Verification link re-sent.');
+        const key = `unverified_attempts_${cleanEmail}`;
+        const prev = parseInt(localStorage.getItem(key) || '0', 10) || 0;
+        const next = prev + 1;
+        localStorage.setItem(key, String(next));
+        setVerifyDialog({ open: true, attempt: next, email: cleanEmail, password });
         return;
       }
 
@@ -113,6 +120,14 @@ export default function FirebaseLogin() {
           </CardContent>
         </Card>
       </div>
+
+      <EmailVerificationDialog
+        open={verifyDialog.open}
+        onOpenChange={(o) => setVerifyDialog((s) => ({ ...s, open: o }))}
+        email={verifyDialog.email}
+        password={verifyDialog.password}
+        attempt={verifyDialog.attempt}
+      />
     </div>
   );
 }
