@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { signInWithEmail, resetPassword, signOutFirebase } from '@/integrations/firebase/auth';
 import { getUserProfile } from '@/integrations/firebase/userProfile';
+import EmailVerificationDialog from '@/components/auth/EmailVerificationDialog';
 
 export default function FirebaseLogin() {
   const navigate = useNavigate();
