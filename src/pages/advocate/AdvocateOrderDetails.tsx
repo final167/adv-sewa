@@ -813,6 +813,18 @@ export default function AdvocateOrderDetails() {
              </DialogFooter>
            </DialogContent>
          </Dialog>
+
+        <RefundRequestDialog
+          open={refundDialogOpen}
+          onOpenChange={setRefundDialogOpen}
+          orderId={order.id}
+          userId={user!.id}
+          orderNumber={order.order_number}
+          amount={Number(order.price)}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ['advocate-order-details', orderId] });
+          }}
+        />
       </div>
     </BottomNav>
   );
