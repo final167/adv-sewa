@@ -307,9 +307,9 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
     );
   };
 
-  const pendingOrders = orders.filter(o => ['payment_pending', 'payment_verification_pending', 'pending', 'payment_failed'].includes(o.status));
+  const pendingOrders = orders.filter(o => ['payment_pending', 'payment_verification_pending', 'pending', 'payment_failed', 'refund_pending', 'refund_approved'].includes(o.status));
   const activeOrders = orders.filter(o => ['payment_verified', 'clerk_not_assigned', 'clerk_assigned', 'work_in_progress', 'work_delayed', 'assigned', 'in_process', 'proof_uploaded', 'work_completed', 'under_review', 'payment_initiated'].includes(o.status));
-  const completedOrders = orders.filter(o => ['order_closed', 'payment_received', 'completed', 'order_cancelled', 'refund_initiated'].includes(o.status));
+  const completedOrders = orders.filter(o => ['order_closed', 'payment_received', 'completed', 'order_cancelled', 'refund_initiated', 'refunded', 'refund_rejected'].includes(o.status));
 
   return (
     <div className="space-y-4">
