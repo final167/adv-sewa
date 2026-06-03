@@ -517,6 +517,52 @@ export default function AdvocateOrderDetails() {
           </Card>
         )}
 
+        {/* Refund Section */}
+        {(() => {
+          const canRequestRefund = order.status === 'payment_verified' && !order.clerk_id;
+          const refundInProgress = ['refund_pending', 'refund_approved', 'refund_rejected', 'refunded'].includes(order.status);
+          const clerkAssignedAndPaid = !!order.clerk_id && !refundInProgress;
+
+          if (canRequestRefund) {
+            return (
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <RefreshCw className="w-4 h-4" />
+                    Need a Refund?
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-sm text-muted-foreground">
+                    A refund can be requested before a clerk is assigned to your order.
+                  </p>
+                  <Button
+                    variant="outline"
+                    className="w-full border-destructive text-destructive hover:bg-destructive/10"
+                    onClick={() => setRefundDialogOpen(true)}
+                  >
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                    Cancel Order & Request Refund
+                  </Button>
+                </CardContent>
+              </Card>
+            );
+          }
+          if (clerkAssignedAndPaid && ['clerk_assigned', 'work_in_progress', 'work_delayed', 'assigned', 'in_process'].includes(order.status)) {
+            return (
+              <Card>
+                <CardContent className="py-4 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
+                  <p className="text-sm text-muted-foreground">
+                    Work has already been assigned. Please contact support for assistance.
+                  </p>
+                </CardContent>
+              </Card>
+            );
+          }
+          return null;
+        })()}
+
         {/* Payment Dialog */}
         <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
           <DialogContent className="max-h-[90vh] overflow-y-auto">
