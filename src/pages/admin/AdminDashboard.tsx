@@ -10,6 +10,7 @@ import { UserVerification } from './components/UserVerification';
 import { OrdersManagement } from './components/OrdersManagement';
 import { WorkTypeManagement } from './components/WorkTypeManagement';
 import { PaymentSettings } from './components/PaymentSettings';
+import { AdminRefundRequests } from './components/AdminRefundRequests';
 import { AdminSupportTickets } from '@/components/admin/AdminSupportTickets';
 import { NativeHeader } from '@/components/layout/NativeHeader';
 import type { Database } from '@/integrations/supabase/types';
@@ -124,18 +125,20 @@ export default function AdminDashboard() {
 
       <div className="max-w-[420px] mx-auto px-4 py-4">
         <Tabs defaultValue="overview" className="w-full">
-          <TabsList className="grid w-full grid-cols-6 mb-4 h-10 rounded-2xl">
-            <TabsTrigger value="overview" className="text-xs px-1 rounded-xl">Overview</TabsTrigger>
-            <TabsTrigger value="users" className="text-xs px-1 rounded-xl"><Users className="w-3 h-3 mr-0.5" />Users</TabsTrigger>
-            <TabsTrigger value="orders" className="text-xs px-1 rounded-xl"><FileText className="w-3 h-3 mr-0.5" />Orders</TabsTrigger>
-            <TabsTrigger value="settings" className="text-xs px-1 rounded-xl"><Settings className="w-3 h-3 mr-0.5" />Config</TabsTrigger>
-            <TabsTrigger value="payments" className="text-xs px-1 rounded-xl"><CreditCard className="w-3 h-3 mr-0.5" />Pay</TabsTrigger>
-            <TabsTrigger value="support" className="text-xs px-1 rounded-xl"><MessageSquare className="w-3 h-3 mr-0.5" />Help</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-7 mb-4 h-10 rounded-2xl">
+            <TabsTrigger value="overview" className="text-[10px] px-1 rounded-xl">Home</TabsTrigger>
+            <TabsTrigger value="users" className="text-[10px] px-1 rounded-xl"><Users className="w-3 h-3 mr-0.5" />Users</TabsTrigger>
+            <TabsTrigger value="orders" className="text-[10px] px-1 rounded-xl"><FileText className="w-3 h-3 mr-0.5" />Orders</TabsTrigger>
+            <TabsTrigger value="refunds" className="text-[10px] px-1 rounded-xl"><RefreshCw className="w-3 h-3 mr-0.5" />Refund</TabsTrigger>
+            <TabsTrigger value="settings" className="text-[10px] px-1 rounded-xl"><Settings className="w-3 h-3 mr-0.5" />Cfg</TabsTrigger>
+            <TabsTrigger value="payments" className="text-[10px] px-1 rounded-xl"><CreditCard className="w-3 h-3 mr-0.5" />Pay</TabsTrigger>
+            <TabsTrigger value="support" className="text-[10px] px-1 rounded-xl"><MessageSquare className="w-3 h-3 mr-0.5" />Help</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview"><AdminStats stats={stats} /></TabsContent>
           <TabsContent value="users"><UserVerification advocates={advocates} clerks={clerks} onRefresh={fetchData} /></TabsContent>
           <TabsContent value="orders"><OrdersManagement orders={orders} clerks={clerks} onRefresh={fetchData} /></TabsContent>
+          <TabsContent value="refunds"><AdminRefundRequests /></TabsContent>
           <TabsContent value="settings"><WorkTypeManagement workTypes={workTypes} onRefresh={fetchData} /></TabsContent>
           <TabsContent value="payments"><PaymentSettings onRefresh={fetchData} /></TabsContent>
           <TabsContent value="support"><AdminSupportTickets /></TabsContent>

@@ -14,6 +14,10 @@ export type OrderStatusKey =
   | 'order_closed'
   | 'order_cancelled'
   | 'refund_initiated'
+  | 'refund_pending'
+  | 'refund_approved'
+  | 'refund_rejected'
+  | 'refunded'
   // Legacy statuses for backward compatibility
   | 'pending'
   | 'assigned'
@@ -121,6 +125,34 @@ export const ORDER_STATUS_CONFIG: Record<OrderStatusKey, StatusInfo> = {
     message: 'This order has been cancelled.',
     badgeClass: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
     icon: XCircle,
+    phase: 'special',
+  },
+  refund_pending: {
+    label: 'Refund Pending',
+    message: 'Refund request submitted. Awaiting admin review. Clerk assignment is paused.',
+    badgeClass: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300',
+    icon: Clock,
+    phase: 'special',
+  },
+  refund_approved: {
+    label: 'Refund Approved',
+    message: 'Your refund has been approved. It will be processed shortly.',
+    badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
+    icon: CheckCircle2,
+    phase: 'special',
+  },
+  refund_rejected: {
+    label: 'Refund Rejected',
+    message: 'Refund request was rejected. Order is active again.',
+    badgeClass: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
+    icon: XCircle,
+    phase: 'special',
+  },
+  refunded: {
+    label: 'Refunded',
+    message: 'Refund completed. This order is now closed.',
+    badgeClass: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
+    icon: CheckCircle2,
     phase: 'special',
   },
   refund_initiated: {

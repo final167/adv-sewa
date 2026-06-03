@@ -492,6 +492,45 @@ export type Database = {
         }
         Relationships: []
       }
+      refund_requests: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          id: string
+          order_id: string
+          processed_at: string | null
+          processed_by: string | null
+          reason: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          id?: string
+          order_id: string
+          processed_at?: string | null
+          processed_by?: string | null
+          reason: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          id?: string
+          order_id?: string
+          processed_at?: string | null
+          processed_by?: string | null
+          reason?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       support_tickets: {
         Row: {
           category_id: string | null
@@ -690,6 +729,10 @@ export type Database = {
         | "order_closed"
         | "order_cancelled"
         | "refund_initiated"
+        | "refund_pending"
+        | "refund_approved"
+        | "refund_rejected"
+        | "refunded"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -839,6 +882,10 @@ export const Constants = {
         "order_closed",
         "order_cancelled",
         "refund_initiated",
+        "refund_pending",
+        "refund_approved",
+        "refund_rejected",
+        "refunded",
       ],
     },
   },

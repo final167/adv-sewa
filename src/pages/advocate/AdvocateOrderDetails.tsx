@@ -11,13 +11,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { toast } from 'sonner';
 import { 
    ArrowLeft, Loader2, FileText, Clock, CheckCircle2, CreditCard,
-   Upload, Eye, X, Building2, Copy, Image, Bell, AlertCircle, PartyPopper
+   Upload, Eye, X, Building2, Copy, Image, Bell, AlertCircle, PartyPopper, RefreshCw
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { getStatusInfo } from '@/lib/orderStatusConfig';
 import { UrgentSupportMessage } from '@/components/advocate/UrgentSupportMessage';
 import { CustomerCarePhone } from '@/components/support/CustomerCarePhone';
 import { Disclaimer } from '@/components/legal/Disclaimer';
+import { RefundRequestDialog } from '@/components/advocate/RefundRequestDialog';
 
 interface PaymentSetting {
   setting_key: string;
@@ -39,6 +40,7 @@ export default function AdvocateOrderDetails() {
   const [proofViewerOpen, setProofViewerOpen] = useState(false);
   const [viewingProofUrl, setViewingProofUrl] = useState<string | null>(null);
    const [showThankYouPopup, setShowThankYouPopup] = useState(false);
+  const [refundDialogOpen, setRefundDialogOpen] = useState(false);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -515,6 +517,52 @@ export default function AdvocateOrderDetails() {
           </Card>
         )}
 
+        {/* Refund Section */}
+        {(() => {
+          const canRequestRefund = order.status === 'payment_verified' && !order.clerk_id;
+          const refundInProgress = ['refund_pending', 'refund_approved', 'refund_rejected', 'refunded'].includes(order.status);
+          const clerkAssignedAndPaid = !!order.clerk_id && !refundInProgress;
+
+          if (canRequestRefund) {
+            return (
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <RefreshCw className="w-4 h-4" />
+                    Need a Refund?
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-sm text-muted-foreground">
+                    A refund can be requested before a clerk is assigned to your order.
+                  </p>
+                  <Button
+                    variant="outline"
+                    className="w-full border-destructive text-destructive hover:bg-destructive/10"
+                    onClick={() => setRefundDialogOpen(true)}
+                  >
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                    Cancel Order & Request Refund
+                  </Button>
+                </CardContent>
+              </Card>
+            );
+          }
+          if (clerkAssignedAndPaid && ['clerk_assigned', 'work_in_progress', 'work_delayed', 'assigned', 'in_process'].includes(order.status)) {
+            return (
+              <Card>
+                <CardContent className="py-4 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
+                  <p className="text-sm text-muted-foreground">
+                    Work has already been assigned. Please contact support for assistance.
+                  </p>
+                </CardContent>
+              </Card>
+            );
+          }
+          return null;
+        })()}
+
         {/* Payment Dialog */}
         <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
           <DialogContent className="max-h-[90vh] overflow-y-auto">
@@ -765,6 +813,18 @@ export default function AdvocateOrderDetails() {
              </DialogFooter>
            </DialogContent>
          </Dialog>
+
+        <RefundRequestDialog
+          open={refundDialogOpen}
+          onOpenChange={setRefundDialogOpen}
+          orderId={order.id}
+          userId={user!.id}
+          orderNumber={order.order_number}
+          amount={Number(order.price)}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ['advocate-order-details', orderId] });
+          }}
+        />
       </div>
     </BottomNav>
   );

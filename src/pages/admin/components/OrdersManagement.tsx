@@ -257,6 +257,17 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
             </div>
           )}
 
+          {/* Refund Pending / Approved - lock clerk assignment */}
+          {['refund_pending', 'refund_approved'].includes(order.status) && (
+            <div className="p-3 bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-xl mb-2 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-orange-600 flex-shrink-0 mt-0.5" />
+              <div className="text-xs text-orange-800 dark:text-orange-200">
+                <p className="font-medium mb-0.5">Clerk assignment is locked</p>
+                <p>This order is in the refund workflow. Manage it from the Refunds tab.</p>
+              </div>
+            </div>
+          )}
+
           {/* Clerk Assignment - only for payment_verified */}
           {canAssignClerk && (
             <div className="flex gap-2 mb-2">
@@ -307,9 +318,9 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
     );
   };
 
-  const pendingOrders = orders.filter(o => ['payment_pending', 'payment_verification_pending', 'pending', 'payment_failed'].includes(o.status));
+  const pendingOrders = orders.filter(o => ['payment_pending', 'payment_verification_pending', 'pending', 'payment_failed', 'refund_pending', 'refund_approved'].includes(o.status));
   const activeOrders = orders.filter(o => ['payment_verified', 'clerk_not_assigned', 'clerk_assigned', 'work_in_progress', 'work_delayed', 'assigned', 'in_process', 'proof_uploaded', 'work_completed', 'under_review', 'payment_initiated'].includes(o.status));
-  const completedOrders = orders.filter(o => ['order_closed', 'payment_received', 'completed', 'order_cancelled', 'refund_initiated'].includes(o.status));
+  const completedOrders = orders.filter(o => ['order_closed', 'payment_received', 'completed', 'order_cancelled', 'refund_initiated', 'refunded', 'refund_rejected'].includes(o.status));
 
   return (
     <div className="space-y-4">
