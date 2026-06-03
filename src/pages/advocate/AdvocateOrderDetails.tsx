@@ -11,13 +11,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { toast } from 'sonner';
 import { 
    ArrowLeft, Loader2, FileText, Clock, CheckCircle2, CreditCard,
-   Upload, Eye, X, Building2, Copy, Image, Bell, AlertCircle, PartyPopper
+   Upload, Eye, X, Building2, Copy, Image, Bell, AlertCircle, PartyPopper, RefreshCw
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { getStatusInfo } from '@/lib/orderStatusConfig';
 import { UrgentSupportMessage } from '@/components/advocate/UrgentSupportMessage';
 import { CustomerCarePhone } from '@/components/support/CustomerCarePhone';
 import { Disclaimer } from '@/components/legal/Disclaimer';
+import { RefundRequestDialog } from '@/components/advocate/RefundRequestDialog';
 
 interface PaymentSetting {
   setting_key: string;
