@@ -10,6 +10,7 @@ import { UserVerification } from './components/UserVerification';
 import { OrdersManagement } from './components/OrdersManagement';
 import { WorkTypeManagement } from './components/WorkTypeManagement';
 import { PaymentSettings } from './components/PaymentSettings';
+import { AdminRefundRequests } from './components/AdminRefundRequests';
 import { AdminSupportTickets } from '@/components/admin/AdminSupportTickets';
 import { NativeHeader } from '@/components/layout/NativeHeader';
 import type { Database } from '@/integrations/supabase/types';
