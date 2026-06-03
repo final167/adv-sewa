@@ -40,6 +40,7 @@ export default function AdvocateOrderDetails() {
   const [proofViewerOpen, setProofViewerOpen] = useState(false);
   const [viewingProofUrl, setViewingProofUrl] = useState<string | null>(null);
    const [showThankYouPopup, setShowThankYouPopup] = useState(false);
+  const [refundDialogOpen, setRefundDialogOpen] = useState(false);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
 
