@@ -14,6 +14,10 @@ export type OrderStatusKey =
   | 'order_closed'
   | 'order_cancelled'
   | 'refund_initiated'
+  | 'refund_pending'
+  | 'refund_approved'
+  | 'refund_rejected'
+  | 'refunded'
   // Legacy statuses for backward compatibility
   | 'pending'
   | 'assigned'
