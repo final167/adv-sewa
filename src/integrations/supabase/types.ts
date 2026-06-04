@@ -298,6 +298,7 @@ export type Database = {
           clerk_payment_received: boolean | null
           commission: number
           completed_at: string | null
+          contact_number: string | null
           court_id: string
           created_at: string
           description: string | null
@@ -320,6 +321,7 @@ export type Database = {
           clerk_payment_received?: boolean | null
           commission?: number
           completed_at?: string | null
+          contact_number?: string | null
           court_id: string
           created_at?: string
           description?: string | null
@@ -342,6 +344,7 @@ export type Database = {
           clerk_payment_received?: boolean | null
           commission?: number
           completed_at?: string | null
+          contact_number?: string | null
           court_id?: string
           created_at?: string
           description?: string | null
@@ -449,6 +452,7 @@ export type Database = {
           address: string | null
           avatar_url: string | null
           clerk_id_url: string | null
+          contact_number: string | null
           created_at: string
           email: string | null
           enrollment_number: string | null
@@ -464,6 +468,7 @@ export type Database = {
           address?: string | null
           avatar_url?: string | null
           clerk_id_url?: string | null
+          contact_number?: string | null
           created_at?: string
           email?: string | null
           enrollment_number?: string | null
@@ -479,6 +484,7 @@ export type Database = {
           address?: string | null
           avatar_url?: string | null
           clerk_id_url?: string | null
+          contact_number?: string | null
           created_at?: string
           email?: string | null
           enrollment_number?: string | null
