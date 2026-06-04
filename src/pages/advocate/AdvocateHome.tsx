@@ -385,6 +385,25 @@ export default function AdvocateHome() {
                 </div>
 
                 <div className="space-y-2">
+                  <Label className="text-[13px]">
+                    Contact Number <span className="text-destructive">*</span>
+                  </Label>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={10}
+                    value={contactNumber}
+                    onChange={(e) => setContactNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    placeholder="10-digit mobile number"
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Required so Admin can contact you about this order.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
                   <Label className="text-[13px]">Special Instructions (Optional)</Label>
                   <Textarea 
                     placeholder="Any specific instructions"
@@ -394,6 +413,7 @@ export default function AdvocateHome() {
                     className="rounded-2xl"
                   />
                 </div>
+
 
                 <div className="flex items-center justify-between p-4 bg-destructive/5 rounded-2xl">
                   <div className="flex items-center gap-3">
