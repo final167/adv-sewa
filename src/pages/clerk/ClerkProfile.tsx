@@ -210,6 +210,22 @@ export default function ClerkProfile() {
                     <Input value={profile?.phone_number || ''} disabled className="bg-muted" />
                   </div>
                   <div className="space-y-1.5">
+                    <Label className="flex items-center gap-2 text-[13px]">
+                      <Phone className="w-3.5 h-3.5" />Contact Number <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      value={isEditing ? editForm.contact_number : ((profile as Record<string, unknown>)?.contact_number as string || '')}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, contact_number: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
+                      placeholder="10-digit mobile number"
+                      disabled={!isEditing}
+                      className={!isEditing ? 'bg-muted' : ''}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
                     <Label className="flex items-center gap-2 text-[13px]"><Mail className="w-3.5 h-3.5" />Email (Optional)</Label>
                     <Input type="email" value={isEditing ? editForm.email : (profile?.email || '')} onChange={(e) => setEditForm(prev => ({ ...prev, email: e.target.value }))} placeholder="Enter your email" disabled={!isEditing} className={!isEditing ? 'bg-muted' : ''} />
                   </div>
