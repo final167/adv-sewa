@@ -33,6 +33,8 @@ export default function AdvocateHome() {
   const [description, setDescription] = useState('');
   const [instructions, setInstructions] = useState('');
   const [isUrgent, setIsUrgent] = useState(false);
+  const [contactNumber, setContactNumber] = useState('');
+
   
   const [commissionRate, setCommissionRate] = useState(0.18);
 
@@ -48,14 +50,20 @@ export default function AdvocateHome() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('verification_status, first_order_discount_used')
+        .select('verification_status, first_order_discount_used, contact_number, phone_number')
         .eq('user_id', user?.id)
         .maybeSingle();
       if (error) throw error;
-      return data;
+      return data as { verification_status: string | null; first_order_discount_used: boolean | null; contact_number: string | null; phone_number: string | null };
     },
     enabled: !!user?.id,
   });
+
+  // Prefill contact number from profile on first load
+  useEffect(() => {
+    if (!contactNumber && profile?.contact_number) setContactNumber(profile.contact_number);
+  }, [profile?.contact_number, contactNumber]);
+
 
   const { data: qrCodeUrl } = useQuery({
     queryKey: ['payment-qr-code'],
@@ -130,8 +138,17 @@ export default function AdvocateHome() {
       toast.error('Please fill all required fields');
       return;
     }
+    if (!contactNumber.trim()) {
+      toast.error('Please enter your contact number.');
+      return;
+    }
+    if (!/^\d{10}$/.test(contactNumber.trim())) {
+      toast.error('Please enter a valid 10-digit mobile number.');
+      return;
+    }
     setStep('payment');
   };
+
 
   // Compress image before upload
   const compressImage = async (file: File, maxWidth = 1200, quality = 0.7): Promise<File> => {
@@ -192,11 +209,18 @@ export default function AdvocateHome() {
           commission: 0,
           order_number: `ADV${Date.now()}`,
           status: 'payment_verification_pending' as never,
+          contact_number: contactNumber.trim(),
         } as never)
         .select()
         .single();
 
       if (orderError) throw orderError;
+
+      // Persist contact number on profile for future prefill
+      if (profile?.contact_number !== contactNumber.trim()) {
+        await supabase.from('profiles').update({ contact_number: contactNumber.trim() } as never).eq('user_id', user.id);
+      }
+
 
       // Step 2: Upload compressed screenshot
       const compressedFile = await compressImage(screenshotFile);
