@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Check, X, ExternalLink, User, Eye, ShieldCheck, ShieldX, ShieldAlert } from 'lucide-react';
+import { Check, X, ExternalLink, User, Eye, ShieldCheck, ShieldX, ShieldAlert, Phone } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -14,12 +14,14 @@ interface Profile {
   user_id: string;
   full_name: string | null;
   phone_number: string;
+  contact_number?: string | null;
   email: string | null;
   avatar_url: string | null;
   enrollment_number: string | null;
   clerk_id_url: string | null;
   verification_status: string | null;
 }
+
 
 interface UserVerificationProps {
   advocates: Profile[];
@@ -96,10 +98,26 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
             </div>
             
             <p className="text-sm text-muted-foreground">{profile.phone_number}</p>
-            
+
+            {profile.contact_number && (
+              <div className="mt-1.5 flex items-center justify-between gap-2 p-2 rounded-md bg-primary/5">
+                <div className="flex items-center gap-1.5 text-xs">
+                  <Phone className="w-3.5 h-3.5 text-primary" />
+                  <span className="text-muted-foreground">{isClerk ? 'Clerk' : 'Advocate'} Contact:</span>
+                  <span className="font-mono">{profile.contact_number}</span>
+                </div>
+                <a href={`tel:${profile.contact_number}`}>
+                  <Button size="sm" className="h-7 px-2 bg-green-600 hover:bg-green-700 text-xs">
+                    <Phone className="w-3 h-3 mr-1" /> Call {isClerk ? 'Clerk' : 'Advocate'}
+                  </Button>
+                </a>
+              </div>
+            )}
+
             {profile.email && (
               <p className="text-sm text-muted-foreground truncate">{profile.email}</p>
             )}
+
             
             {!isClerk && profile.enrollment_number && (
               <p className="text-sm text-primary mt-1">

@@ -33,6 +33,8 @@ export default function AdvocateHome() {
   const [description, setDescription] = useState('');
   const [instructions, setInstructions] = useState('');
   const [isUrgent, setIsUrgent] = useState(false);
+  const [contactNumber, setContactNumber] = useState('');
+
   
   const [commissionRate, setCommissionRate] = useState(0.18);
 
@@ -48,14 +50,20 @@ export default function AdvocateHome() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('verification_status, first_order_discount_used')
+        .select('verification_status, first_order_discount_used, contact_number, phone_number')
         .eq('user_id', user?.id)
         .maybeSingle();
       if (error) throw error;
-      return data;
+      return data as { verification_status: string | null; first_order_discount_used: boolean | null; contact_number: string | null; phone_number: string | null };
     },
     enabled: !!user?.id,
   });
+
+  // Prefill contact number from profile on first load
+  useEffect(() => {
+    if (!contactNumber && profile?.contact_number) setContactNumber(profile.contact_number);
+  }, [profile?.contact_number, contactNumber]);
+
 
   const { data: qrCodeUrl } = useQuery({
     queryKey: ['payment-qr-code'],
@@ -130,8 +138,17 @@ export default function AdvocateHome() {
       toast.error('Please fill all required fields');
       return;
     }
+    if (!contactNumber.trim()) {
+      toast.error('Please enter your contact number.');
+      return;
+    }
+    if (!/^\d{10}$/.test(contactNumber.trim())) {
+      toast.error('Please enter a valid 10-digit mobile number.');
+      return;
+    }
     setStep('payment');
   };
+
 
   // Compress image before upload
   const compressImage = async (file: File, maxWidth = 1200, quality = 0.7): Promise<File> => {
@@ -192,11 +209,18 @@ export default function AdvocateHome() {
           commission: 0,
           order_number: `ADV${Date.now()}`,
           status: 'payment_verification_pending' as never,
+          contact_number: contactNumber.trim(),
         } as never)
         .select()
         .single();
 
       if (orderError) throw orderError;
+
+      // Persist contact number on profile for future prefill
+      if (profile?.contact_number !== contactNumber.trim()) {
+        await supabase.from('profiles').update({ contact_number: contactNumber.trim() } as never).eq('user_id', user.id);
+      }
+
 
       // Step 2: Upload compressed screenshot
       const compressedFile = await compressImage(screenshotFile);
@@ -361,6 +385,25 @@ export default function AdvocateHome() {
                 </div>
 
                 <div className="space-y-2">
+                  <Label className="text-[13px]">
+                    Contact Number <span className="text-destructive">*</span>
+                  </Label>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={10}
+                    value={contactNumber}
+                    onChange={(e) => setContactNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    placeholder="10-digit mobile number"
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Required so Admin can contact you about this order.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
                   <Label className="text-[13px]">Special Instructions (Optional)</Label>
                   <Textarea 
                     placeholder="Any specific instructions"
@@ -370,6 +413,7 @@ export default function AdvocateHome() {
                     className="rounded-2xl"
                   />
                 </div>
+
 
                 <div className="flex items-center justify-between p-4 bg-destructive/5 rounded-2xl">
                   <div className="flex items-center gap-3">

@@ -37,6 +37,7 @@ interface Order {
   clerk_id: string | null;
   clerk_payment_received: boolean;
   admin_payment_proof_url: string | null;
+  contact_number?: string | null;
   court: { name: string } | null;
   work_type: { name: string } | null;
   advocate_name?: string;
@@ -45,6 +46,7 @@ interface Order {
   clerk_phone?: string;
   completed_at?: string | null;
 }
+
 
 interface AdminOrderDetailsDialogProps {
   order: Order | null;
@@ -250,8 +252,22 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
                     <span className="font-mono">{currentOrder.advocate_phone}</span>
                   </div>
                 )}
+                {currentOrder.contact_number && (
+                  <div className="flex flex-col gap-2 pt-2 border-t border-border">
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3" /> Contact for this Order</span>
+                      <span className="font-mono">{currentOrder.contact_number}</span>
+                    </div>
+                    <a href={`tel:${currentOrder.contact_number}`} className="w-full">
+                      <Button size="sm" className="w-full bg-green-600 hover:bg-green-700">
+                        <Phone className="w-4 h-4 mr-1" /> Call Advocate
+                      </Button>
+                    </a>
+                  </div>
+                )}
               </CardContent>
             </Card>
+
 
             {/* SECTION 2: Order Details */}
             <Card>
