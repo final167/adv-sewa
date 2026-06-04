@@ -231,7 +231,9 @@ export default function AdvocateProfile() {
                   <div className="space-y-1.5">
                     <Label className="flex items-center gap-2 text-[13px]"><Phone className="w-3.5 h-3.5" />Mobile Number</Label>
                     <Input value={profile?.phone_number || ''} disabled className="bg-muted" />
+                  </div>
                   <div className="space-y-1.5">
+
                     <Label className="flex items-center gap-2 text-[13px]">
                       <Phone className="w-3.5 h-3.5" />Contact Number <span className="text-destructive">*</span>
                     </Label>
