@@ -33,7 +33,7 @@ export default function ClerkProfile() {
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [showDeleteAccount, setShowDeleteAccount] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [editForm, setEditForm] = useState({ full_name: '', email: '', address: '' });
+  const [editForm, setEditForm] = useState({ full_name: '', email: '', address: '', contact_number: '' });
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
   const [cropUploading, setCropUploading] = useState(false);
 
@@ -48,8 +48,17 @@ export default function ClerkProfile() {
   });
 
   useEffect(() => {
-    if (profile) setEditForm({ full_name: profile.full_name || '', email: profile.email || '', address: (profile as Record<string, unknown>)?.address as string || '' });
+    if (profile) {
+      const p = profile as Record<string, unknown>;
+      setEditForm({
+        full_name: (p.full_name as string) || '',
+        email: (p.email as string) || '',
+        address: (p.address as string) || '',
+        contact_number: (p.contact_number as string) || '',
+      });
+    }
   }, [profile]);
+
 
   const updateProfile = useMutation({
     mutationFn: async (updates: Record<string, unknown>) => {
@@ -96,11 +105,26 @@ export default function ClerkProfile() {
     finally { setUploading(null); }
   };
 
-  const handleSaveProfile = () => { updateProfile.mutate(editForm); };
+  const handleSaveProfile = () => {
+    if (editForm.contact_number && !/^\d{10}$/.test(editForm.contact_number)) {
+      toast.error('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+    updateProfile.mutate(editForm);
+  };
   const handleCancelEdit = () => {
-    if (profile) setEditForm({ full_name: profile.full_name || '', email: profile.email || '', address: (profile as Record<string, unknown>)?.address as string || '' });
+    if (profile) {
+      const p = profile as Record<string, unknown>;
+      setEditForm({
+        full_name: (p.full_name as string) || '',
+        email: (p.email as string) || '',
+        address: (p.address as string) || '',
+        contact_number: (p.contact_number as string) || '',
+      });
+    }
     setIsEditing(false);
   };
+
   const handleLogout = async () => { await signOut(); navigate('/login', { replace: true }); };
 
   const getVerificationBadge = () => {
