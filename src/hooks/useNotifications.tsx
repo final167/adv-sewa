@@ -1,4 +1,4 @@
- import { useEffect, useState } from 'react';
+ import { useEffect } from 'react';
  import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
  import { supabase } from '@/integrations/supabase/client';
  import { useAuth } from '@/hooks/useAuth';
@@ -17,7 +17,6 @@
  export function useNotifications() {
    const { user } = useAuth();
    const queryClient = useQueryClient();
-   const [realtimeEnabled, setRealtimeEnabled] = useState(false);
  
    const { data: notifications, isLoading } = useQuery({
      queryKey: ['notifications', user?.id],
@@ -66,7 +65,7 @@
  
    // Real-time subscription
    useEffect(() => {
-     if (!user?.id || realtimeEnabled) return;
+     if (!user?.id) return;
  
      const channel = supabase
        .channel(`notifications-${user.id}`)
@@ -88,13 +87,10 @@
        )
        .subscribe();
  
-     setRealtimeEnabled(true);
- 
      return () => {
        supabase.removeChannel(channel);
-       setRealtimeEnabled(false);
      };
-   }, [user?.id, queryClient, realtimeEnabled]);
+   }, [user?.id, queryClient]);
  
    return {
      notifications,

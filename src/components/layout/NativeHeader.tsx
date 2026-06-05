@@ -1,5 +1,7 @@
 import { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/hooks/useAuth';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 
 interface NativeHeaderProps {
   title: string;
@@ -10,6 +12,8 @@ interface NativeHeaderProps {
 }
 
 export function NativeHeader({ title, subtitle, leftAction, rightAction, className }: NativeHeaderProps) {
+  const { user } = useAuth();
+
   return (
     <div className={cn(
       "sticky top-0 z-20 bg-primary text-primary-foreground safe-top",
@@ -25,8 +29,9 @@ export function NativeHeader({ title, subtitle, leftAction, rightAction, classNa
             )}
           </div>
         </div>
-        {rightAction && (
+        {(user || rightAction) && (
           <div className="flex items-center gap-1 ml-2">
+            {user && <NotificationBell />}
             {rightAction}
           </div>
         )}
