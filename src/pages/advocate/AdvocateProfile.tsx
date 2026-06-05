@@ -44,6 +44,8 @@ export default function AdvocateProfile() {
       return data;
     },
     enabled: !!user?.id,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
   });
 
   useEffect(() => {
