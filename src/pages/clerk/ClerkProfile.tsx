@@ -45,6 +45,8 @@ export default function ClerkProfile() {
       return data;
     },
     enabled: !!user?.id,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
   });
 
   useEffect(() => {
