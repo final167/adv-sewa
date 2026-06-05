@@ -700,6 +700,35 @@ export type Database = {
         }
         Returns: undefined
       }
+      ensure_profile_for_current_user: {
+        Args: {
+          p_contact_number?: string
+          p_email?: string
+          p_full_name?: string
+        }
+        Returns: {
+          address: string | null
+          avatar_url: string | null
+          clerk_id_url: string | null
+          contact_number: string | null
+          created_at: string
+          email: string | null
+          enrollment_number: string | null
+          first_order_discount_used: boolean | null
+          full_name: string | null
+          id: string
+          phone_number: string
+          updated_at: string
+          user_id: string
+          verification_status: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       get_user_role: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]
@@ -710,6 +739,25 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      notify_admins: {
+        Args: {
+          p_data?: Json
+          p_message: string
+          p_title: string
+          p_type: string
+        }
+        Returns: undefined
+      }
+      notify_user: {
+        Args: {
+          p_data?: Json
+          p_message: string
+          p_title: string
+          p_type: string
+          p_user_id: string
+        }
+        Returns: undefined
       }
     }
     Enums: {
