@@ -25,7 +25,7 @@ import { DeleteAccountDialog } from '@/components/profile/DeleteAccountDialog';
 
 export default function ClerkProfile() {
   const navigate = useNavigate();
-  const { user, signOut } = useAuth();
+  const { user, signOut, refreshProfile } = useAuth();
   const queryClient = useQueryClient();
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const idInputRef = useRef<HTMLInputElement>(null);
@@ -42,6 +42,15 @@ export default function ClerkProfile() {
     queryFn: async () => {
       const { data, error } = await supabase.from('profiles').select('*').eq('user_id', user?.id).maybeSingle();
       if (error) throw error;
+      if (!data) {
+        const { data: created, error: createError } = await supabase.rpc('ensure_profile_for_current_user' as never, {
+          p_full_name: user?.user_metadata?.full_name || null,
+          p_email: user?.email || null,
+          p_contact_number: null,
+        } as never);
+        if (createError) throw createError;
+        return created;
+      }
       return data;
     },
     enabled: !!user?.id,
@@ -50,7 +59,7 @@ export default function ClerkProfile() {
   });
 
   useEffect(() => {
-    if (profile) {
+    if (profile && !isEditing) {
       const p = profile as Record<string, unknown>;
       setEditForm({
         full_name: (p.full_name as string) || '',
@@ -59,15 +68,23 @@ export default function ClerkProfile() {
         contact_number: (p.contact_number as string) || '',
       });
     }
-  }, [profile]);
+  }, [profile, isEditing]);
 
 
   const updateProfile = useMutation({
     mutationFn: async (updates: Record<string, unknown>) => {
-      const { error } = await supabase.from('profiles').update(updates).eq('user_id', user?.id);
+      if (!user) throw new Error('Please login again');
+      const { error: ensureError } = await supabase.rpc('ensure_profile_for_current_user' as never, {
+        p_full_name: (updates.full_name as string | null) || null,
+        p_email: (updates.email as string | null) || user.email || null,
+        p_contact_number: (updates.contact_number as string | null) || null,
+      } as never);
+      if (ensureError) throw ensureError;
+      const { data, error } = await supabase.from('profiles').update(updates).eq('user_id', user.id).select('*').single();
       if (error) throw error;
+      return data;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['profile', user?.id] }); toast.success('Profile updated'); setIsEditing(false); },
+    onSuccess: (data) => { queryClient.setQueryData(['profile', user?.id], data); queryClient.invalidateQueries({ queryKey: ['profile', user?.id] }); refreshProfile(); toast.success('Profile updated'); setIsEditing(false); },
     onError: (error: Error) => { toast.error(error.message); },
   });
 
