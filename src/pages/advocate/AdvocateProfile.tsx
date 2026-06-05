@@ -105,11 +105,25 @@ export default function AdvocateProfile() {
   };
 
   const handleSaveProfile = () => {
-    if (editForm.contact_number && !/^\d{10}$/.test(editForm.contact_number)) {
+    const trimmedContact = editForm.contact_number.trim();
+    if (trimmedContact && !/^\d{10}$/.test(trimmedContact)) {
       toast.error('Please enter a valid 10-digit mobile number.');
       return;
     }
-    updateProfile.mutate(editForm);
+    const trimmedEmail = editForm.email.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      toast.error('Please enter a valid email address.');
+      return;
+    }
+    // Normalize empty strings → null so DB CHECK constraints don't reject the update
+    const payload: Record<string, unknown> = {
+      full_name: editForm.full_name.trim() || null,
+      email: trimmedEmail || null,
+      enrollment_number: editForm.enrollment_number.trim() || null,
+      address: editForm.address.trim() || null,
+      contact_number: trimmedContact || null,
+    };
+    updateProfile.mutate(payload);
   };
   const handleCancelEdit = () => {
     if (profile) {
