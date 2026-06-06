@@ -16,6 +16,7 @@ export interface FirebaseUserProfile {
   enrollmentNumber?: string | null;
   address?: string | null;
   avatarUrl?: string | null;
+  clerkIdUrl?: string | null;
   verificationStatus?: string | null;
   createdAt?: unknown;
   updatedAt?: unknown;
