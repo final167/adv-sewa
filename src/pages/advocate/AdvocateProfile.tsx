@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useFirebaseAuth } from '@/integrations/firebase/useFirebaseAuth';
+import { getUserProfile, updateUserProfile } from '@/integrations/firebase/userProfile';
+import { mapFirebaseProfileToUi, mapUiUpdatesToFirebase, type ProfileRecord } from '@/lib/profileMapping';
 import BottomNav from '@/components/layout/BottomNav';
 import { NativeHeader } from '@/components/layout/NativeHeader';
 import ChangePasswordDialog from '@/components/auth/ChangePasswordDialog';
@@ -25,6 +28,7 @@ import { DeleteAccountDialog } from '@/components/profile/DeleteAccountDialog';
 export default function AdvocateProfile() {
   const navigate = useNavigate();
   const { user, signOut, refreshProfile } = useAuth();
+  const { user: firebaseUser, loading: firebaseAuthLoading } = useFirebaseAuth();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const idInputRef = useRef<HTMLInputElement>(null);
@@ -35,10 +39,19 @@ export default function AdvocateProfile() {
   const [editForm, setEditForm] = useState({ full_name: '', email: '', enrollment_number: '', address: '', contact_number: '' });
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
   const [cropUploading, setCropUploading] = useState(false);
+  const activeProfileId = firebaseUser?.uid ?? user?.id;
 
   const { data: profile, isLoading } = useQuery({
-    queryKey: ['profile', user?.id],
+    queryKey: ['profile', activeProfileId],
     queryFn: async () => {
+      if (firebaseUser) {
+        const data = await getUserProfile(firebaseUser.uid);
+        return mapFirebaseProfileToUi(data, {
+          uid: firebaseUser.uid,
+          displayName: firebaseUser.displayName,
+          email: firebaseUser.email,
+        });
+      }
       const { data, error } = await supabase.from('profiles').select('*').eq('user_id', user?.id).maybeSingle();
       if (error) throw error;
       if (!data) {
@@ -50,9 +63,9 @@ export default function AdvocateProfile() {
         if (createError) throw createError;
         return created;
       }
-      return data;
+      return data as ProfileRecord;
     },
-    enabled: !!user?.id,
+    enabled: !!activeProfileId && !firebaseAuthLoading,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
@@ -72,6 +85,14 @@ export default function AdvocateProfile() {
 
   const updateProfile = useMutation({
     mutationFn: async (updates: Record<string, unknown>) => {
+      if (firebaseUser) {
+        const saved = await updateUserProfile(firebaseUser.uid, mapUiUpdatesToFirebase(updates));
+        return mapFirebaseProfileToUi(saved, {
+          uid: firebaseUser.uid,
+          displayName: firebaseUser.displayName,
+          email: firebaseUser.email,
+        });
+      }
       if (!user) throw new Error('Please login again');
       const { error: ensureError } = await supabase.rpc('ensure_profile_for_current_user' as never, {
         p_full_name: (updates.full_name as string | null) || null,
@@ -83,7 +104,7 @@ export default function AdvocateProfile() {
       if (error) throw error;
       return data;
     },
-    onSuccess: (data) => { queryClient.setQueryData(['profile', user?.id], data); queryClient.invalidateQueries({ queryKey: ['profile', user?.id] }); refreshProfile(); toast.success('Profile updated'); setIsEditing(false); },
+    onSuccess: (data) => { queryClient.setQueryData(['profile', activeProfileId], data); if (user) refreshProfile(); toast.success('Profile updated'); setIsEditing(false); },
     onError: (error: Error) => { toast.error(error.message); },
   });
 
