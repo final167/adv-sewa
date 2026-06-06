@@ -11,7 +11,14 @@ export interface FirebaseUserProfile {
   fullName: string;
   email: string;
   role: FirebaseUserRole;
+  mobileNumber?: string;
+  contactNumber?: string;
+  enrollmentNumber?: string | null;
+  address?: string | null;
+  avatarUrl?: string | null;
+  verificationStatus?: string | null;
   createdAt?: unknown;
+  updatedAt?: unknown;
 }
 
 function ensureDb() {
@@ -24,6 +31,8 @@ export async function createUserProfile(profile: {
   fullName: string;
   email: string;
   role: FirebaseUserRole;
+  mobileNumber?: string;
+  contactNumber?: string;
 }): Promise<void> {
   const database = ensureDb();
   await setDoc(
@@ -33,10 +42,24 @@ export async function createUserProfile(profile: {
       fullName: profile.fullName,
       email: profile.email,
       role: profile.role,
+      mobileNumber: profile.mobileNumber || '',
+      contactNumber: profile.contactNumber || profile.mobileNumber || '',
       createdAt: serverTimestamp(),
     },
     { merge: true }
   );
+}
+
+export async function updateUserProfile(
+  uid: string,
+  updates: Partial<Omit<FirebaseUserProfile, 'uid' | 'createdAt'>>
+): Promise<FirebaseUserProfile> {
+  const database = ensureDb();
+  const ref = doc(database, 'users', uid);
+  await setDoc(ref, { ...updates, uid, updatedAt: serverTimestamp() }, { merge: true });
+  const snap = await getDoc(ref);
+  if (!snap.exists()) throw new Error('Profile document not found.');
+  return snap.data() as FirebaseUserProfile;
 }
 
 export async function getUserProfile(
