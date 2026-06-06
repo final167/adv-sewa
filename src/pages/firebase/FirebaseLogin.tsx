@@ -12,8 +12,8 @@ import {
 } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { signInWithEmail, resetPassword, signOutFirebase } from '@/integrations/firebase/auth';
-import { getUserProfile } from '@/integrations/firebase/userProfile';
+import { resetPassword } from '@/integrations/firebase/auth';
+import { dualSignIn } from '@/integrations/firebase/dualAuth';
 import EmailVerificationDialog from '@/components/auth/EmailVerificationDialog';
 
 export default function FirebaseLogin() {
@@ -31,25 +31,25 @@ export default function FirebaseLogin() {
     setLoading(true);
     try {
       const cleanEmail = email.trim().toLowerCase();
-      const user = await signInWithEmail(cleanEmail, password);
-      if (!user.emailVerified) {
-        try { await sendEmailVerification(user); } catch { /* ignore */ }
-        await signOutFirebase();
+      const { role } = await dualSignIn(cleanEmail, password);
+      if (!role) {
+        toast.error('Your role is pending assignment. Please contact support.');
+        return;
+      }
+
+      toast.success('Login successful!');
+      if (role === 'clerk') navigate('/clerk', { replace: true });
+      else navigate('/advocate', { replace: true });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Login failed';
+      if (msg === 'email-not-verified') {
+        const cleanEmail = email.trim().toLowerCase();
         const key = `unverified_attempts_${cleanEmail}`;
         const prev = parseInt(localStorage.getItem(key) || '0', 10) || 0;
         const next = prev + 1;
         localStorage.setItem(key, String(next));
         setVerifyDialog({ open: true, attempt: next, email: cleanEmail, password });
-        return;
-      }
-
-      const profile = await getUserProfile(user.uid);
-      toast.success('Login successful!');
-      if (profile?.role === 'clerk') navigate('/clerk', { replace: true });
-      else navigate('/advocate', { replace: true });
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : 'Login failed';
-      if (msg.includes('user-not-found') || msg.includes('wrong-password') || msg.includes('invalid-credential')) {
+      } else if (msg.includes('user-not-found') || msg.includes('wrong-password') || msg.includes('invalid-credential')) {
         toast.error('Invalid email or password');
       } else if (msg.includes('too-many-requests')) {
         toast.error('Too many attempts. Try again later.');
