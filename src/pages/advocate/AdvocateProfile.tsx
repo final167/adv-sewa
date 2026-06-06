@@ -46,11 +46,19 @@ export default function AdvocateProfile() {
     queryFn: async () => {
       if (firebaseUser) {
         const data = await getUserProfile(firebaseUser.uid);
-        return mapFirebaseProfileToUi(data, {
+        const firebaseProfile = mapFirebaseProfileToUi(data, {
           uid: firebaseUser.uid,
           displayName: firebaseUser.displayName,
           email: firebaseUser.email,
         });
+        if (!user?.id) return firebaseProfile;
+        const { data: cloudProfile } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
+        return {
+          ...(cloudProfile as ProfileRecord | null),
+          ...firebaseProfile,
+          phone_number: firebaseProfile.phone_number || (cloudProfile as ProfileRecord | null)?.phone_number || null,
+          contact_number: firebaseProfile.contact_number || (cloudProfile as ProfileRecord | null)?.contact_number || null,
+        };
       }
       const { data, error } = await supabase.from('profiles').select('*').eq('user_id', user?.id).maybeSingle();
       if (error) throw error;
@@ -87,11 +95,15 @@ export default function AdvocateProfile() {
     mutationFn: async (updates: Record<string, unknown>) => {
       if (firebaseUser) {
         const saved = await updateUserProfile(firebaseUser.uid, mapUiUpdatesToFirebase(updates));
-        return mapFirebaseProfileToUi(saved, {
+        if (user?.id) {
+          await supabase.from('profiles').update(updates).eq('user_id', user.id);
+        }
+        const firebaseProfile = mapFirebaseProfileToUi(saved, {
           uid: firebaseUser.uid,
           displayName: firebaseUser.displayName,
           email: firebaseUser.email,
         });
+        return { ...profile, ...firebaseProfile };
       }
       if (!user) throw new Error('Please login again');
       const { error: ensureError } = await supabase.rpc('ensure_profile_for_current_user' as never, {
