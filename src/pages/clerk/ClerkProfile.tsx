@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useFirebaseAuth } from '@/integrations/firebase/useFirebaseAuth';
+import { getUserProfile, updateUserProfile } from '@/integrations/firebase/userProfile';
+import { mapFirebaseProfileToUi, mapUiUpdatesToFirebase, type ProfileRecord } from '@/lib/profileMapping';
 import BottomNav from '@/components/layout/BottomNav';
 import { NativeHeader } from '@/components/layout/NativeHeader';
 import ChangePasswordDialog from '@/components/auth/ChangePasswordDialog';
@@ -26,6 +29,7 @@ import { DeleteAccountDialog } from '@/components/profile/DeleteAccountDialog';
 export default function ClerkProfile() {
   const navigate = useNavigate();
   const { user, signOut, refreshProfile } = useAuth();
+  const { user: firebaseUser, loading: firebaseAuthLoading } = useFirebaseAuth();
   const queryClient = useQueryClient();
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const idInputRef = useRef<HTMLInputElement>(null);
@@ -36,10 +40,27 @@ export default function ClerkProfile() {
   const [editForm, setEditForm] = useState({ full_name: '', email: '', address: '', contact_number: '' });
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
   const [cropUploading, setCropUploading] = useState(false);
+  const activeProfileId = firebaseUser?.uid ?? user?.id;
 
   const { data: profile, isLoading } = useQuery({
-    queryKey: ['profile', user?.id],
+    queryKey: ['profile', activeProfileId],
     queryFn: async () => {
+      if (firebaseUser) {
+        const data = await getUserProfile(firebaseUser.uid);
+        const firebaseProfile = mapFirebaseProfileToUi(data, {
+          uid: firebaseUser.uid,
+          displayName: firebaseUser.displayName,
+          email: firebaseUser.email,
+        });
+        if (!user?.id) return firebaseProfile;
+        const { data: cloudProfile } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
+        return {
+          ...(cloudProfile as ProfileRecord | null),
+          ...firebaseProfile,
+          phone_number: firebaseProfile.phone_number || (cloudProfile as ProfileRecord | null)?.phone_number || null,
+          contact_number: firebaseProfile.contact_number || (cloudProfile as ProfileRecord | null)?.contact_number || null,
+        };
+      }
       const { data, error } = await supabase.from('profiles').select('*').eq('user_id', user?.id).maybeSingle();
       if (error) throw error;
       if (!data) {
@@ -51,9 +72,9 @@ export default function ClerkProfile() {
         if (createError) throw createError;
         return created;
       }
-      return data;
+      return data as ProfileRecord;
     },
-    enabled: !!user?.id,
+    enabled: !!activeProfileId && !firebaseAuthLoading,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
@@ -73,7 +94,19 @@ export default function ClerkProfile() {
 
   const updateProfile = useMutation({
     mutationFn: async (updates: Record<string, unknown>) => {
-      if (!user) throw new Error('Please login again');
+      if (firebaseUser) {
+        const saved = await updateUserProfile(firebaseUser.uid, mapUiUpdatesToFirebase(updates));
+        if (user?.id) {
+          await supabase.from('profiles').update(updates).eq('user_id', user.id);
+        }
+        const firebaseProfile = mapFirebaseProfileToUi(saved, {
+          uid: firebaseUser.uid,
+          displayName: firebaseUser.displayName,
+          email: firebaseUser.email,
+        });
+        return { ...profile, ...firebaseProfile };
+      }
+      if (!user) throw new Error('Your session could not be verified.');
       const { error: ensureError } = await supabase.rpc('ensure_profile_for_current_user' as never, {
         p_full_name: (updates.full_name as string | null) || null,
         p_email: (updates.email as string | null) || user.email || null,
@@ -84,7 +117,7 @@ export default function ClerkProfile() {
       if (error) throw error;
       return data;
     },
-    onSuccess: (data) => { queryClient.setQueryData(['profile', user?.id], data); queryClient.invalidateQueries({ queryKey: ['profile', user?.id] }); refreshProfile(); toast.success('Profile updated'); setIsEditing(false); },
+    onSuccess: (data) => { queryClient.setQueryData(['profile', activeProfileId], data); if (user) refreshProfile(); toast.success('Profile updated'); setIsEditing(false); },
     onError: (error: Error) => { toast.error(error.message); },
   });
 

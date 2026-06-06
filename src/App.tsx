@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
+import { FirebaseAuthProvider } from "@/integrations/firebase/useFirebaseAuth";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
@@ -37,34 +38,36 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <AuthProvider>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/firebase-login" element={<FirebaseLogin />} />
-            <Route path="/firebase-signup" element={<FirebaseSignup />} />
-            <Route path="/terms" element={<TermsAndConditions />} />
-            
-            {/* Advocate Routes */}
-            <Route path="/advocate" element={<AdvocateHome />} />
-            <Route path="/advocate/orders" element={<AdvocateOrders />} />
-            <Route path="/advocate/orders/:orderId" element={<AdvocateOrderDetails />} />
-            <Route path="/advocate/payments" element={<AdvocatePayments />} />
-            <Route path="/advocate/profile" element={<AdvocateProfile />} />
-            
-            {/* Clerk Routes */}
-            <Route path="/clerk" element={<ClerkHome />} />
-            <Route path="/clerk/tasks" element={<ClerkTasks />} />
-            <Route path="/clerk/profile" element={<ClerkProfile />} />
-            
-            {/* Admin Routes */}
-            <Route path="/admin" element={<AdminDashboard />} />
-            <Route path="/admin/testing" element={<TestingDashboard />} />
-            
-            {/* Catch-all */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </AuthProvider>
+        <FirebaseAuthProvider>
+          <AuthProvider>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/firebase-login" element={<FirebaseLogin />} />
+              <Route path="/firebase-signup" element={<FirebaseSignup />} />
+              <Route path="/terms" element={<TermsAndConditions />} />
+              
+              {/* Advocate Routes */}
+              <Route path="/advocate" element={<AdvocateHome />} />
+              <Route path="/advocate/orders" element={<AdvocateOrders />} />
+              <Route path="/advocate/orders/:orderId" element={<AdvocateOrderDetails />} />
+              <Route path="/advocate/payments" element={<AdvocatePayments />} />
+              <Route path="/advocate/profile" element={<AdvocateProfile />} />
+              
+              {/* Clerk Routes */}
+              <Route path="/clerk" element={<ClerkHome />} />
+              <Route path="/clerk/tasks" element={<ClerkTasks />} />
+              <Route path="/clerk/profile" element={<ClerkProfile />} />
+              
+              {/* Admin Routes */}
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/testing" element={<TestingDashboard />} />
+              
+              {/* Catch-all */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </AuthProvider>
+        </FirebaseAuthProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
