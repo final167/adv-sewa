@@ -43,6 +43,8 @@ export async function dualSignUp(input: DualSignUpInput): Promise<void> {
       fullName,
       email,
       role: input.role,
+      mobileNumber: phone,
+      contactNumber: phone,
     });
   } catch (e) {
     console.error('[dualSignUp] firestore profile failed (non-fatal):', e);
