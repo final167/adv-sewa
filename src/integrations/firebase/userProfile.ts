@@ -53,7 +53,7 @@ export async function createUserProfile(profile: {
 
 export async function updateUserProfile(
   uid: string,
-  updates: Partial<Omit<FirebaseUserProfile, 'uid' | 'createdAt'>>
+  updates: Record<string, unknown>
 ): Promise<FirebaseUserProfile> {
   const database = ensureDb();
   const ref = doc(database, 'users', uid);
