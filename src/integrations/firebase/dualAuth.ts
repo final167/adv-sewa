@@ -17,7 +17,7 @@ import {
   signUpWithEmail,
   signOutFirebase,
 } from './auth';
-import { createUserProfile, type FirebaseUserRole } from './userProfile';
+import { createUserProfile, getUserProfile, type FirebaseUserRole } from './userProfile';
 import { sendEmailVerification } from 'firebase/auth';
 
 export interface DualSignUpInput {
@@ -121,6 +121,7 @@ export async function dualSignIn(
 
   // 1) Firebase first (source of truth for verification)
   const fbUser = await signInWithEmail(cleanEmail, password);
+  const firebaseProfile = await getUserProfile(fbUser.uid).catch(() => null);
 
   if (!fbUser.emailVerified) {
     try { await sendEmailVerification(fbUser); } catch { /* ignore */ }
@@ -148,14 +149,22 @@ export async function dualSignIn(
     if (sbSignUp?.user) {
       // Best-effort: insert minimal profile (phone unknown) using a placeholder
       // so NOT NULL constraint passes; user can edit later in profile screen.
+      const phone = firebaseProfile?.mobileNumber || firebaseProfile?.contactNumber || `profile-${sbSignUp.user.id.replace(/-/g, '')}`;
       await supabase.from('profiles').insert([
         {
           user_id: sbSignUp.user.id,
-          phone_number: '',
-          full_name: fbUser.displayName ?? '',
+          phone_number: phone,
+          full_name: firebaseProfile?.fullName || fbUser.displayName || '',
           email: cleanEmail,
+          contact_number: firebaseProfile?.contactNumber || firebaseProfile?.mobileNumber || null,
         },
       ]);
+      if (firebaseProfile?.role) {
+        await supabase.rpc('assign_initial_role' as never, {
+          p_user_id: sbSignUp.user.id,
+          p_role: firebaseProfile.role,
+        } as never);
+      }
     }
   }
 
@@ -167,7 +176,7 @@ export async function dualSignIn(
       .select('role')
       .eq('user_id', userId)
       .maybeSingle();
-    role = (roleRow?.role as 'advocate' | 'clerk') ?? null;
+    role = (roleRow?.role as 'advocate' | 'clerk') ?? firebaseProfile?.role ?? null;
   }
   return { role };
 }
