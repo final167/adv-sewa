@@ -106,7 +106,7 @@ export default function ClerkProfile() {
         });
         return { ...profile, ...firebaseProfile };
       }
-      if (!user) throw new Error('Please login again');
+      if (!user) throw new Error('Your session could not be verified.');
       const { error: ensureError } = await supabase.rpc('ensure_profile_for_current_user' as never, {
         p_full_name: (updates.full_name as string | null) || null,
         p_email: (updates.email as string | null) || user.email || null,
