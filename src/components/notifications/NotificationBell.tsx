@@ -1,4 +1,5 @@
  import { useState } from 'react';
+ import { useNavigate } from 'react-router-dom';
  import { useNotifications } from '@/hooks/useNotifications';
  import { Button } from '@/components/ui/button';
  import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -6,9 +7,12 @@
  import { Bell, CheckCheck, Loader2 } from 'lucide-react';
  import { format } from 'date-fns';
  
+ 
  export function NotificationBell() {
    const { notifications, isLoading, unreadCount, markAsRead, markAllAsRead } = useNotifications();
    const [open, setOpen] = useState(false);
+   const navigate = useNavigate();
+
  
    return (
      <Popover open={open} onOpenChange={setOpen}>
@@ -69,7 +73,18 @@
              </div>
            )}
          </ScrollArea>
+         <div className="border-t p-2">
+           <Button
+             variant="ghost"
+             size="sm"
+             className="w-full text-xs"
+             onClick={() => { setOpen(false); navigate('/notifications'); }}
+           >
+             View all notifications
+           </Button>
+         </div>
        </PopoverContent>
+
      </Popover>
    );
  }

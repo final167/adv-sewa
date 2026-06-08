@@ -8,6 +8,7 @@ import { FirebaseAuthProvider } from "@/integrations/firebase/useFirebaseAuth";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
+import NotificationsPage from "./pages/Notifications";
 
 // Advocate pages
 import AdvocateHome from "./pages/advocate/AdvocateHome";
@@ -46,6 +47,8 @@ const App = () => (
               <Route path="/firebase-login" element={<FirebaseLogin />} />
               <Route path="/firebase-signup" element={<FirebaseSignup />} />
               <Route path="/terms" element={<TermsAndConditions />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
+
               
               {/* Advocate Routes */}
               <Route path="/advocate" element={<AdvocateHome />} />
