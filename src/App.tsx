@@ -47,6 +47,8 @@ const App = () => (
               <Route path="/firebase-login" element={<FirebaseLogin />} />
               <Route path="/firebase-signup" element={<FirebaseSignup />} />
               <Route path="/terms" element={<TermsAndConditions />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
+
               
               {/* Advocate Routes */}
               <Route path="/advocate" element={<AdvocateHome />} />
