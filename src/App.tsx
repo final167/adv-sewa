@@ -8,6 +8,7 @@ import { FirebaseAuthProvider } from "@/integrations/firebase/useFirebaseAuth";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
+import NotificationsPage from "./pages/Notifications";
 
 // Advocate pages
 import AdvocateHome from "./pages/advocate/AdvocateHome";
