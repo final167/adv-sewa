@@ -125,6 +125,15 @@ export default function AdminDashboard() {
         leftAction={<Shield className="w-5 h-5 text-primary-foreground" />}
         rightAction={
           <>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setViewMode(isDesktop ? 'mobile' : 'desktop')}
+              title={isDesktop ? 'Switch to Mobile View' : 'Switch to Desktop View'}
+              className="text-primary-foreground hover:bg-primary-foreground/10"
+            >
+              {isDesktop ? <Smartphone className="w-5 h-5" /> : <Monitor className="w-5 h-5" />}
+            </Button>
             <Button variant="ghost" size="icon" onClick={fetchData} disabled={loading} className="text-primary-foreground hover:bg-primary-foreground/10">
               <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
             </Button>
@@ -135,7 +144,8 @@ export default function AdminDashboard() {
         }
       />
 
-      <div className="max-w-[420px] mx-auto px-4 py-4">
+      <div className={containerCls}>
+
         <Tabs defaultValue="overview" className="w-full">
           <TabsList className="grid w-full grid-cols-7 mb-4 h-10 rounded-2xl">
             <TabsTrigger value="overview" className="text-[10px] px-1 rounded-xl">Home</TabsTrigger>
