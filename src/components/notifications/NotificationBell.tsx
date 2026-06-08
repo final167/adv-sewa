@@ -1,10 +1,12 @@
  import { useState } from 'react';
+ import { useNavigate } from 'react-router-dom';
  import { useNotifications } from '@/hooks/useNotifications';
  import { Button } from '@/components/ui/button';
  import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
  import { ScrollArea } from '@/components/ui/scroll-area';
  import { Bell, CheckCheck, Loader2 } from 'lucide-react';
  import { format } from 'date-fns';
+ 
  
  export function NotificationBell() {
    const { notifications, isLoading, unreadCount, markAsRead, markAllAsRead } = useNotifications();
