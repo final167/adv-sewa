@@ -11,6 +11,8 @@
  export function NotificationBell() {
    const { notifications, isLoading, unreadCount, markAsRead, markAllAsRead } = useNotifications();
    const [open, setOpen] = useState(false);
+   const navigate = useNavigate();
+
  
    return (
      <Popover open={open} onOpenChange={setOpen}>
