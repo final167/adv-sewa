@@ -9,9 +9,10 @@ interface NativeHeaderProps {
   leftAction?: ReactNode;
   rightAction?: ReactNode;
   className?: string;
+  wide?: boolean;
 }
 
-export function NativeHeader({ title, subtitle, leftAction, rightAction, className }: NativeHeaderProps) {
+export function NativeHeader({ title, subtitle, leftAction, rightAction, className, wide }: NativeHeaderProps) {
   const { user } = useAuth();
 
   return (
@@ -19,7 +20,11 @@ export function NativeHeader({ title, subtitle, leftAction, rightAction, classNa
       "sticky top-0 z-20 bg-primary text-primary-foreground safe-top",
       className
     )}>
-      <div className="max-w-[420px] mx-auto px-4 py-3 flex items-center justify-between min-h-[56px]">
+      <div className={cn(
+        "mx-auto px-4 py-3 flex items-center justify-between min-h-[56px]",
+        wide ? "max-w-7xl" : "max-w-[420px]"
+      )}>
+
         <div className="flex items-center gap-3 flex-1 min-w-0">
           {leftAction}
           <div className="min-w-0">
