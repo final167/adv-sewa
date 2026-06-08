@@ -121,8 +121,10 @@ export default function AdminDashboard() {
     <div className="min-h-screen min-h-[100dvh]">
       <NativeHeader 
         title="Admin Panel"
-        subtitle="Adv Sewa"
+        subtitle={isDesktop ? 'Desktop View' : 'Adv Sewa'}
+        wide={isDesktop}
         leftAction={<Shield className="w-5 h-5 text-primary-foreground" />}
+
         rightAction={
           <>
             <Button
