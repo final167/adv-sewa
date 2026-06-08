@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Shield, LogOut, Users, FileText, Settings, RefreshCw, CreditCard, MessageSquare } from 'lucide-react';
+import { Shield, LogOut, Users, FileText, Settings, RefreshCw, CreditCard, MessageSquare, Smartphone, Monitor } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { AdminStats } from './components/AdminStats';
 import { UserVerification } from './components/UserVerification';
