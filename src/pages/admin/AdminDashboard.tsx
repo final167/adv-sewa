@@ -39,6 +39,18 @@ export default function AdminDashboard() {
   const [clerks, setClerks] = useState<Profile[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [workTypes, setWorkTypes] = useState<WorkType[]>([]);
+  const [viewMode, setViewMode] = useState<'mobile' | 'desktop'>(() => {
+    if (typeof window === 'undefined') return 'mobile';
+    return (localStorage.getItem('admin_view_mode') as 'mobile' | 'desktop') || 'mobile';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('admin_view_mode', viewMode);
+  }, [viewMode]);
+
+  const isDesktop = viewMode === 'desktop';
+  const containerCls = isDesktop ? 'max-w-7xl mx-auto px-6 py-6' : 'max-w-[420px] mx-auto px-4 py-4';
+
 
   const fetchData = async () => {
     setLoading(true);
