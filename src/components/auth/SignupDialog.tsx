@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
-import { CheckCircle2, User, Briefcase, Loader2, MailCheck } from 'lucide-react';
+import { CheckCircle2, User, Briefcase, Loader2, MailCheck, Lock, Mail, HelpCircle } from 'lucide-react';
 import { dualSignUp } from '@/integrations/firebase/dualAuth';
 
 type SignupStep = 'details' | 'success';
