@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { resetPassword } from '@/integrations/firebase/auth';
 import { dualSignIn } from '@/integrations/firebase/dualAuth';
 import EmailVerificationDialog from '@/components/auth/EmailVerificationDialog';
+import { Lock, Mail, HelpCircle } from 'lucide-react';
 
 export default function FirebaseLogin() {
   const navigate = useNavigate();
