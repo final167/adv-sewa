@@ -95,6 +95,10 @@ export default function FirebaseLogin() {
             <div className="space-y-2">
               <Label htmlFor="email" className="text-[13px]">Email</Label>
               <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+              <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground/80 leading-relaxed">
+                <Mail className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-primary/70" />
+                Verification email inbox me na mile to Spam/Junk folder check karein.
+              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="password" className="text-[13px]">Password</Label>
@@ -104,6 +108,11 @@ export default function FirebaseLogin() {
             <Button onClick={handleLogin} disabled={loading} className="w-full">
               {loading ? 'Logging in...' : 'Login'}
             </Button>
+
+            <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground/80">
+              <Lock className="w-3 h-3 text-green-600" />
+              <span>Secure Login</span>
+            </div>
 
             <div className="flex items-center justify-between text-sm pt-1">
               <button onClick={handleForgot} disabled={resetLoading} className="text-primary hover:underline text-[13px] disabled:opacity-50">
@@ -116,6 +125,11 @@ export default function FirebaseLogin() {
 
             <p className="text-[11px] text-muted-foreground text-center pt-2">
               <Link to="/login" className="text-primary hover:underline">Use phone login instead</Link>
+            </p>
+
+            <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground/80 text-center pt-1">
+              <HelpCircle className="w-3.5 h-3.5 flex-shrink-0" />
+              Need help? Contact Adv Sewa Support.
             </p>
           </CardContent>
         </Card>
