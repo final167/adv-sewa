@@ -182,6 +182,10 @@ export default function Login() {
                     onChange={(e) => setEmail(e.target.value)}
                     autoComplete="email"
                   />
+                  <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground/80 leading-relaxed">
+                    <Mail className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-primary/70" />
+                    Verification email inbox me na mile to Spam/Junk folder check karein.
+                  </p>
                 </div>
 
                 <div className="space-y-2">
@@ -211,6 +215,11 @@ export default function Login() {
                   </Button>
                 </div>
 
+                <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground/80">
+                  <Lock className="w-3 h-3 text-green-600" />
+                  <span>Secure Login</span>
+                </div>
+
                 <div className="flex items-center justify-between text-sm pt-1">
                   <button
                     onClick={() => setShowForgotPassword(true)}
@@ -225,6 +234,11 @@ export default function Login() {
                     Sign Up
                   </button>
                 </div>
+
+                <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground/80 text-center pt-1">
+                  <HelpCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                  Need help? Contact Adv Sewa Support.
+                </p>
 
                 <p className="text-[11px] text-muted-foreground text-center leading-relaxed pt-1">
                   By continuing, you agree to our{' '}
