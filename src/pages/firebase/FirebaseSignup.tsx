@@ -19,7 +19,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { User, Briefcase, ArrowLeft, Info, Mail, CheckCircle2, X } from 'lucide-react';
+import { User, Briefcase, ArrowLeft, Info, Mail, CheckCircle2, X, Lock, HelpCircle } from 'lucide-react';
 import { signUpWithEmail, signOutFirebase } from '@/integrations/firebase/auth';
 import { createUserProfile, type FirebaseUserRole } from '@/integrations/firebase/userProfile';
 
