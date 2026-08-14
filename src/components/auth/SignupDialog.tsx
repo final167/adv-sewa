@@ -140,6 +140,10 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="email"
                 />
+                <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground/80 leading-relaxed">
+                  <Mail className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-primary/70" />
+                  Verification email inbox me na mile to Spam/Junk folder check karein.
+                </p>
               </div>
 
               <div className="space-y-2">
@@ -182,6 +186,11 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   autoComplete="new-password"
                 />
+              </div>
+
+              <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground/80 pt-1">
+                <Lock className="w-3 h-3 text-green-600" />
+                <span>Secure Login</span>
               </div>
 
               <div className="flex items-start space-x-2 py-2">
@@ -234,6 +243,11 @@ export default function SignupDialog({ open, onOpenChange, role }: SignupDialogP
                   'Create Account'
                 )}
               </Button>
+
+              <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground/80 text-center pt-1">
+                <HelpCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                Need help? Contact Adv Sewa Support.
+              </p>
             </>
           )}
 
