@@ -21,6 +21,9 @@ import {
 import { toast } from 'sonner';
 import { User, Briefcase, ArrowLeft, Info, Mail, CheckCircle2, X } from 'lucide-react';
 import { signUpWithEmail, signOutFirebase } from '@/integrations/firebase/auth';
+// ⚠️ DEMO / TEST ONLY
+import DemoOtpDialog from '@/components/auth/DemoOtpDialog';
+
 import { createUserProfile, type FirebaseUserRole } from '@/integrations/firebase/userProfile';
 
 export default function FirebaseSignup() {
@@ -197,7 +200,16 @@ export default function FirebaseSignup() {
         </div>
       </div>
 
+      {/* ⚠️ DEMO / TEST ONLY */}
+      <DemoOtpDialog
+        open={showOtp}
+        onOpenChange={setShowOtp}
+        identifier={email.trim().toLowerCase()}
+        onVerified={handleOtpVerified}
+      />
+
       {/* Success Modal */}
+
       <Dialog open={showSuccess} onOpenChange={setShowSuccess}>
         <DialogContent className="max-w-[92vw] sm:max-w-md rounded-[20px] p-0 overflow-hidden">
           <div className="px-6 pt-7 pb-5 text-center">
