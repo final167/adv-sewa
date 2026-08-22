@@ -34,6 +34,9 @@ export default function FirebaseSignup() {
   const [loading, setLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  // ⚠️ DEMO / TEST ONLY
+  const [showOtp, setShowOtp] = useState(false);
+
 
   const isEmailValid = /^\S+@\S+\.\S+$/.test(email.trim());
   const isFormValid =
