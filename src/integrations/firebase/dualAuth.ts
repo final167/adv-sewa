@@ -115,7 +115,10 @@ export interface DualSignInResult {
 
 export async function dualSignIn(
   email: string,
-  password: string
+  password: string,
+  // ⚠️ DEMO / TEST ONLY: when the demo OTP (123456) has been verified we skip
+  // the email-verification-link requirement. Remove with the demo OTP flow.
+  options?: { demoOtpVerified?: boolean }
 ): Promise<DualSignInResult> {
   const cleanEmail = email.trim().toLowerCase();
 
@@ -123,13 +126,13 @@ export async function dualSignIn(
   const fbUser = await signInWithEmail(cleanEmail, password);
   const firebaseProfile = await getUserProfile(fbUser.uid).catch(() => null);
 
-  if (!fbUser.emailVerified) {
-    try { await sendEmailVerification(fbUser); } catch { /* ignore */ }
+  if (!fbUser.emailVerified && !options?.demoOtpVerified) {
     await signOutFirebase();
     const err = new Error('email-not-verified');
     err.name = 'EmailNotVerifiedError';
     throw err;
   }
+
 
   // 2) Mirror sign-in to Supabase so existing app pages / RLS keep working
   const { data: sbData, error: sbError } = await supabase.auth.signInWithPassword({
