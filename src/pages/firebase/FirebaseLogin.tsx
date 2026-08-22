@@ -138,13 +138,15 @@ export default function FirebaseLogin() {
         </Card>
       </div>
 
-      <EmailVerificationDialog
-        open={verifyDialog.open}
-        onOpenChange={(o) => setVerifyDialog((s) => ({ ...s, open: o }))}
-        email={verifyDialog.email}
-        password={verifyDialog.password}
-        attempt={verifyDialog.attempt}
+      {/* ⚠️ DEMO / TEST ONLY */}
+      <DemoOtpDialog
+        open={otpDialog}
+        onOpenChange={setOtpDialog}
+        identifier={email.trim().toLowerCase()}
+        loading={otpLoading}
+        onVerified={handleOtpVerified}
       />
+
     </div>
   );
 }
