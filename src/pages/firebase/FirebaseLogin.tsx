@@ -13,7 +13,8 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { resetPassword } from '@/integrations/firebase/auth';
 import { dualSignIn } from '@/integrations/firebase/dualAuth';
-import EmailVerificationDialog from '@/components/auth/EmailVerificationDialog';
+// ⚠️ DEMO / TEST ONLY: demo OTP replaces email-link verification for now.
+import DemoOtpDialog from '@/components/auth/DemoOtpDialog';
 
 export default function FirebaseLogin() {
   const navigate = useNavigate();
@@ -21,7 +22,24 @@ export default function FirebaseLogin() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
-  const [verifyDialog, setVerifyDialog] = useState<{ open: boolean; attempt: number; email: string; password: string }>({ open: false, attempt: 0, email: '', password: '' });
+  const [otpDialog, setOtpDialog] = useState(false);
+  const [otpLoading, setOtpLoading] = useState(false);
+
+  const goToDashboard = (role: 'advocate' | 'clerk') => {
+    if (role === 'clerk') navigate('/clerk', { replace: true });
+    else navigate('/advocate', { replace: true });
+  };
+
+  const runSignIn = async (demoOtpVerified: boolean) => {
+    const cleanEmail = email.trim().toLowerCase();
+    const { role } = await dualSignIn(cleanEmail, password, { demoOtpVerified });
+    if (!role) {
+      toast.error('Your role is pending assignment. Please contact support.');
+      return;
+    }
+    toast.success('Login successful!');
+    goToDashboard(role);
+  };
 
   const handleLogin = async () => {
     if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) return toast.error('Please enter a valid email');
@@ -29,25 +47,12 @@ export default function FirebaseLogin() {
 
     setLoading(true);
     try {
-      const cleanEmail = email.trim().toLowerCase();
-      const { role } = await dualSignIn(cleanEmail, password);
-      if (!role) {
-        toast.error('Your role is pending assignment. Please contact support.');
-        return;
-      }
-
-      toast.success('Login successful!');
-      if (role === 'clerk') navigate('/clerk', { replace: true });
-      else navigate('/advocate', { replace: true });
+      await runSignIn(false);
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Login failed';
       if (msg === 'email-not-verified') {
-        const cleanEmail = email.trim().toLowerCase();
-        const key = `unverified_attempts_${cleanEmail}`;
-        const prev = parseInt(localStorage.getItem(key) || '0', 10) || 0;
-        const next = prev + 1;
-        localStorage.setItem(key, String(next));
-        setVerifyDialog({ open: true, attempt: next, email: cleanEmail, password });
+        // DEMO: open demo OTP instead of forcing email link verification.
+        setOtpDialog(true);
       } else if (msg.includes('user-not-found') || msg.includes('wrong-password') || msg.includes('invalid-credential')) {
         toast.error('Invalid email or password');
       } else if (msg.includes('too-many-requests')) {
@@ -59,6 +64,19 @@ export default function FirebaseLogin() {
       setLoading(false);
     }
   };
+
+  const handleOtpVerified = async () => {
+    setOtpLoading(true);
+    try {
+      await runSignIn(true);
+      setOtpDialog(false);
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : 'Login failed');
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
 
   const handleForgot = async () => {
     if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) {
@@ -120,13 +138,15 @@ export default function FirebaseLogin() {
         </Card>
       </div>
 
-      <EmailVerificationDialog
-        open={verifyDialog.open}
-        onOpenChange={(o) => setVerifyDialog((s) => ({ ...s, open: o }))}
-        email={verifyDialog.email}
-        password={verifyDialog.password}
-        attempt={verifyDialog.attempt}
+      {/* ⚠️ DEMO / TEST ONLY */}
+      <DemoOtpDialog
+        open={otpDialog}
+        onOpenChange={setOtpDialog}
+        identifier={email.trim().toLowerCase()}
+        loading={otpLoading}
+        onVerified={handleOtpVerified}
       />
+
     </div>
   );
 }

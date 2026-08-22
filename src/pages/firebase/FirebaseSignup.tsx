@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { sendEmailVerification } from 'firebase/auth';
+
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -21,6 +21,9 @@ import {
 import { toast } from 'sonner';
 import { User, Briefcase, ArrowLeft, Info, Mail, CheckCircle2, X } from 'lucide-react';
 import { signUpWithEmail, signOutFirebase } from '@/integrations/firebase/auth';
+// ⚠️ DEMO / TEST ONLY
+import DemoOtpDialog from '@/components/auth/DemoOtpDialog';
+
 import { createUserProfile, type FirebaseUserRole } from '@/integrations/firebase/userProfile';
 
 export default function FirebaseSignup() {
@@ -34,6 +37,9 @@ export default function FirebaseSignup() {
   const [loading, setLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  // ⚠️ DEMO / TEST ONLY
+  const [showOtp, setShowOtp] = useState(false);
+
 
   const isEmailValid = /^\S+@\S+\.\S+$/.test(email.trim());
   const isFormValid =
@@ -59,13 +65,9 @@ export default function FirebaseSignup() {
         email: email.trim(),
         role,
       });
-      try {
-        await sendEmailVerification(user);
-      } catch {
-        /* non-fatal */
-      }
       await signOutFirebase();
-      setShowSuccess(true);
+      // ⚠️ DEMO / TEST ONLY: show demo OTP instead of email-link verification.
+      setShowOtp(true);
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Signup failed';
       if (msg.includes('email-already-in-use')) toast.error('Email already in use');
@@ -76,6 +78,14 @@ export default function FirebaseSignup() {
       setLoading(false);
     }
   };
+
+  // ⚠️ DEMO / TEST ONLY
+  const handleOtpVerified = () => {
+    setShowOtp(false);
+    toast.success('Demo OTP verified. Account ready — please login.');
+    navigate('/firebase-login', { replace: true });
+  };
+
 
   return (
     <div
@@ -190,7 +200,16 @@ export default function FirebaseSignup() {
         </div>
       </div>
 
+      {/* ⚠️ DEMO / TEST ONLY */}
+      <DemoOtpDialog
+        open={showOtp}
+        onOpenChange={setShowOtp}
+        identifier={email.trim().toLowerCase()}
+        onVerified={handleOtpVerified}
+      />
+
       {/* Success Modal */}
+
       <Dialog open={showSuccess} onOpenChange={setShowSuccess}>
         <DialogContent className="max-w-[92vw] sm:max-w-md rounded-[20px] p-0 overflow-hidden">
           <div className="px-6 pt-7 pb-5 text-center">
