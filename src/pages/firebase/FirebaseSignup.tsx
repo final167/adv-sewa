@@ -59,13 +59,9 @@ export default function FirebaseSignup() {
         email: email.trim(),
         role,
       });
-      try {
-        await sendEmailVerification(user);
-      } catch {
-        /* non-fatal */
-      }
       await signOutFirebase();
-      setShowSuccess(true);
+      // ⚠️ DEMO / TEST ONLY: show demo OTP instead of email-link verification.
+      setShowOtp(true);
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Signup failed';
       if (msg.includes('email-already-in-use')) toast.error('Email already in use');
@@ -76,6 +72,14 @@ export default function FirebaseSignup() {
       setLoading(false);
     }
   };
+
+  // ⚠️ DEMO / TEST ONLY
+  const handleOtpVerified = () => {
+    setShowOtp(false);
+    toast.success('Demo OTP verified. Account ready — please login.');
+    navigate('/firebase-login', { replace: true });
+  };
+
 
   return (
     <div
