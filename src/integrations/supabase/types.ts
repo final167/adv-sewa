@@ -729,6 +729,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      get_login_email_for_phone: { Args: { p_phone: string }; Returns: string }
       get_user_role: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]
