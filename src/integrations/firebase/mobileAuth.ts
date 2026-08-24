@@ -43,8 +43,9 @@ export async function resolveLoginEmail(mobile: string): Promise<string> {
       'get_login_email_for_phone' as never,
       { p_phone: clean } as never
     );
-    if (!error && typeof data === 'string' && data.includes('@')) {
-      return data.trim().toLowerCase();
+    const found = data as unknown;
+    if (!error && typeof found === 'string' && found.includes('@')) {
+      return found.trim().toLowerCase();
     }
   } catch (e) {
     console.error('[resolveLoginEmail] lookup failed:', e);
