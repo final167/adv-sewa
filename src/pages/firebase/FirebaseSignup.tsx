@@ -11,81 +11,83 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { User, Briefcase, ArrowLeft, Info, Mail, CheckCircle2, X } from 'lucide-react';
-import { signUpWithEmail, signOutFirebase } from '@/integrations/firebase/auth';
+import { User, Briefcase, ArrowLeft, Phone } from 'lucide-react';
 // ⚠️ DEMO / TEST ONLY
 import DemoOtpDialog from '@/components/auth/DemoOtpDialog';
-
-import { createUserProfile, type FirebaseUserRole } from '@/integrations/firebase/userProfile';
+import { type FirebaseUserRole } from '@/integrations/firebase/userProfile';
+import { dualSignUp, dualSignIn } from '@/integrations/firebase/dualAuth';
+import { isValidMobile, mobileToLoginEmail, normalizeMobile } from '@/integrations/firebase/mobileAuth';
 
 export default function FirebaseSignup() {
   const navigate = useNavigate();
-  const [step, setStep] = useState<'role' | 'form'>('role');
-  const [role, setRole] = useState<FirebaseUserRole | null>(null);
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  // mobile -> (demo OTP) -> password
+  const [step, setStep] = useState<'mobile' | 'password'>('mobile');
+  const [mobile, setMobile] = useState('');
+  const [role, setRole] = useState<FirebaseUserRole>('advocate');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
-  const [showSuccess, setShowSuccess] = useState(false);
-  const [showHelp, setShowHelp] = useState(false);
   // ⚠️ DEMO / TEST ONLY
   const [showOtp, setShowOtp] = useState(false);
 
+  const mobileValid = isValidMobile(mobile);
+  const isFormValid = mobileValid && password.length >= 6 && password === confirm;
 
-  const isEmailValid = /^\S+@\S+\.\S+$/.test(email.trim());
-  const isFormValid =
-    !!role &&
-    fullName.trim().length >= 2 &&
-    isEmailValid &&
-    password.length >= 6 &&
-    password === confirm;
+  const handleContinue = () => {
+    if (!mobileValid) return toast.error('Enter a valid 10-digit mobile number');
+    setShowOtp(true);
+  };
+
+  // ⚠️ DEMO / TEST ONLY: demo OTP verification unlocks the password step.
+  const handleOtpVerified = () => {
+    setShowOtp(false);
+    setStep('password');
+    toast.success('Mobile number verified');
+  };
+
+  const goToDashboard = (r: 'advocate' | 'clerk' | null) => {
+    if (r === 'clerk') navigate('/clerk', { replace: true });
+    else navigate('/advocate', { replace: true });
+  };
 
   const handleSignup = async () => {
-    if (!role) return toast.error('Please select a role');
-    if (!fullName.trim()) return toast.error('Please enter your full name');
-    if (!isEmailValid) return toast.error('Please enter a valid email');
+    if (!mobileValid) return toast.error('Enter a valid 10-digit mobile number');
     if (password.length < 6) return toast.error('Password must be at least 6 characters');
     if (password !== confirm) return toast.error('Passwords do not match');
 
+    const phone = normalizeMobile(mobile);
+    const loginEmail = mobileToLoginEmail(phone);
+
     setLoading(true);
     try {
-      const user = await signUpWithEmail(email.trim(), password, fullName.trim());
-      await createUserProfile({
-        uid: user.uid,
-        fullName: fullName.trim(),
-        email: email.trim(),
+      await dualSignUp({
+        fullName: '',
+        email: loginEmail,
+        password,
+        phone,
         role,
+        skipEmailVerification: true,
       });
-      await signOutFirebase();
-      // ⚠️ DEMO / TEST ONLY: show demo OTP instead of email-link verification.
-      setShowOtp(true);
+      // Sign the new user straight in and route by role.
+      const { role: resolvedRole } = await dualSignIn(loginEmail, password, {
+        demoOtpVerified: true,
+      });
+      toast.success('Account created successfully!');
+      goToDashboard(resolvedRole ?? role);
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Signup failed';
-      if (msg.includes('email-already-in-use')) toast.error('Email already in use');
-      else if (msg.includes('weak-password')) toast.error('Password is too weak');
-      else if (msg.includes('invalid-email')) toast.error('Invalid email address');
-      else toast.error(msg);
+      if (msg.includes('email-already-in-use') || /already/i.test(msg)) {
+        toast.error('This mobile number is already registered. Please login.');
+      } else if (msg.includes('weak-password')) {
+        toast.error('Password is too weak');
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setLoading(false);
     }
   };
-
-  // ⚠️ DEMO / TEST ONLY
-  const handleOtpVerified = () => {
-    setShowOtp(false);
-    toast.success('Demo OTP verified. Account ready — please login.');
-    navigate('/firebase-login', { replace: true });
-  };
-
 
   return (
     <div
@@ -103,60 +105,80 @@ export default function FirebaseSignup() {
               </div>
               <CardTitle className="text-2xl font-bold tracking-tight">Create Account</CardTitle>
               <CardDescription className="text-sm mt-1">
-                {step === 'role'
-                  ? 'Select your role to continue'
-                  : `Sign up as ${role === 'advocate' ? 'Advocate' : 'Clerk'}`}
+                {step === 'mobile'
+                  ? 'Enter your mobile number to continue'
+                  : 'Create your password'}
               </CardDescription>
             </CardHeader>
 
             <CardContent className="space-y-4 pb-6">
-              {step === 'role' && (
-                <div className="space-y-3">
-                  <button
-                    onClick={() => { setRole('advocate'); setStep('form'); }}
-                    className="w-full p-4 rounded-[16px] bg-accent/50 hover:bg-accent transition-all flex items-center gap-4 text-left active:scale-[0.97]"
-                  >
-                    <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center flex-shrink-0">
-                      <User className="w-6 h-6 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-[15px]">Advocate</h3>
-                      <p className="text-xs text-muted-foreground mt-0.5">Create court work requests</p>
-                    </div>
-                  </button>
-
-                  <button
-                    onClick={() => { setRole('clerk'); setStep('form'); }}
-                    className="w-full p-4 rounded-[16px] bg-accent/50 hover:bg-accent transition-all flex items-center gap-4 text-left active:scale-[0.97]"
-                  >
-                    <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center flex-shrink-0">
-                      <Briefcase className="w-6 h-6 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-[15px]">Clerk</h3>
-                      <p className="text-xs text-muted-foreground mt-0.5">Complete tasks & upload proofs</p>
-                    </div>
-                  </button>
-
-                  <div className="pt-3 text-center text-[13px]">
-                    Already have an account?{' '}
-                    <Link to="/firebase-login" className="text-primary hover:underline font-semibold">Login</Link>
-                  </div>
-                </div>
-              )}
-
-              {step === 'form' && (
+              {step === 'mobile' && (
                 <>
                   <div className="space-y-2">
-                    <Label htmlFor="fullName" className="text-[13px]">Full Name</Label>
-                    <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your full name" autoComplete="name" />
+                    <Label htmlFor="mobile" className="text-[13px]">Mobile Number</Label>
+                    <div className="relative">
+                      <Phone className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Input
+                        id="mobile"
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel"
+                        maxLength={10}
+                        className="pl-9"
+                        value={mobile}
+                        onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        placeholder="10-digit mobile number"
+                        onKeyDown={(e) => e.key === 'Enter' && handleContinue()}
+                      />
+                    </div>
                   </div>
+
+                  <Button
+                    onClick={handleContinue}
+                    disabled={!mobileValid}
+                    className="w-full rounded-full h-11 text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-transform shadow-md disabled:opacity-60"
+                  >
+                    Continue
+                  </Button>
+
+                  <p className="text-[12px] text-muted-foreground text-center pt-2">
+                    Already have an account?{' '}
+                    <Link to="/firebase-login" className="text-primary hover:underline font-semibold">Login</Link>
+                  </p>
+                </>
+              )}
+
+              {step === 'password' && (
+                <>
                   <div className="space-y-2">
-                    <Label htmlFor="email" className="text-[13px]">Email</Label>
-                    <Input id="email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+                    <Label className="text-[13px]">Mobile Number</Label>
+                    <Input value={normalizeMobile(mobile)} readOnly disabled />
                   </div>
+
                   <div className="space-y-2">
-                    <Label htmlFor="password" className="text-[13px]">Password</Label>
+                    <Label className="text-[13px]">I am a</Label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setRole('advocate')}
+                        className={`p-3 rounded-[16px] flex items-center gap-2 text-left active:scale-[0.97] transition-all ${role === 'advocate' ? 'bg-primary/10 ring-2 ring-primary' : 'bg-accent/50 hover:bg-accent'}`}
+                      >
+                        <User className="w-5 h-5 text-primary flex-shrink-0" />
+                        <span className="font-semibold text-[14px]">Advocate</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRole('clerk')}
+                        className={`p-3 rounded-[16px] flex items-center gap-2 text-left active:scale-[0.97] transition-all ${role === 'clerk' ? 'bg-primary/10 ring-2 ring-primary' : 'bg-accent/50 hover:bg-accent'}`}
+                      >
+                        <Briefcase className="w-5 h-5 text-primary flex-shrink-0" />
+                        <span className="font-semibold text-[14px]">Clerk</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="password" className="text-[13px]">Create Password</Label>
                     <Input id="password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" />
                   </div>
                   <div className="space-y-2">
@@ -175,7 +197,7 @@ export default function FirebaseSignup() {
                   <div className="flex gap-3 pt-2">
                     <Button
                       variant="outline"
-                      onClick={() => setStep('role')}
+                      onClick={() => setStep('mobile')}
                       className="flex-1 rounded-full h-11 text-sm font-medium"
                     >
                       <ArrowLeft className="w-4 h-4 mr-2" /> Back
@@ -204,109 +226,9 @@ export default function FirebaseSignup() {
       <DemoOtpDialog
         open={showOtp}
         onOpenChange={setShowOtp}
-        identifier={email.trim().toLowerCase()}
+        identifier={normalizeMobile(mobile)}
         onVerified={handleOtpVerified}
       />
-
-      {/* Success Modal */}
-
-      <Dialog open={showSuccess} onOpenChange={setShowSuccess}>
-        <DialogContent className="max-w-[92vw] sm:max-w-md rounded-[20px] p-0 overflow-hidden">
-          <div className="px-6 pt-7 pb-5 text-center">
-            <div className="mx-auto mb-3 w-16 h-16 rounded-full bg-green-100 flex items-center justify-center">
-              <CheckCircle2 className="w-9 h-9 text-green-600" />
-            </div>
-            <DialogHeader className="space-y-1">
-              <DialogTitle className="text-xl font-bold text-center">Account Created</DialogTitle>
-              <DialogDescription className="text-center text-[13.5px]">
-                Verification email sent to <span className="font-semibold text-foreground">{email.trim()}</span>
-              </DialogDescription>
-            </DialogHeader>
-          </div>
-
-          <div className="px-5 pb-5 space-y-3">
-            <Button
-              onClick={() => {
-                setShowSuccess(false);
-                navigate('/firebase-login', { replace: true });
-              }}
-              className="w-full rounded-full h-11 bg-primary text-primary-foreground hover:bg-primary/90 font-semibold shadow-md"
-            >
-              Go to Login
-            </Button>
-
-            <button
-              type="button"
-              onClick={() => setShowHelp(true)}
-              className="w-full flex items-center gap-3 rounded-[14px] border border-blue-200 bg-blue-50 hover:bg-blue-100 active:scale-[0.98] transition-all px-4 py-3 text-left"
-            >
-              <div className="w-9 h-9 rounded-full bg-blue-500/15 flex items-center justify-center flex-shrink-0">
-                <Info className="w-4.5 h-4.5 text-blue-600" />
-              </div>
-              <span className="text-[13px] font-medium text-blue-800 leading-snug">
-                Didn't receive the verification email? Click here
-              </span>
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Help Modal */}
-      <Dialog open={showHelp} onOpenChange={setShowHelp}>
-        <DialogContent className="max-w-[92vw] sm:max-w-md rounded-[20px] p-0 overflow-hidden gap-0">
-          <div className="bg-gradient-to-br from-blue-500 to-blue-600 px-5 py-4 text-white relative">
-            <div className="flex items-center gap-3 pr-8">
-              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
-                <Mail className="w-5 h-5" />
-              </div>
-              <DialogHeader className="text-left space-y-0.5">
-                <DialogTitle className="text-white text-base">Email Verification Help</DialogTitle>
-                <DialogDescription className="text-white/85 text-[12px]">
-                  Find and confirm your verification email
-                </DialogDescription>
-              </DialogHeader>
-            </div>
-            <button
-              onClick={() => setShowHelp(false)}
-              aria-label="Close"
-              className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition-all flex items-center justify-center text-white"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="px-5 py-4 space-y-3 max-h-[60vh] overflow-y-auto">
-            <p className="text-[13px] text-foreground leading-relaxed">
-              After creating your account, a verification email has been sent to your Gmail account.
-            </p>
-            <ol className="space-y-2.5">
-              {[
-                'Open your Gmail app or Gmail website.',
-                'Check your Inbox for the verification email.',
-                'If you cannot find the email, tap the three lines (☰) on the top-left side and open the Spam folder.',
-                'Open the verification email and click the verification link.',
-                'Return to the app and login using the same Gmail and password created during signup.',
-              ].map((s, i) => (
-                <li key={i} className="flex gap-3 text-[13px] leading-relaxed">
-                  <span className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-[12px] font-semibold flex items-center justify-center">
-                    {i + 1}
-                  </span>
-                  <span className="text-foreground">{s}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          <div className="px-5 pb-5 pt-1">
-            <Button
-              onClick={() => setShowHelp(false)}
-              className="w-full rounded-full h-11 bg-blue-600 hover:bg-blue-700 text-white font-semibold"
-            >
-              Got it
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
