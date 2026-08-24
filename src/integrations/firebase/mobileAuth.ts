@@ -8,12 +8,12 @@
 // - Existing users: their login email is resolved from the `profiles` table
 //   (phone_number / contact_number) via the `get_login_email_for_phone` RPC.
 // - New mobile-first signups: a stable internal login email is derived from
-//   the mobile number (`<10-digit>@mobile.advsewa.app`). It is never shown to
+//   the mobile number (`<10-digit>@advsewa.app`, the same convention the legacy phone login already used). It is never shown to
 //   the user and is only an internal identifier for Firebase/Supabase.
 
 import { supabase } from '@/integrations/supabase/client';
 
-export const MOBILE_EMAIL_DOMAIN = 'mobile.advsewa.app';
+export const MOBILE_EMAIL_DOMAIN = 'advsewa.app';
 
 export function normalizeMobile(input: string): string {
   const digits = (input || '').replace(/\D/g, '');
