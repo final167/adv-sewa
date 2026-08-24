@@ -26,6 +26,8 @@ export interface DualSignUpInput {
   password: string;
   phone: string; // contact only (profiles.phone_number is NOT NULL)
   role: FirebaseUserRole;
+  /** Mobile-first signup: no real mailbox, so skip the verification email. */
+  skipEmailVerification?: boolean;
 }
 
 export async function dualSignUp(input: DualSignUpInput): Promise<void> {
@@ -50,11 +52,13 @@ export async function dualSignUp(input: DualSignUpInput): Promise<void> {
     console.error('[dualSignUp] firestore profile failed (non-fatal):', e);
   }
 
-  // 3) Send Firebase verification email
-  try {
-    await sendEmailVerification(fbUser);
-  } catch (e) {
-    console.error('[dualSignUp] verification email failed (non-fatal):', e);
+  // 3) Send Firebase verification email (email-based signups only)
+  if (!input.skipEmailVerification) {
+    try {
+      await sendEmailVerification(fbUser);
+    } catch (e) {
+      console.error('[dualSignUp] verification email failed (non-fatal):', e);
+    }
   }
 
   // 4) Mirror Supabase signup so RLS-based business data works after login.
