@@ -125,7 +125,6 @@ export default function FirebaseLogin() {
             <p className="text-[11px] text-muted-foreground text-center pt-2">
               Forgot password? Contact Adv Sewa support for help.
             </p>
-            <p className="sr-only">{normalizeMobile(mobile)}</p>
           </CardContent>
         </Card>
       </div>
