@@ -55,6 +55,7 @@ export default function FirebaseSignup() {
   };
 
   const handleSignup = async () => {
+    if (!nameValid) return toast.error('Enter your full name (min 3 characters)');
     if (!mobileValid) return toast.error('Enter a valid 10-digit mobile number');
     if (password.length < 6) return toast.error('Password must be at least 6 characters');
     if (password !== confirm) return toast.error('Passwords do not match');
