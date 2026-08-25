@@ -24,6 +24,7 @@ export default function FirebaseSignup() {
   // mobile -> (demo OTP) -> password
   const [step, setStep] = useState<'mobile' | 'password'>('mobile');
   const [mobile, setMobile] = useState('');
+  const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<FirebaseUserRole>('advocate');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
