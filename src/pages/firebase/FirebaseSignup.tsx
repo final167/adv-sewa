@@ -66,7 +66,7 @@ export default function FirebaseSignup() {
     setLoading(true);
     try {
       await dualSignUp({
-        fullName: '',
+        fullName: fullName.trim(),
         email: loginEmail,
         password,
         phone,
