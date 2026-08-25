@@ -33,9 +33,11 @@ export default function FirebaseSignup() {
   const [showOtp, setShowOtp] = useState(false);
 
   const mobileValid = isValidMobile(mobile);
-  const isFormValid = mobileValid && password.length >= 6 && password === confirm;
+  const nameValid = fullName.trim().length >= 3;
+  const isFormValid = mobileValid && nameValid && password.length >= 6 && password === confirm;
 
   const handleContinue = () => {
+    if (!nameValid) return toast.error('Enter your full name (min 3 characters)');
     if (!mobileValid) return toast.error('Enter a valid 10-digit mobile number');
     setShowOtp(true);
   };
