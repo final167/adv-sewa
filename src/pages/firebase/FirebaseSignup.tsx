@@ -119,6 +119,24 @@ export default function FirebaseSignup() {
               {step === 'mobile' && (
                 <>
                   <div className="space-y-2">
+                    <Label htmlFor="fullName" className="text-[13px]">Full Name</Label>
+                    <div className="relative">
+                      <User className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Input
+                        id="fullName"
+                        type="text"
+                        autoComplete="name"
+                        maxLength={100}
+                        className="pl-9"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="Enter your full name"
+                        onKeyDown={(e) => e.key === 'Enter' && handleContinue()}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
                     <Label htmlFor="mobile" className="text-[13px]">Mobile Number</Label>
                     <div className="relative">
                       <Phone className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
