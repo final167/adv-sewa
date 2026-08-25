@@ -24,6 +24,7 @@ export default function FirebaseSignup() {
   // mobile -> (demo OTP) -> password
   const [step, setStep] = useState<'mobile' | 'password'>('mobile');
   const [mobile, setMobile] = useState('');
+  const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<FirebaseUserRole>('advocate');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -32,9 +33,11 @@ export default function FirebaseSignup() {
   const [showOtp, setShowOtp] = useState(false);
 
   const mobileValid = isValidMobile(mobile);
-  const isFormValid = mobileValid && password.length >= 6 && password === confirm;
+  const nameValid = fullName.trim().length >= 3;
+  const isFormValid = mobileValid && nameValid && password.length >= 6 && password === confirm;
 
   const handleContinue = () => {
+    if (!nameValid) return toast.error('Enter your full name (min 3 characters)');
     if (!mobileValid) return toast.error('Enter a valid 10-digit mobile number');
     setShowOtp(true);
   };
@@ -52,6 +55,7 @@ export default function FirebaseSignup() {
   };
 
   const handleSignup = async () => {
+    if (!nameValid) return toast.error('Enter your full name (min 3 characters)');
     if (!mobileValid) return toast.error('Enter a valid 10-digit mobile number');
     if (password.length < 6) return toast.error('Password must be at least 6 characters');
     if (password !== confirm) return toast.error('Passwords do not match');
@@ -62,7 +66,7 @@ export default function FirebaseSignup() {
     setLoading(true);
     try {
       await dualSignUp({
-        fullName: '',
+        fullName: fullName.trim(),
         email: loginEmail,
         password,
         phone,
@@ -106,7 +110,7 @@ export default function FirebaseSignup() {
               <CardTitle className="text-2xl font-bold tracking-tight">Create Account</CardTitle>
               <CardDescription className="text-sm mt-1">
                 {step === 'mobile'
-                  ? 'Enter your mobile number to continue'
+                  ? 'Enter your details to continue'
                   : 'Create your password'}
               </CardDescription>
             </CardHeader>
@@ -114,6 +118,24 @@ export default function FirebaseSignup() {
             <CardContent className="space-y-4 pb-6">
               {step === 'mobile' && (
                 <>
+                  <div className="space-y-2">
+                    <Label htmlFor="fullName" className="text-[13px]">Full Name</Label>
+                    <div className="relative">
+                      <User className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Input
+                        id="fullName"
+                        type="text"
+                        autoComplete="name"
+                        maxLength={100}
+                        className="pl-9"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="Enter your full name"
+                        onKeyDown={(e) => e.key === 'Enter' && handleContinue()}
+                      />
+                    </div>
+                  </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="mobile" className="text-[13px]">Mobile Number</Label>
                     <div className="relative">
@@ -135,7 +157,7 @@ export default function FirebaseSignup() {
 
                   <Button
                     onClick={handleContinue}
-                    disabled={!mobileValid}
+                    disabled={!mobileValid || !nameValid}
                     className="w-full rounded-full h-11 text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-transform shadow-md disabled:opacity-60"
                   >
                     Continue
