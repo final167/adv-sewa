@@ -11,50 +11,51 @@ import {
 } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { resetPassword } from '@/integrations/firebase/auth';
+import { Phone } from 'lucide-react';
 import { dualSignIn } from '@/integrations/firebase/dualAuth';
-// ⚠️ DEMO / TEST ONLY: demo OTP replaces email-link verification for now.
-import DemoOtpDialog from '@/components/auth/DemoOtpDialog';
+import {
+  isValidMobile,
+  resolveLoginEmail,
+} from '@/integrations/firebase/mobileAuth';
 
 export default function FirebaseLogin() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  const [mobile, setMobile] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [resetLoading, setResetLoading] = useState(false);
-  const [otpDialog, setOtpDialog] = useState(false);
-  const [otpLoading, setOtpLoading] = useState(false);
 
   const goToDashboard = (role: 'advocate' | 'clerk') => {
     if (role === 'clerk') navigate('/clerk', { replace: true });
     else navigate('/advocate', { replace: true });
   };
 
-  const runSignIn = async (demoOtpVerified: boolean) => {
-    const cleanEmail = email.trim().toLowerCase();
-    const { role } = await dualSignIn(cleanEmail, password, { demoOtpVerified });
-    if (!role) {
-      toast.error('Your role is pending assignment. Please contact support.');
-      return;
-    }
-    toast.success('Login successful!');
-    goToDashboard(role);
-  };
-
   const handleLogin = async () => {
-    if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) return toast.error('Please enter a valid email');
+    if (!isValidMobile(mobile)) return toast.error('Enter a valid 10-digit mobile number');
     if (password.length < 6) return toast.error('Password must be at least 6 characters');
 
     setLoading(true);
     try {
-      await runSignIn(false);
+      // Resolve the account's internal login email from the mobile number,
+      // then use the existing Firebase + Supabase authentication flow.
+      const loginEmail = await resolveLoginEmail(mobile);
+      // Returning users never see an OTP step; email-link verification is not
+      // part of the mobile-first UX.
+      const { role } = await dualSignIn(loginEmail, password, { demoOtpVerified: true });
+      if (!role) {
+        toast.error('Your role is pending assignment. Please contact support.');
+        return;
+      }
+      toast.success('Login successful!');
+      goToDashboard(role);
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Login failed';
-      if (msg === 'email-not-verified') {
-        // DEMO: open demo OTP instead of forcing email link verification.
-        setOtpDialog(true);
-      } else if (msg.includes('user-not-found') || msg.includes('wrong-password') || msg.includes('invalid-credential')) {
-        toast.error('Invalid email or password');
+      if (
+        msg.includes('user-not-found') ||
+        msg.includes('wrong-password') ||
+        msg.includes('invalid-credential') ||
+        /invalid login credentials/i.test(msg)
+      ) {
+        toast.error('Invalid mobile number or password');
       } else if (msg.includes('too-many-requests')) {
         toast.error('Too many attempts. Try again later.');
       } else {
@@ -62,35 +63,6 @@ export default function FirebaseLogin() {
       }
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleOtpVerified = async () => {
-    setOtpLoading(true);
-    try {
-      await runSignIn(true);
-      setOtpDialog(false);
-    } catch (error: unknown) {
-      toast.error(error instanceof Error ? error.message : 'Login failed');
-    } finally {
-      setOtpLoading(false);
-    }
-  };
-
-
-  const handleForgot = async () => {
-    if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) {
-      return toast.error('Enter your email above first, then tap Forgot Password');
-    }
-    setResetLoading(true);
-    try {
-      await resetPassword(email.trim());
-      toast.success('Password reset email sent. Check your inbox.');
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : 'Could not send reset email';
-      toast.error(msg);
-    } finally {
-      setResetLoading(false);
     }
   };
 
@@ -105,48 +77,56 @@ export default function FirebaseLogin() {
               </div>
             </div>
             <CardTitle className="text-2xl font-bold tracking-tight">Adv Sewa</CardTitle>
-            <CardDescription className="text-sm mt-1">Login with your email</CardDescription>
+            <CardDescription className="text-sm mt-1">Login with your mobile number</CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-4 pb-8">
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-[13px]">Email</Label>
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+              <Label htmlFor="mobile" className="text-[13px]">Mobile Number</Label>
+              <div className="relative">
+                <Phone className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                <Input
+                  id="mobile"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel"
+                  maxLength={10}
+                  className="pl-9"
+                  value={mobile}
+                  onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  placeholder="10-digit mobile number"
+                />
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="password" className="text-[13px]">Password</Label>
-              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" onKeyDown={(e) => e.key === 'Enter' && handleLogin()} />
+              <Input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
+              />
             </div>
 
             <Button onClick={handleLogin} disabled={loading} className="w-full">
               {loading ? 'Logging in...' : 'Login'}
             </Button>
 
-            <div className="flex items-center justify-between text-sm pt-1">
-              <button onClick={handleForgot} disabled={resetLoading} className="text-primary hover:underline text-[13px] disabled:opacity-50">
-                {resetLoading ? 'Sending...' : 'Forgot Password?'}
-              </button>
+            <div className="flex items-center justify-end text-sm pt-1">
               <Link to="/firebase-signup" className="text-primary hover:underline font-semibold text-[13px]">
-                Sign Up
+                New user? Sign Up
               </Link>
             </div>
 
             <p className="text-[11px] text-muted-foreground text-center pt-2">
-              <Link to="/login" className="text-primary hover:underline">Use phone login instead</Link>
+              Forgot password? Contact Adv Sewa support for help.
             </p>
           </CardContent>
         </Card>
       </div>
-
-      {/* ⚠️ DEMO / TEST ONLY */}
-      <DemoOtpDialog
-        open={otpDialog}
-        onOpenChange={setOtpDialog}
-        identifier={email.trim().toLowerCase()}
-        loading={otpLoading}
-        onVerified={handleOtpVerified}
-      />
-
     </div>
   );
 }

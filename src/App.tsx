@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { FirebaseAuthProvider } from "@/integrations/firebase/useFirebaseAuth";
 import Index from "./pages/Index";
@@ -43,7 +43,8 @@ const App = () => (
           <AuthProvider>
             <Routes>
               <Route path="/" element={<Index />} />
-              <Route path="/login" element={<Login />} />
+              {/* Email login screen retired — mobile-number login is the only user-facing auth UI. */}
+              <Route path="/login" element={<Navigate to="/firebase-login" replace />} />
               <Route path="/firebase-login" element={<FirebaseLogin />} />
               <Route path="/firebase-signup" element={<FirebaseSignup />} />
               <Route path="/terms" element={<TermsAndConditions />} />
