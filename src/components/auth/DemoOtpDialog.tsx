@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ShieldCheck, RotateCw } from 'lucide-react';
 import { toast } from 'sonner';
-import { DEMO_OTP_CODE, DEMO_OTP_LENGTH, requestDemoOtp, verifyDemoOtp } from '@/integrations/firebase/demoOtp';
+import { DEMO_OTP_LENGTH, requestDemoOtp, verifyDemoOtp } from '@/integrations/firebase/demoOtp';
 
 interface DemoOtpDialogProps {
   open: boolean;
@@ -58,7 +58,7 @@ export default function DemoOtpDialog({
       setOtp(requestDemoOtp());
       inputRef.current?.focus();
     }, 300);
-    toast.success('Demo OTP refilled (no SMS sent)');
+    toast.success('OTP sent again');
   };
 
   return (
