@@ -68,30 +68,28 @@ export default function DemoOtpDialog({
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
             <ShieldCheck className="w-7 h-7 text-primary" />
           </div>
-          <DialogTitle className="text-lg">Demo OTP Verification</DialogTitle>
+          <DialogTitle className="text-lg">OTP Verification</DialogTitle>
           <DialogDescription className="text-[13px]">
-            {identifier ? <>Verifying <span className="font-medium text-foreground">{identifier}</span></> : 'Enter the OTP to continue'}
+            {identifier ? <>Verifying <span className="font-medium text-foreground">{identifier}</span></> : 'Verifying your mobile number'}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
           <Input
             ref={inputRef}
+            type="password"
             value={otp}
             onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, DEMO_OTP_LENGTH))}
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={DEMO_OTP_LENGTH}
-            placeholder="000000"
-            aria-label="Demo OTP"
+            placeholder="••••••"
+            aria-label="OTP"
             className="text-center text-xl tracking-[0.5em] font-semibold h-12"
             onKeyDown={(e) => e.key === 'Enter' && !loading && handleVerify()}
           />
 
-          <div className="rounded-[12px] bg-amber-50 border border-amber-200 px-3 py-2 text-center">
-            <p className="text-[12.5px] font-semibold text-amber-800">Demo OTP: {DEMO_OTP_CODE}</p>
-            <p className="text-[11px] text-amber-700 mt-0.5">Test mode only — no real SMS is sent.</p>
-          </div>
+
 
           <Button
             onClick={handleVerify}
