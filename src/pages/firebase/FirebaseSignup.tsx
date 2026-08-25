@@ -110,7 +110,7 @@ export default function FirebaseSignup() {
               <CardTitle className="text-2xl font-bold tracking-tight">Create Account</CardTitle>
               <CardDescription className="text-sm mt-1">
                 {step === 'mobile'
-                  ? 'Enter your mobile number to continue'
+                  ? 'Enter your details to continue'
                   : 'Create your password'}
               </CardDescription>
             </CardHeader>
