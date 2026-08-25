@@ -157,7 +157,7 @@ export default function FirebaseSignup() {
 
                   <Button
                     onClick={handleContinue}
-                    disabled={!mobileValid}
+                    disabled={!mobileValid || !nameValid}
                     className="w-full rounded-full h-11 text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-transform shadow-md disabled:opacity-60"
                   >
                     Continue
