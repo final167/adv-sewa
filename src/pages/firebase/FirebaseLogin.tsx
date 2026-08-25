@@ -15,7 +15,6 @@ import { Phone } from 'lucide-react';
 import { dualSignIn } from '@/integrations/firebase/dualAuth';
 import {
   isValidMobile,
-  normalizeMobile,
   resolveLoginEmail,
 } from '@/integrations/firebase/mobileAuth';
 
