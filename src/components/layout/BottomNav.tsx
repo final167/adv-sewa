@@ -30,9 +30,38 @@ export default function BottomNav({ children }: BottomNavProps) {
   const links = role === 'clerk' ? clerkLinks : advocateLinks;
 
   return (
-    <div className="min-h-screen min-h-[100dvh] pb-20 page-transition">
+    <div className="min-h-screen min-h-[100dvh] pb-20 md:pb-0 md:pl-60 page-transition">
+      {/* Desktop sidebar navigation */}
+      <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-60 flex-col bg-card shadow-nav z-50 px-3 py-5 gap-1">
+        <div className="flex items-center gap-2 px-3 pb-5">
+          <div className="w-9 h-9 rounded-[12px] bg-primary flex items-center justify-center">
+            <span className="text-primary-foreground text-sm font-bold">AS</span>
+          </div>
+          <span className="font-semibold text-[15px]">Adv Sewa</span>
+        </div>
+        {links.map((link) => {
+          const Icon = link.icon;
+          const isActive = location.pathname === link.to;
+          return (
+            <Link
+              key={link.to}
+              to={link.to}
+              className={cn(
+                'flex items-center gap-3 px-3 py-2.5 rounded-[14px] text-sm font-medium transition-colors',
+                isActive ? 'bg-accent text-primary font-semibold' : 'text-muted-foreground hover:bg-accent/60'
+              )}
+            >
+              <Icon className={cn('w-[20px] h-[20px]', isActive && 'stroke-[2.5px]')} />
+              <span>{link.label}</span>
+            </Link>
+          );
+        })}
+      </aside>
+
       {children}
-      <nav className="fixed bottom-0 left-0 right-0 bg-card shadow-nav z-50 safe-bottom">
+
+      {/* Mobile / tablet bottom navigation */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-card shadow-nav z-50 safe-bottom">
         <div className="max-w-[420px] mx-auto flex justify-around items-center h-16">
           {links.map((link) => {
             const Icon = link.icon;
