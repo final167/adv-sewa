@@ -33,26 +33,52 @@ export default function DemoOtpDialog({
   onVerified,
 }: DemoOtpDialogProps) {
   const [otp, setOtp] = useState('');
+  const [status, setStatus] = useState<'idle' | 'verifying' | 'verified' | 'error'>('idle');
+  const attempted = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // DEMO: auto-fill + auto-focus as soon as the OTP screen opens.
   useEffect(() => {
     if (!open) return;
+    attempted.current = null;
+    setStatus('idle');
     setOtp(requestDemoOtp());
     const t = setTimeout(() => inputRef.current?.focus(), 120);
     return () => clearTimeout(t);
   }, [open]);
 
-  const handleVerify = async () => {
-    if (!verifyDemoOtp(otp)) {
+  const runVerify = async (code: string) => {
+    if (attempted.current === code) return;
+    attempted.current = code;
+
+    if (!verifyDemoOtp(code)) {
+      setStatus('error');
       toast.error('Invalid OTP. Please try again.');
       return;
     }
-    await onVerified();
+    setStatus('verifying');
+    try {
+      await onVerified();
+      setStatus('verified');
+    } catch (e) {
+      setStatus('error');
+      throw e;
+    }
   };
+
+  // Auto-verify as soon as a complete OTP is present (no Verify press needed).
+  useEffect(() => {
+    if (!open) return;
+    if (otp.length !== DEMO_OTP_LENGTH) return;
+    if (status === 'verifying' || status === 'verified') return;
+    void runVerify(otp);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [otp, open]);
 
   const handleResend = () => {
     // DEMO: no SMS is sent, just resets the demo OTP state.
+    attempted.current = null;
+    setStatus('idle');
     setOtp('');
     setTimeout(() => {
       setOtp(requestDemoOtp());
@@ -60,6 +86,8 @@ export default function DemoOtpDialog({
     }, 300);
     toast.success('OTP sent again');
   };
+
+  const busy = loading || status === 'verifying' || status === 'verified';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -79,35 +107,40 @@ export default function DemoOtpDialog({
             ref={inputRef}
             type="password"
             value={otp}
-            onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, DEMO_OTP_LENGTH))}
+            onChange={(e) => {
+              setStatus('idle');
+              setOtp(e.target.value.replace(/\D/g, '').slice(0, DEMO_OTP_LENGTH));
+            }}
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={DEMO_OTP_LENGTH}
             placeholder="••••••"
             aria-label="OTP"
+            disabled={busy}
             className="text-center text-xl tracking-[0.5em] font-semibold h-12"
-            onKeyDown={(e) => e.key === 'Enter' && !loading && handleVerify()}
           />
 
-
-
-          <Button
-            onClick={handleVerify}
-            disabled={loading || otp.length !== DEMO_OTP_LENGTH}
-            className="w-full rounded-full h-11 font-semibold"
+          <p
+            className={`text-center text-[13px] font-medium min-h-[20px] ${
+              status === 'error' ? 'text-destructive' : 'text-muted-foreground'
+            }`}
+            aria-live="polite"
           >
-            {loading ? 'Verifying...' : 'Verify'}
-          </Button>
+            {busy && status !== 'verified' && 'Verifying...'}
+            {status === 'verified' && <span className="text-primary">Verified ✓</span>}
+            {status === 'error' && 'Invalid OTP. Please re-enter.'}
+          </p>
 
           <button
             type="button"
             onClick={handleResend}
-            disabled={loading}
+            disabled={busy}
             className="w-full flex items-center justify-center gap-1.5 text-[12.5px] text-primary hover:underline disabled:opacity-50"
           >
             <RotateCw className="w-3.5 h-3.5" /> Resend OTP
           </button>
         </div>
+
       </DialogContent>
     </Dialog>
   );
