@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,20 +25,36 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [logoTapCount, setLogoTapCount] = useState(0);
+  const logoTapCountRef = useRef(0);
+  const logoTapTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [showSignup, setShowSignup] = useState(false);
   const [verifyDialog, setVerifyDialog] = useState<{ open: boolean; attempt: number; email: string; password: string }>({ open: false, attempt: 0, email: '', password: '' });
 
   const handleLogoTap = () => {
-    const newCount = logoTapCount + 1;
+    if (logoTapTimeout.current) clearTimeout(logoTapTimeout.current);
+
+    const newCount = logoTapCountRef.current + 1;
+    logoTapCountRef.current = newCount;
     setLogoTapCount(newCount);
     if (newCount >= 3) {
+      logoTapCountRef.current = 0;
       setShowAdminLogin(true);
       setLogoTapCount(0);
+      logoTapTimeout.current = null;
+      return;
     }
-    setTimeout(() => setLogoTapCount(0), 2000);
+    logoTapTimeout.current = setTimeout(() => {
+      logoTapCountRef.current = 0;
+      setLogoTapCount(0);
+      logoTapTimeout.current = null;
+    }, 2000);
   };
+
+  useEffect(() => () => {
+    if (logoTapTimeout.current) clearTimeout(logoTapTimeout.current);
+  }, []);
 
   const handleRoleSelect = (role: UserRole) => {
     setSelectedRole(role);
