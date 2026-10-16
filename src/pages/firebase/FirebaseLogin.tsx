@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,6 +12,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Phone } from 'lucide-react';
+import AdminLoginDialog from '@/components/auth/AdminLoginDialog';
 import { dualSignIn } from '@/integrations/firebase/dualAuth';
 import {
   isValidMobile,
@@ -23,6 +24,30 @@ export default function FirebaseLogin() {
   const [mobile, setMobile] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showAdminLogin, setShowAdminLogin] = useState(false);
+  const logoTapCount = useRef(0);
+  const logoTapTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleLogoTap = () => {
+    if (logoTapTimeout.current) clearTimeout(logoTapTimeout.current);
+
+    logoTapCount.current += 1;
+    if (logoTapCount.current >= 3) {
+      logoTapCount.current = 0;
+      logoTapTimeout.current = null;
+      setShowAdminLogin(true);
+      return;
+    }
+
+    logoTapTimeout.current = setTimeout(() => {
+      logoTapCount.current = 0;
+      logoTapTimeout.current = null;
+    }, 2000);
+  };
+
+  useEffect(() => () => {
+    if (logoTapTimeout.current) clearTimeout(logoTapTimeout.current);
+  }, []);
 
   const goToDashboard = (role: 'advocate' | 'clerk') => {
     if (role === 'clerk') navigate('/clerk', { replace: true });
@@ -71,7 +96,19 @@ export default function FirebaseLogin() {
       <div className="w-full max-w-[420px]">
         <Card className="w-full shadow-lg animate-scale-in">
           <CardHeader className="text-center pb-4 pt-8">
-            <div className="mx-auto mb-5 select-none">
+            <div
+              className="mx-auto mb-5 cursor-pointer select-none"
+              role="button"
+              tabIndex={0}
+              aria-label="Adv Sewa"
+              onClick={handleLogoTap}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  handleLogoTap();
+                }
+              }}
+            >
               <div className="w-[72px] h-[72px] bg-primary rounded-[22px] flex items-center justify-center shadow-md">
                 <span className="text-primary-foreground text-2xl font-bold">AS</span>
               </div>
@@ -127,6 +164,7 @@ export default function FirebaseLogin() {
           </CardContent>
         </Card>
       </div>
+      <AdminLoginDialog open={showAdminLogin} onOpenChange={setShowAdminLogin} />
     </div>
   );
 }

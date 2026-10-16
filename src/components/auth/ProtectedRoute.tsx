@@ -30,9 +30,9 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (allowedRoles && role && !allowedRoles.includes(role)) {
+  if (allowedRoles && (!role || !allowedRoles.includes(role))) {
     // Redirect to role-specific home if user doesn't have access
-    const redirectPath = role === 'admin' ? '/admin' : role === 'advocate' ? '/advocate' : '/clerk';
+    const redirectPath = role === 'admin' ? '/admin' : role === 'advocate' ? '/advocate' : role === 'clerk' ? '/clerk' : '/';
     return <Navigate to={redirectPath} replace />;
   }
 
