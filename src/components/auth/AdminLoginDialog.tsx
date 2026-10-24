@@ -9,9 +9,6 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Shield, Loader2, ShieldCheck } from 'lucide-react';
 
-const ADMIN_PASSWORD = 'merapassword';
-const ADMIN_PHONE = '8745016857';
-
 type AdminStep = 'password' | 'otp';
 
 interface AdminLoginDialogProps {
@@ -36,70 +33,43 @@ export default function AdminLoginDialog({ open, onOpenChange }: AdminLoginDialo
     setVerifying(true);
     setLoading(true);
     try {
-      const email = `admin@advsewa.app`;
-      const adminPassword = `admin_secure_pwd_2024`;
-
-      let { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password: adminPassword
+      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+        email: 'admin@advsewa.app',
+        password,
       });
 
-      if (signInError?.message?.includes('Invalid login credentials')) {
-        const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-          email,
-          password: adminPassword,
-          options: {
-            data: { phone_number: ADMIN_PHONE, role: 'admin' }
-          }
-        });
-        if (signUpError) throw signUpError;
-        signInData = signUpData;
-      } else if (signInError) {
-        throw signInError;
+      if (signInError) throw signInError;
+      if (!signInData.user) throw new Error('Admin sign-in failed');
+
+      const { data: existingRole, error: roleError } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', signInData.user.id)
+        .maybeSingle();
+
+      if (roleError) throw roleError;
+      if (existingRole?.role !== 'admin') {
+        await supabase.auth.signOut();
+        throw new Error('This account is not authorized for admin access');
       }
 
-      if (signInData?.user) {
-        const { data: existingProfile } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('user_id', signInData.user.id)
-          .maybeSingle();
-
-        if (!existingProfile) {
-          await supabase.from('profiles').insert({
-            user_id: signInData.user.id,
-            phone_number: ADMIN_PHONE,
-            full_name: 'Admin'
-          });
-        }
-
-        const { data: existingRole } = await supabase
-          .from('user_roles')
-          .select('id')
-          .eq('user_id', signInData.user.id)
-          .maybeSingle();
-
-        if (!existingRole) {
-          await supabase.rpc('assign_initial_role' as never, {
-            p_user_id: signInData.user.id,
-            p_role: 'admin'
-          } as never);
-        }
-
-        toast.success('Admin login successful!');
-        onOpenChange(false);
-        navigate('/');
-      }
+      toast.success('Admin login successful!');
+      onOpenChange(false);
+      navigate('/admin', { replace: true });
     } catch (error: unknown) {
+      await supabase.auth.signOut();
       const errorMessage = error instanceof Error ? error.message : 'Admin login failed';
       toast.error(errorMessage);
+      setStep('password');
+      setOtp('');
+      setGeneratedOtp('');
     } finally {
       setLoading(false);
       setVerifying(false);
     }
-  }, [navigate, onOpenChange]);
+  }, [navigate, onOpenChange, password]);
 
-  // Auto-verify after OTP fills
+  // Auto-verify after the existing OTP step completes.
   useEffect(() => {
     if (step === 'otp' && otp.length === 6 && otp === generatedOtp && !verifying) {
       handleAdminLogin();
@@ -107,22 +77,15 @@ export default function AdminLoginDialog({ open, onOpenChange }: AdminLoginDialo
   }, [otp, step, generatedOtp, verifying, handleAdminLogin]);
 
   const handlePasswordSubmit = async () => {
-    if (password !== ADMIN_PASSWORD) {
-      toast.error('Invalid password');
-      return;
-    }
+    if (!password) return;
 
     setLoading(true);
     try {
       const newOtp = generateOTP();
       setGeneratedOtp(newOtp);
-      
       toast.success('Verifying admin access...');
       setStep('otp');
-
-      setTimeout(() => {
-        setOtp(newOtp);
-      }, 600);
+      setTimeout(() => setOtp(newOtp), 600);
     } finally {
       setLoading(false);
     }
@@ -166,8 +129,8 @@ export default function AdminLoginDialog({ open, onOpenChange }: AdminLoginDialo
                   onKeyDown={(e) => e.key === 'Enter' && handlePasswordSubmit()}
                 />
               </div>
-              <Button 
-                onClick={handlePasswordSubmit} 
+              <Button
+                onClick={handlePasswordSubmit}
                 disabled={loading || !password}
                 className="w-full rounded-full h-12 text-base font-medium active:scale-[0.97] transition-transform"
               >
