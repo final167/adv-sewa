@@ -24,7 +24,6 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [logoTapCount, setLogoTapCount] = useState(0);
   const logoTapCountRef = useRef(0);
   const logoTapTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
@@ -37,17 +36,14 @@ export default function Login() {
 
     const newCount = logoTapCountRef.current + 1;
     logoTapCountRef.current = newCount;
-    setLogoTapCount(newCount);
     if (newCount >= 3) {
       logoTapCountRef.current = 0;
       setShowAdminLogin(true);
-      setLogoTapCount(0);
       logoTapTimeout.current = null;
       return;
     }
     logoTapTimeout.current = setTimeout(() => {
       logoTapCountRef.current = 0;
-      setLogoTapCount(0);
       logoTapTimeout.current = null;
     }, 2000);
   };
