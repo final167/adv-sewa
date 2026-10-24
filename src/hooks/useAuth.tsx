@@ -39,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(session?.user ?? null);
         
         if (session?.user) {
+          setLoading(true);
           // Fetch user role and profile together
           setTimeout(async () => {
             const [roleResult, profileResult] = await Promise.all([
@@ -47,13 +48,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             ]);
             setRole(roleResult.data?.role as AppRole ?? null);
             if (profileResult.data) setProfile(profileResult.data);
+            setLoading(false);
           }, 0);
         } else {
           setRole(null);
           setProfile(null);
+          setLoading(false);
         }
-        
-        setLoading(false);
       }
     );
 
