@@ -464,7 +464,7 @@ export default function TestingDashboard() {
                     <ChecklistItem text="Advocate redirects to /advocate after login" />
                     <ChecklistItem text="Clerk redirects to /clerk after login" />
                     <ChecklistItem text="Admin login via 3-taps on logo works" />
-                    <ChecklistItem text="Admin password 'merapassword' is accepted" />
+                    <ChecklistItem text="Current password for the authorized admin account is accepted" />
                   </div>
                 </div>
 

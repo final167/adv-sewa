@@ -49,7 +49,11 @@ export default function AdminLoginDialog({ open, onOpenChange }: AdminLoginDialo
     } catch (error: unknown) {
       try { await supabase.auth.signOut(); } catch { /* ignore cleanup errors */ }
       const errorMessage = error instanceof Error ? error.message : 'Admin login failed';
-      toast.error(errorMessage);
+      if (/invalid login credentials/i.test(errorMessage)) {
+        toast.error('Invalid admin account password. Use the current password for the authorized admin account.');
+      } else {
+        toast.error(errorMessage);
+      }
     } finally {
       setLoading(false);
     }
@@ -71,7 +75,7 @@ export default function AdminLoginDialog({ open, onOpenChange }: AdminLoginDialo
           </div>
           <DialogTitle className="text-center">Admin Access</DialogTitle>
           <DialogDescription className="text-center">
-            Enter your admin account password to continue
+            Use the current password for the authorized admin account. The logo taps only open this sign-in screen.
           </DialogDescription>
         </DialogHeader>
 
