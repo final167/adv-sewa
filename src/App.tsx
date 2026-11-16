@@ -31,6 +31,7 @@ import TermsAndConditions from "./pages/TermsAndConditions";
 // Firebase (parallel) auth pages
 import FirebaseLogin from "./pages/firebase/FirebaseLogin";
 import FirebaseSignup from "./pages/firebase/FirebaseSignup";
+import ResetPassword from "./pages/ResetPassword";
 
 const queryClient = new QueryClient();
 
@@ -48,6 +49,7 @@ const App = () => (
               <Route path="/login" element={<Navigate to="/firebase-login" replace />} />
               <Route path="/firebase-login" element={<FirebaseLogin />} />
               <Route path="/firebase-signup" element={<FirebaseSignup />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/terms" element={<TermsAndConditions />} />
               <Route path="/notifications" element={<NotificationsPage />} />
 

@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { Shield, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, MailCheck, Shield, Loader2 } from 'lucide-react';
+import { requestAdminPasswordReset } from '@/integrations/supabase/adminPasswordRecovery';
 
 interface AdminLoginDialogProps {
   open: boolean;
@@ -17,6 +18,9 @@ export default function AdminLoginDialog({ open, onOpenChange }: AdminLoginDialo
   const navigate = useNavigate();
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
 
   const handleAdminLogin = async () => {
     if (!password || loading) return;
@@ -61,7 +65,22 @@ export default function AdminLoginDialog({ open, onOpenChange }: AdminLoginDialo
 
   const handleClose = () => {
     setPassword('');
+    setShowPassword(false);
+    setResetSent(false);
     onOpenChange(false);
+  };
+
+  const handleForgotPassword = async () => {
+    if (resetLoading) return;
+    setResetLoading(true);
+    try {
+      await requestAdminPasswordReset();
+      setResetSent(true);
+    } catch {
+      toast.error('Could not request a reset. Please try again later.');
+    } finally {
+      setResetLoading(false);
+    }
   };
 
   return (
@@ -75,31 +94,67 @@ export default function AdminLoginDialog({ open, onOpenChange }: AdminLoginDialo
           </div>
           <DialogTitle className="text-center">Admin Access</DialogTitle>
           <DialogDescription className="text-center">
-            Use the current password for the authorized admin account. The logo taps only open this sign-in screen.
+            {resetSent
+              ? 'If the authorized account can receive email, password reset instructions have been sent to its registered address.'
+              : 'Use the current password for the authorized admin account. The logo taps only open this sign-in screen.'}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="admin-password">Password</Label>
-            <Input
-              id="admin-password"
-              type="password"
-              autoComplete="current-password"
-              placeholder="Enter admin password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleAdminLogin()}
-            />
+        {resetSent ? (
+          <div className="space-y-4 py-4 text-center">
+            <MailCheck className="mx-auto h-9 w-9 text-primary" />
+            <Button variant="outline" className="w-full" onClick={() => setResetSent(false)}>
+              Back to Admin Login
+            </Button>
           </div>
-          <Button
-            onClick={handleAdminLogin}
-            disabled={loading || !password}
-            className="w-full rounded-full h-12 text-base font-medium active:scale-[0.97] transition-transform"
-          >
-            {loading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Verifying...</> : 'Continue'}
-          </Button>
-        </div>
+        ) : (
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="admin-password">Password</Label>
+              <div className="relative">
+                <Input
+                  id="admin-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="Enter admin password"
+                  className="pr-12"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAdminLogin()}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-1 top-1/2 h-9 w-9 -translate-y-1/2 rounded-lg"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                >
+                  {showPassword ? <EyeOff /> : <Eye />}
+                </Button>
+              </div>
+            </div>
+            <Button
+              onClick={handleAdminLogin}
+              disabled={loading || !password}
+              className="w-full rounded-full h-12 text-base font-medium active:scale-[0.97] transition-transform"
+            >
+              {loading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Verifying...</> : 'Continue'}
+            </Button>
+            <div className="flex justify-center">
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto p-0 text-sm"
+                onClick={handleForgotPassword}
+                disabled={resetLoading}
+              >
+                {resetLoading ? <><Loader2 className="h-4 w-4 animate-spin" />Sending reset link…</> : 'Forgot password?'}
+              </Button>
+            </div>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );
