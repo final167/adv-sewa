@@ -1,3 +1,3 @@
 - [x] Confirm the existing admin account and role; preserve its current sign-in and role authorization.
 - [x] Add an admin-only password reset request and a public, recovery-session-validated password update page.
-- [ ] Verify the recovery page states and app diagnostics; report registered-email delivery as unverified without inbox access.
+- [x] Verify desktop/mobile recovery states and app diagnostics; report registered-email delivery as unverified without inbox access.

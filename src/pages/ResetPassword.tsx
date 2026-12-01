@@ -7,7 +7,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
-import { updatePasswordFromRecovery } from '@/integrations/supabase/adminPasswordRecovery';
+import {
+  hasAuthorizedAdminRecoverySession,
+  updatePasswordFromRecovery,
+} from '@/integrations/supabase/adminPasswordRecovery';
 
 type RecoveryState = 'checking' | 'ready' | 'invalid';
 
@@ -29,8 +32,8 @@ export default function ResetPassword() {
       };
     }
 
-    supabase.auth.getUser().then(({ data, error }) => {
-      if (active) setRecoveryState(!error && data.user ? 'ready' : 'invalid');
+    hasAuthorizedAdminRecoverySession().then((authorized) => {
+      if (active) setRecoveryState(authorized ? 'ready' : 'invalid');
     }).catch(() => {
       if (active) setRecoveryState('invalid');
     });
