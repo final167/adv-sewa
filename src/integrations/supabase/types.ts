@@ -25,6 +25,7 @@ export type Database = {
           order_id: string
           uploaded_by: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           file_name: string
@@ -67,6 +68,7 @@ export type Database = {
           updated_at: string
           upi_id: string | null
         }
+        ComputedFields: never
         Insert: {
           account_holder_name?: string | null
           account_number?: string | null
@@ -102,6 +104,7 @@ export type Database = {
           paid_at: string
           payment_mode: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           clerk_id: string
@@ -142,6 +145,7 @@ export type Database = {
           is_active: boolean
           name: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           code: string
@@ -168,6 +172,7 @@ export type Database = {
           id: string
           name: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -191,6 +196,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data?: Json | null
@@ -222,6 +228,7 @@ export type Database = {
           metadata: Json | null
           order_id: string
         }
+        ComputedFields: never
         Insert: {
           action_by_user_id: string
           action_taken: string
@@ -259,6 +266,7 @@ export type Database = {
           order_id: string
           uploaded_by: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           file_name: string
@@ -313,6 +321,7 @@ export type Database = {
           updated_at: string
           work_type_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_payment_proof_url?: string | null
           advocate_id: string
@@ -384,6 +393,7 @@ export type Database = {
           setting_value: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -413,6 +423,7 @@ export type Database = {
           proof_url: string | null
           transaction_reference: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -464,6 +475,7 @@ export type Database = {
           user_id: string
           verification_status: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           avatar_url?: string | null
@@ -511,6 +523,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           created_at?: string
@@ -548,6 +561,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category_id?: string | null
           created_at?: string
@@ -585,6 +599,7 @@ export type Database = {
           is_active: boolean
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -608,6 +623,7 @@ export type Database = {
           ticket_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -641,6 +657,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -666,6 +683,7 @@ export type Database = {
           updated_at: string
           urgent_price: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
