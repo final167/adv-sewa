@@ -1,4 +1,4 @@
 - [x] Confirm the existing admin account and role; preserve its current sign-in and role authorization.
 - [x] Add an admin-only password reset request and a public, recovery-session-validated password update page.
 - [x] Verify desktop/mobile recovery states and app diagnostics; report registered-email delivery as unverified without inbox access.
-- [ ] Update the existing Admin email and recovery destination after the requested Gmail address is no longer assigned to the separate Advocate account; blocked to preserve that account and its sign-in.
+- [ ] Change the existing Admin email to `advsewa.admin@gmail.com`, then verify reset and login; the address is unassigned, but this session lacks an authorized Auth-account update operation. Do not change app email constants before the account update.
