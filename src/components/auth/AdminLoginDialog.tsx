@@ -6,8 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { Eye, EyeOff, MailCheck, Shield, Loader2 } from 'lucide-react';
-import { requestAdminPasswordReset } from '@/integrations/supabase/adminPasswordRecovery';
+import { Eye, EyeOff, Shield, Loader2 } from 'lucide-react';
 
 interface AdminLoginDialogProps {
   open: boolean;
@@ -19,8 +18,6 @@ export default function AdminLoginDialog({ open, onOpenChange }: AdminLoginDialo
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [resetLoading, setResetLoading] = useState(false);
-  const [resetSent, setResetSent] = useState(false);
 
   const handleAdminLogin = async () => {
     if (!password || loading) return;
@@ -66,21 +63,7 @@ export default function AdminLoginDialog({ open, onOpenChange }: AdminLoginDialo
   const handleClose = () => {
     setPassword('');
     setShowPassword(false);
-    setResetSent(false);
     onOpenChange(false);
-  };
-
-  const handleForgotPassword = async () => {
-    if (resetLoading) return;
-    setResetLoading(true);
-    try {
-      await requestAdminPasswordReset();
-      setResetSent(true);
-    } catch {
-      toast.error('Could not request a reset. Please try again later.');
-    } finally {
-      setResetLoading(false);
-    }
   };
 
   return (
@@ -94,21 +77,11 @@ export default function AdminLoginDialog({ open, onOpenChange }: AdminLoginDialo
           </div>
           <DialogTitle className="text-center">Admin Access</DialogTitle>
           <DialogDescription className="text-center">
-            {resetSent
-              ? 'If the authorized account can receive email, password reset instructions have been sent to its registered address.'
-              : 'Use the current password for the authorized admin account. The logo taps only open this sign-in screen.'}
+            Enter the admin password to continue.
           </DialogDescription>
         </DialogHeader>
 
-        {resetSent ? (
-          <div className="space-y-4 py-4 text-center">
-            <MailCheck className="mx-auto h-9 w-9 text-primary" />
-            <Button variant="outline" className="w-full" onClick={() => setResetSent(false)}>
-              Back to Admin Login
-            </Button>
-          </div>
-        ) : (
-          <div className="space-y-4 py-4">
+        <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="admin-password">Password</Label>
               <div className="relative">
@@ -142,19 +115,7 @@ export default function AdminLoginDialog({ open, onOpenChange }: AdminLoginDialo
             >
               {loading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Verifying...</> : 'Continue'}
             </Button>
-            <div className="flex justify-center">
-              <Button
-                type="button"
-                variant="link"
-                className="h-auto p-0 text-sm"
-                onClick={handleForgotPassword}
-                disabled={resetLoading}
-              >
-                {resetLoading ? <><Loader2 className="h-4 w-4 animate-spin" />Sending reset link…</> : 'Forgot password?'}
-              </Button>
-            </div>
-          </div>
-        )}
+        </div>
       </DialogContent>
     </Dialog>
   );

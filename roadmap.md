@@ -1,4 +1,5 @@
 - [x] Confirm the existing admin account and role; preserve its current sign-in and role authorization.
 - [x] Add an admin-only password reset request and a public, recovery-session-validated password update page.
 - [x] Verify desktop/mobile recovery states and app diagnostics; report registered-email delivery as unverified without inbox access.
-- [ ] Change the existing Admin email to `advsewa.admin@gmail.com`, then verify reset and login; the address is unassigned, but this session lacks an authorized Auth-account update operation. Do not change app email constants before the account update.
+- [x] Inspect the existing Admin login: the three-tap gesture opens the password dialog, which submits to Supabase email/password sign-in for the fixed Admin email and then checks the stored admin role.
+- [ ] Restore secure password-only Admin access and verify the full flow; blocked because the app's Supabase role guard and protected data require a valid authenticated Admin session, and the current backend has no safe password-only session issuer. Do not bypass Auth or weaken RLS.
