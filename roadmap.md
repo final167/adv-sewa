@@ -1,5 +1,3 @@
-- [x] Confirm the existing admin account and role; preserve its current sign-in and role authorization.
-- [x] Add an admin-only password reset request and a public, recovery-session-validated password update page.
-- [x] Verify desktop/mobile recovery states and app diagnostics; report registered-email delivery as unverified without inbox access.
-- [x] Inspect the existing Admin login: the three-tap gesture opens the password dialog, which submits to Supabase email/password sign-in for the fixed Admin email and then checks the stored admin role.
-- [ ] Restore secure password-only Admin access and verify the full flow; blocked because the app's Supabase role guard and protected data require a valid authenticated Admin session, and the current backend has no safe password-only session issuer. Do not bypass Auth or weaken RLS.
+- [x] Inspect the three-tap handler, Admin password check, role guard, and backend session/role functions.
+- [x] Remove the Admin screen's reset-email action and sender; keep recovery-session validation for previously issued links.
+- [ ] Implement and verify secure password-only Admin access; blocked because the existing role guard and protected data require a valid Auth session, and the current backend has no supported password-only session issuer. Do not bypass Auth or weaken RLS.
