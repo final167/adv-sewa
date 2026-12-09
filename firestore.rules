@@ -1,0 +1,116 @@
+rules_version = '2';
+
+// Adv Sewa - Firestore security rules.
+// Paste this whole file in: Firebase console -> Firestore Database -> Rules -> Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    // An admin is a user that has a document in `admins/{uid}`.
+    // These documents can only be created manually in the Firebase console.
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    match /admins/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if false;
+    }
+
+    // Lets the app know which admins should receive notifications.
+    match /adminDirectory/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    // Advocate / Clerk profile (also holds the role).
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid)
+        && request.resource.data.role in ['advocate', 'clerk']
+        && !('verificationStatus' in request.resource.data);
+      allow update: if isAdmin()
+        || (isOwner(uid) && !changed().hasAny(['role', 'verificationStatus', 'uid']));
+      allow delete: if isOwner(uid) || isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow read: if isAdmin()
+        || (signedIn() && (resource.data.advocate_id == request.auth.uid
+                           || resource.data.clerk_id == request.auth.uid));
+      allow create: if isAdmin()
+        || (signedIn() && request.resource.data.advocate_id == request.auth.uid);
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.advocate_id == request.auth.uid
+            && changed().hasOnly(['status', 'updated_at']))
+        || (signedIn() && resource.data.clerk_id == request.auth.uid
+            && changed().hasOnly(['status', 'updated_at', 'assigned_at', 'completed_at']));
+      allow delete: if isAdmin();
+    }
+
+    match /notifications/{id} {
+      allow read: if signedIn() && resource.data.user_id == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.user_id is string;
+      allow update: if signedIn() && resource.data.user_id == request.auth.uid
+        && changed().hasOnly(['is_read']);
+      allow delete: if signedIn() && resource.data.user_id == request.auth.uid;
+    }
+
+    // Advocate payment screenshots: only the uploader and admins can see them.
+    match /advocate_payment_proofs/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uploaded_by == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.uploaded_by == request.auth.uid;
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && resource.data.uploaded_by == request.auth.uid);
+    }
+
+    // Clerk work proofs: visible to the order's advocate, its clerk and admins.
+    match /order_proofs/{id} {
+      allow read: if isAdmin()
+        || (signedIn() && (resource.data.advocate_id == request.auth.uid
+                           || resource.data.clerk_id == request.auth.uid));
+      allow create: if isAdmin()
+        || (signedIn() && request.resource.data.clerk_id == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    // Payment settings (UPI, QR, commission...). Customer-care phone is public.
+    match /payment_settings/{key} {
+      allow read: if signedIn() || key == 'customer_care_phone';
+      allow write: if isAdmin();
+    }
+
+    // Admin-to-Clerk payout details: only that clerk and admins.
+    match /clerk_payment_details/{clerkId} {
+      allow read, write: if isAdmin() || isOwner(clerkId);
+    }
+
+    match /courts/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /work_types/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Refunds and support tickets are hidden for now (admin only until they return).
+    match /ticket_categories/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /support_tickets/{id}   { allow read, write: if isAdmin(); }
+    match /ticket_replies/{id}    { allow read, write: if isAdmin(); }
+    match /refund_requests/{id}   { allow read, write: if isAdmin(); }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
