@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { Clock, CheckCircle, AlertCircle, Eye, UserCheck, ShieldCheck, XCircle, Loader2, Image } from 'lucide-react';
+import { Clock, CheckCircle, AlertCircle, Eye, UserCheck, ShieldCheck, XCircle, Loader2, Image, Download } from 'lucide-react';
 import { backend } from '@/integrations/firebase/backend';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/firebase/types';
@@ -322,11 +322,36 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
   const activeOrders = orders.filter(o => ['payment_verified', 'clerk_not_assigned', 'clerk_assigned', 'work_in_progress', 'work_delayed', 'assigned', 'in_process', 'proof_uploaded', 'work_completed', 'under_review', 'payment_initiated'].includes(o.status));
   const completedOrders = orders.filter(o => ['order_closed', 'payment_received', 'completed', 'order_cancelled', 'refund_initiated', 'refunded', 'refund_rejected'].includes(o.status));
 
+  // Download every order as a CSV file that opens in Excel / Google Sheets
+  const exportOrdersCsv = () => {
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = ['Order no', 'Date', 'Advocate', 'Advocate phone', 'Court', 'Work type', 'Urgent',
+      'Details', 'Price', 'Platform fee', 'Total', 'Status', 'Clerk', 'Clerk phone', 'Clerk paid'];
+    const rows = orders.map(o => [
+      o.order_number,
+      o.created_at ? new Date(o.created_at).toLocaleDateString('en-GB') : '',
+      o.advocate_name, o.advocate_phone, o.court?.name, o.work_type?.name,
+      o.is_urgent ? 'Yes' : 'No', o.description, o.price, o.platform_fee, o.total_amount,
+      getStatusInfo(o.status).label, o.clerk_name, o.clerk_phone, o.clerk_payment_received ? 'Yes' : 'No',
+    ]);
+    const csv = '\uFEFF' + [header, ...rows].map(r => r.map(esc).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `adv-sewa-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-lg">Orders Management</CardTitle>
+          <Button size="sm" variant="outline" onClick={exportOrdersCsv} disabled={orders.length === 0}>
+            <Download className="w-4 h-4 mr-1" />
+            Export CSV
+          </Button>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="pending" className="w-full">
