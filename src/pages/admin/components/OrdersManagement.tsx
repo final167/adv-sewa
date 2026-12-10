@@ -12,7 +12,6 @@ import type { Database } from '@/integrations/firebase/types';
 import { AdminOrderDetailsDialog } from './AdminOrderDetailsDialog';
 import { getStatusInfo } from '@/lib/orderStatusConfig';
 import { useQuery } from '@tanstack/react-query';
-import { useAdminGate } from '@/components/admin/AdminPasswordGate';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
 
@@ -53,7 +52,6 @@ interface OrdersManagementProps {
 
 export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagementProps) {
   const [loading, setLoading] = useState<string | null>(null);
-  const { confirmAdmin, gateDialog } = useAdminGate();
   const [selectedClerk, setSelectedClerk] = useState<Record<string, string>>({});
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -71,7 +69,6 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
 
   // Verify payment
   const handleVerifyPayment = async (order: Order) => {
-    if (!(await confirmAdmin())) return;
     setLoading(`verify_${order.id}`);
     try {
       const { error } = await backend
@@ -90,7 +87,6 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
 
   // Reject payment
   const handleRejectPayment = async (order: Order) => {
-    if (!(await confirmAdmin())) return;
     setLoading(`reject_${order.id}`);
     try {
       // Delete existing proofs so advocate can re-upload
@@ -131,7 +127,6 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
   // Confirm and assign clerk
   const confirmAssign = async () => {
     if (!orderToAssign || !clerkToAssign) return;
-    if (!(await confirmAdmin())) return;
 
     setLoading(orderToAssign.id);
     try {
@@ -350,7 +345,6 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
 
   return (
     <div className="space-y-4">
-      {gateDialog}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-lg">Orders Management</CardTitle>

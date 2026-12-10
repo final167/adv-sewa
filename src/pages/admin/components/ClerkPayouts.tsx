@@ -8,7 +8,6 @@ import { Copy, Pencil, Phone } from 'lucide-react';
 import { toast } from 'sonner';
 import { backend } from '@/integrations/firebase/backend';
 import { ClerkPaymentDetails } from '@/components/clerk/ClerkPaymentDetails';
-import { useAdminGate } from '@/components/admin/AdminPasswordGate';
 import { PAYOUT_READY, clerkPayout, inr } from '@/lib/orderMoney';
 import { AdminOrderDetailsDialog } from './AdminOrderDetailsDialog';
 import type { DeskOrder } from './OrderDesk';
@@ -61,7 +60,6 @@ function CopyLine({ label, value }: { label: string; value: string | null }) {
 
 export function ClerkPayouts({ clerks, orders, onRefresh }: ClerkPayoutsProps) {
   const queryClient = useQueryClient();
-  const { confirmAdmin, gateDialog } = useAdminGate();
   const [selected, setSelected] = useState<DeskOrder | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [editClerk, setEditClerk] = useState<ClerkProfile | null>(null);
@@ -101,14 +99,8 @@ export function ClerkPayouts({ clerks, orders, onRefresh }: ClerkPayoutsProps) {
 
   const totalDue = summary.reduce((s, r) => s + r.dueAmount, 0);
 
-  const openEdit = async (clerk: ClerkProfile) => {
-    if (!(await confirmAdmin())) return;
-    setEditClerk(clerk);
-  };
-
   return (
     <div className="space-y-4">
-      {gateDialog}
       <Card>
         <CardHeader>
           <CardTitle className="text-lg">Clerk Payouts</CardTitle>
@@ -153,7 +145,7 @@ export function ClerkPayouts({ clerks, orders, onRefresh }: ClerkPayoutsProps) {
                 ) : (
                   <p className="text-xs text-amber-700">Clerk has not added bank or UPI details yet.</p>
                 )}
-                <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => openEdit(clerk)}>
+                <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setEditClerk(clerk)}>
                   <Pencil className="w-3 h-3 mr-1" /> Edit bank details
                 </Button>
               </div>
