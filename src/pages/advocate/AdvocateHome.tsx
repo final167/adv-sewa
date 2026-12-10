@@ -12,7 +12,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { Building2, FileText, AlertCircle, ChevronRight, Loader2, Gift, QrCode, Download, Upload, CheckCircle2, Image } from 'lucide-react';
 import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner';
@@ -28,7 +27,6 @@ export default function AdvocateHome() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [step, setStep] = useState<CreateStep>('request');
-  const [showUrgentPopup, setShowUrgentPopup] = useState(false);
   const [courtType, setCourtType] = useState<string>('');
   const [selectedCourt, setSelectedCourt] = useState<string>('');
   const [selectedWorkType, setSelectedWorkType] = useState<string>('');
@@ -149,8 +147,6 @@ export default function AdvocateHome() {
       return;
     }
     setStep('payment');
-    // Urgent orders: remind the advocate to pay and get it verified quickly
-    if (isUrgent) setShowUrgentPopup(true);
   };
 
 
@@ -690,23 +686,6 @@ export default function AdvocateHome() {
 
         {renderStep()}
       </div>
-
-      {/* Shown when an urgent order reaches the payment step */}
-      <Dialog open={showUrgentPopup} onOpenChange={setShowUrgentPopup}>
-        <DialogContent className="top-[12%] translate-y-0 max-w-[92vw] sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-amber-700">
-              <AlertCircle className="w-5 h-5" /> Urgent order
-            </DialogTitle>
-            <DialogDescription className="text-sm leading-relaxed">
-              Please complete your payment and get it verified quickly, so your urgent order can start right away.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button className="w-full" onClick={() => setShowUrgentPopup(false)}>Okay, I'll pay now</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </BottomNav>
   );
 }
