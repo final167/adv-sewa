@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -19,7 +19,7 @@ export function usePendingPayment() {
     queryKey: ['pending-payment-orders', user?.id],
     queryFn: async () => {
       // Get orders with proof_uploaded status
-      const { data: orders, error } = await supabase
+      const { data: orders, error } = await backend
         .from('orders')
         .select(`
           id,
@@ -37,7 +37,7 @@ export function usePendingPayment() {
 
       // Check which orders already have payment proofs uploaded
       const orderIds = orders.map(o => o.id);
-      const { data: existingProofs } = await supabase
+      const { data: existingProofs } = await backend
         .from('advocate_payment_proofs')
         .select('order_id')
         .in('order_id', orderIds);

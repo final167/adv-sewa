@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CreditCard, Building2, QrCode, Percent, Save, Upload, Loader2, Trash2, Phone } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { toast } from 'sonner';
 
 interface PaymentSetting {
@@ -40,7 +40,7 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
   const fetchSettings = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from('payment_settings')
         .select('*');
 
@@ -76,7 +76,7 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
       if (settings.qr_code_url) {
         const existingPath = settings.qr_code_url.split('/admin-assets/')[1];
         if (existingPath) {
-          await supabase.storage.from('admin-assets').remove([existingPath]);
+          await backend.storage.from('admin-assets').remove([existingPath]);
         }
       }
 
@@ -84,21 +84,22 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
       const fileExt = file.name.split('.').pop();
       const filePath = `qr-code.${fileExt}`;
 
-      const { error: uploadError } = await supabase.storage
+      const { error: uploadError } = await backend.storage
         .from('admin-assets')
         .upload(filePath, file, { upsert: true });
 
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
+      const { data: { publicUrl } } = backend.storage
         .from('admin-assets')
         .getPublicUrl(filePath);
 
       // Add cache buster to force reload
-      const urlWithCacheBuster = `${publicUrl}?t=${Date.now()}`;
+      // Images are stored inline (data URL), so no cache-buster suffix.
+      const urlWithCacheBuster = publicUrl;
 
       // Update in payment_settings
-      const { error: updateError } = await supabase
+      const { error: updateError } = await backend
         .from('payment_settings')
         .update({ setting_value: urlWithCacheBuster })
         .eq('setting_key', 'qr_code_url');
@@ -123,12 +124,12 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
       if (settings.qr_code_url) {
         const existingPath = settings.qr_code_url.split('/admin-assets/')[1]?.split('?')[0];
         if (existingPath) {
-          await supabase.storage.from('admin-assets').remove([existingPath]);
+          await backend.storage.from('admin-assets').remove([existingPath]);
         }
       }
 
       // Update in payment_settings
-      const { error } = await supabase
+      const { error } = await backend
         .from('payment_settings')
         .update({ setting_value: '' })
         .eq('setting_key', 'qr_code_url');
@@ -150,7 +151,7 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
       // Update each setting except qr_code_url (handled separately)
       for (const [key, value] of Object.entries(settings)) {
         if (key === 'qr_code_url') continue; // QR is handled via upload
-        const { error } = await supabase
+        const { error } = await backend
           .from('payment_settings')
           .update({ setting_value: value })
           .eq('setting_key', key);

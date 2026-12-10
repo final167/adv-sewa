@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { useAuth } from '@/hooks/useAuth';
 import { useFirebaseAuth } from '@/integrations/firebase/useFirebaseAuth';
 import { getUserProfile, updateUserProfile } from '@/integrations/firebase/userProfile';
@@ -10,7 +10,6 @@ import BottomNav from '@/components/layout/BottomNav';
 import { NativeHeader } from '@/components/layout/NativeHeader';
 import ChangePasswordDialog from '@/components/auth/ChangePasswordDialog';
 import { ClerkPaymentDetails } from '@/components/clerk/ClerkPaymentDetails';
-import { SupportTickets } from '@/components/support/SupportTickets';
 import { CustomerCarePhone } from '@/components/support/CustomerCarePhone';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -53,7 +52,7 @@ export default function ClerkProfile() {
           email: firebaseUser.email,
         });
         if (!user?.id) return firebaseProfile;
-        const { data: cloudProfile } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
+        const { data: cloudProfile } = await backend.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
         return {
           ...(cloudProfile as ProfileRecord | null),
           ...firebaseProfile,
@@ -61,10 +60,10 @@ export default function ClerkProfile() {
           contact_number: firebaseProfile.contact_number || (cloudProfile as ProfileRecord | null)?.contact_number || null,
         };
       }
-      const { data, error } = await supabase.from('profiles').select('*').eq('user_id', user?.id).maybeSingle();
+      const { data, error } = await backend.from('profiles').select('*').eq('user_id', user?.id).maybeSingle();
       if (error) throw error;
       if (!data) {
-        const { data: created, error: createError } = await supabase.rpc('ensure_profile_for_current_user' as never, {
+        const { data: created, error: createError } = await backend.rpc('ensure_profile_for_current_user' as never, {
           p_full_name: user?.user_metadata?.full_name || null,
           p_email: user?.email || null,
           p_contact_number: null,
@@ -97,7 +96,7 @@ export default function ClerkProfile() {
       if (firebaseUser) {
         const saved = await updateUserProfile(firebaseUser.uid, mapUiUpdatesToFirebase(updates));
         if (user?.id) {
-          await supabase.from('profiles').update(updates).eq('user_id', user.id);
+          await backend.from('profiles').update(updates).eq('user_id', user.id);
         }
         const firebaseProfile = mapFirebaseProfileToUi(saved, {
           uid: firebaseUser.uid,
@@ -107,13 +106,13 @@ export default function ClerkProfile() {
         return { ...profile, ...firebaseProfile };
       }
       if (!user) throw new Error('Your session could not be verified.');
-      const { error: ensureError } = await supabase.rpc('ensure_profile_for_current_user' as never, {
+      const { error: ensureError } = await backend.rpc('ensure_profile_for_current_user' as never, {
         p_full_name: (updates.full_name as string | null) || null,
         p_email: (updates.email as string | null) || user.email || null,
         p_contact_number: (updates.contact_number as string | null) || null,
       } as never);
       if (ensureError) throw ensureError;
-      const { data, error } = await supabase.from('profiles').update(updates).eq('user_id', user.id).select('*').single();
+      const { data, error } = await backend.from('profiles').update(updates).eq('user_id', user.id).select('*').single();
       if (error) throw error;
       return data;
     },
@@ -134,9 +133,9 @@ export default function ClerkProfile() {
     setCropUploading(true);
     try {
       const filePath = `${user.id}/${Date.now()}.jpg`;
-      const { error: uploadError } = await supabase.storage.from('avatars').upload(filePath, blob, { contentType: 'image/jpeg' });
+      const { error: uploadError } = await backend.storage.from('avatars').upload(filePath, blob, { contentType: 'image/jpeg' });
       if (uploadError) throw uploadError;
-      const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(filePath);
+      const { data: { publicUrl } } = backend.storage.from('avatars').getPublicUrl(filePath);
       await updateProfile.mutateAsync({ avatar_url: publicUrl });
       setCropImageSrc(null);
     } catch (error: unknown) { toast.error(error instanceof Error ? error.message : 'Upload failed'); }
@@ -148,9 +147,9 @@ export default function ClerkProfile() {
     setUploading('id');
     try {
       const filePath = `${user.id}/${Date.now()}.${file.name.split('.').pop()}`;
-      const { error: uploadError } = await supabase.storage.from('clerk-ids').upload(filePath, file);
+      const { error: uploadError } = await backend.storage.from('clerk-ids').upload(filePath, file);
       if (uploadError) throw uploadError;
-      const { data: { publicUrl } } = supabase.storage.from('clerk-ids').getPublicUrl(filePath);
+      const { data: { publicUrl } } = backend.storage.from('clerk-ids').getPublicUrl(filePath);
       await updateProfile.mutateAsync({ clerk_id_url: publicUrl, verification_status: 'pending' });
       toast.success('ID uploaded! Verification pending.');
     } catch (error: unknown) { toast.error(error instanceof Error ? error.message : 'Upload failed'); }
@@ -369,7 +368,7 @@ export default function ClerkProfile() {
           </TabsContent>
 
           <TabsContent value="payment" className="mt-4 animate-slide-up"><ClerkPaymentDetails /></TabsContent>
-          <TabsContent value="support" className="mt-4 space-y-4 animate-slide-up"><CustomerCarePhone /><SupportTickets /></TabsContent>
+          <TabsContent value="support" className="mt-4 space-y-4 animate-slide-up"><CustomerCarePhone /></TabsContent>
         </Tabs>
       </div>
 

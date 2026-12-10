@@ -1,6 +1,6 @@
  import { useState } from 'react';
  import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
- import { supabase } from '@/integrations/supabase/client';
+ import { backend } from '@/integrations/firebase/backend';
  import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
  import { Button } from '@/components/ui/button';
  import { Input } from '@/components/ui/input';
@@ -51,7 +51,7 @@
    const { data: tickets, isLoading } = useQuery({
      queryKey: ['admin-tickets'],
      queryFn: async () => {
-       const { data, error } = await supabase
+       const { data, error } = await backend
          .from('support_tickets')
          .select('*, category:ticket_categories(id, name, is_active)')
          .order('created_at', { ascending: false });
@@ -63,7 +63,7 @@
    const { data: categories } = useQuery({
      queryKey: ['all-ticket-categories'],
      queryFn: async () => {
-       const { data, error } = await supabase
+       const { data, error } = await backend
          .from('ticket_categories')
          .select('*')
          .order('name');
@@ -75,7 +75,7 @@
    const { data: replies } = useQuery({
      queryKey: ['admin-ticket-replies', selectedTicket?.id],
      queryFn: async () => {
-       const { data, error } = await supabase
+       const { data, error } = await backend
          .from('ticket_replies')
          .select('*')
          .eq('ticket_id', selectedTicket?.id)
@@ -88,7 +88,7 @@
  
    // Fetch user profile when ticket is selected
    const fetchUserProfile = async (userId: string) => {
-     const { data } = await supabase
+     const { data } = await backend
        .from('profiles')
        .select('full_name, phone_number')
        .eq('user_id', userId)
@@ -98,7 +98,7 @@
  
    const updateTicketStatus = useMutation({
      mutationFn: async ({ ticketId, status }: { ticketId: string; status: string }) => {
-       const { error } = await supabase
+       const { error } = await backend
          .from('support_tickets')
          .update({ status })
          .eq('id', ticketId);
@@ -107,7 +107,7 @@
        // Create notification for user
        const ticket = tickets?.find(t => t.id === ticketId);
        if (ticket) {
-         await supabase.from('notifications').insert({
+         await backend.from('notifications').insert({
            user_id: ticket.user_id,
            type: 'ticket_status',
            title: 'Ticket Status Updated',
@@ -127,10 +127,10 @@
        if (!selectedTicket) return;
        
        // Get admin user id
-       const { data: { user } } = await supabase.auth.getUser();
+       const { data: { user } } = await backend.auth.getUser();
        if (!user) throw new Error('Not authenticated');
  
-       const { error } = await supabase
+       const { error } = await backend
          .from('ticket_replies')
          .insert({
            ticket_id: selectedTicket.id,
@@ -141,7 +141,7 @@
        if (error) throw error;
  
        // Create notification for user
-       await supabase.from('notifications').insert({
+       await backend.from('notifications').insert({
          user_id: selectedTicket.user_id,
          type: 'ticket_reply',
          title: 'New Reply on Your Ticket',
@@ -151,7 +151,7 @@
  
        // Update status to in_progress if open
        if (selectedTicket.status === 'open') {
-         await supabase
+         await backend
            .from('support_tickets')
            .update({ status: 'in_progress' })
            .eq('id', selectedTicket.id);
@@ -167,7 +167,7 @@
  
    const addCategory = useMutation({
      mutationFn: async () => {
-       const { error } = await supabase
+       const { error } = await backend
          .from('ticket_categories')
          .insert({ name: newCategory });
        if (error) throw error;
@@ -181,7 +181,7 @@
  
    const toggleCategory = useMutation({
      mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
-       const { error } = await supabase
+       const { error } = await backend
          .from('ticket_categories')
          .update({ is_active })
          .eq('id', id);
@@ -194,7 +194,7 @@
  
    const deleteCategory = useMutation({
      mutationFn: async (id: string) => {
-       const { error } = await supabase
+       const { error } = await backend
          .from('ticket_categories')
          .delete()
          .eq('id', id);

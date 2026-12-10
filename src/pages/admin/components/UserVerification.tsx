@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Check, X, ExternalLink, User, Eye, ShieldCheck, ShieldX, ShieldAlert, Phone } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { toast } from 'sonner';
 
 interface Profile {
@@ -36,7 +36,7 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
   const handleVerification = async (userId: string, status: 'verified' | 'rejected') => {
     setLoading(userId);
     try {
-      const { error } = await supabase
+      const { error } = await backend
         .from('profiles')
         .update({ verification_status: status })
         .eq('user_id', userId);

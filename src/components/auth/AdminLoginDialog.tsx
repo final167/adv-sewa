@@ -5,8 +5,16 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/integrations/firebase/config';
+import { signInWithEmail, signOutFirebase } from '@/integrations/firebase/auth';
+import { registerAdminDirectory } from '@/integrations/firebase/backend';
+import { waitForIdentity } from '@/hooks/useAuth';
 import { Eye, EyeOff, Shield, Loader2 } from 'lucide-react';
+
+// Internal Firebase account used for the password-only admin screen.
+// The admin never types this; only the password is entered in the dialog.
+const ADMIN_LOGIN_EMAIL = 'admin@advsewa.app';
 
 interface AdminLoginDialogProps {
   open: boolean;
@@ -23,37 +31,37 @@ export default function AdminLoginDialog({ open, onOpenChange }: AdminLoginDialo
     if (!password || loading) return;
     setLoading(true);
     try {
-      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-        email: 'admin@advsewa.app',
-        password,
-      });
+      const fbUser = await signInWithEmail(ADMIN_LOGIN_EMAIL, password);
 
-      if (signInError) throw signInError;
-      if (!signInData.user) throw new Error('Admin sign-in failed');
-
-      const { data: existingRole, error: roleError } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', signInData.user.id)
-        .maybeSingle();
-
-      if (roleError) throw roleError;
-      if (existingRole?.role !== 'admin') {
-        await supabase.auth.signOut();
+      // Admin access is granted only if an `admins/{uid}` document exists
+      // (created manually in the Firebase console, never from the app).
+      let isAdmin = false;
+      if (db) {
+        const adminSnap = await getDoc(doc(db, 'admins', fbUser.uid));
+        isAdmin = adminSnap.exists();
+      }
+      if (!isAdmin) {
+        await signOutFirebase();
         throw new Error('This account is not authorized for admin access');
       }
+
+      await registerAdminDirectory(fbUser.uid);
+      await waitForIdentity(fbUser.uid);
 
       toast.success('Admin login successful!');
       setPassword('');
       onOpenChange(false);
       navigate('/admin', { replace: true });
     } catch (error: unknown) {
-      try { await supabase.auth.signOut(); } catch { /* ignore cleanup errors */ }
-      const errorMessage = error instanceof Error ? error.message : 'Admin login failed';
-      if (/invalid login credentials/i.test(errorMessage)) {
-        toast.error('Invalid admin account password. Use the current password for the authorized admin account.');
+      const code = (error as { code?: string } | null)?.code ?? '';
+      const message = error instanceof Error ? error.message : 'Admin login failed';
+      if (/invalid-credential|wrong-password|user-not-found|invalid-email/i.test(code + ' ' + message)) {
+        toast.error('Invalid admin password.');
+      } else if (/too-many-requests/i.test(code + ' ' + message)) {
+        toast.error('Too many attempts. Please try again later.');
       } else {
-        toast.error(errorMessage);
+        try { await signOutFirebase(); } catch { /* ignore cleanup errors */ }
+        toast.error(message);
       }
     } finally {
       setLoading(false);

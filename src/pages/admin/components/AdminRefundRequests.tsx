@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -38,7 +38,7 @@ export function AdminRefundRequests() {
   const { data: requests, isLoading, refetch } = useQuery({
     queryKey: ['admin-refund-requests'],
     queryFn: async () => {
-      const { data: refunds, error } = await supabase
+      const { data: refunds, error } = await backend
         .from('refund_requests')
         .select('*')
         .order('created_at', { ascending: false });
@@ -49,8 +49,8 @@ export function AdminRefundRequests() {
       const userIds = [...new Set(refunds.map((r) => r.user_id))];
 
       const [{ data: orders }, { data: profiles }] = await Promise.all([
-        supabase.from('orders').select('id, order_number, price, status').in('id', orderIds),
-        supabase.from('profiles').select('user_id, full_name, phone_number').in('user_id', userIds),
+        backend.from('orders').select('id, order_number, price, status').in('id', orderIds),
+        backend.from('profiles').select('user_id, full_name, phone_number').in('user_id', userIds),
       ]);
 
       return refunds.map((r) => {
@@ -76,40 +76,40 @@ export function AdminRefundRequests() {
     setSubmitting(true);
     try {
       const now = new Date().toISOString();
-      const me = (await supabase.auth.getUser()).data.user?.id;
+      const me = (await backend.auth.getUser()).data.user?.id;
 
       if (action.type === 'approve') {
-        const { error: rErr } = await supabase
+        const { error: rErr } = await backend
           .from('refund_requests')
           .update({ status: 'approved', admin_notes: notes || null, processed_by: me, processed_at: now })
           .eq('id', action.req.id);
         if (rErr) throw rErr;
-        const { error: oErr } = await supabase
+        const { error: oErr } = await backend
           .from('orders')
           .update({ status: 'refund_approved' as never })
           .eq('id', action.req.order_id);
         if (oErr) throw oErr;
         toast.success('Refund approved');
       } else if (action.type === 'reject') {
-        const { error: rErr } = await supabase
+        const { error: rErr } = await backend
           .from('refund_requests')
           .update({ status: 'rejected', admin_notes: notes || null, processed_by: me, processed_at: now })
           .eq('id', action.req.id);
         if (rErr) throw rErr;
         // Restore order to payment_verified so admin can assign clerk
-        const { error: oErr } = await supabase
+        const { error: oErr } = await backend
           .from('orders')
           .update({ status: 'payment_verified' as never })
           .eq('id', action.req.order_id);
         if (oErr) throw oErr;
         toast.success('Refund rejected. Order is active again.');
       } else if (action.type === 'complete') {
-        const { error: rErr } = await supabase
+        const { error: rErr } = await backend
           .from('refund_requests')
           .update({ status: 'refunded', admin_notes: notes || null, processed_at: now })
           .eq('id', action.req.id);
         if (rErr) throw rErr;
-        const { error: oErr } = await supabase
+        const { error: oErr } = await backend
           .from('orders')
           .update({ status: 'refunded' as never })
           .eq('id', action.req.order_id);

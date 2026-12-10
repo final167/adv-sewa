@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
+import { ensureSeedData } from '@/integrations/firebase/seed';
+import { requestDemoOtp, verifyDemoOtp } from '@/integrations/firebase/demoOtp';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -30,11 +32,11 @@ export default function TestingDashboard() {
     queryKey: ['test-data-counts'],
     queryFn: async () => {
       const [profiles, orders, workTypes, courts, paymentSettings] = await Promise.all([
-        supabase.from('profiles').select('id, verification_status', { count: 'exact' }),
-        supabase.from('orders').select('id, status', { count: 'exact' }),
-        supabase.from('work_types').select('id, is_active', { count: 'exact' }),
-        supabase.from('courts').select('id, is_active', { count: 'exact' }),
-        supabase.from('payment_settings').select('id', { count: 'exact' }),
+        backend.from('profiles').select('id, verification_status', { count: 'exact' }),
+        backend.from('orders').select('id, status', { count: 'exact' }),
+        backend.from('work_types').select('id, is_active', { count: 'exact' }),
+        backend.from('courts').select('id, is_active', { count: 'exact' }),
+        backend.from('payment_settings').select('id', { count: 'exact' }),
       ]);
 
       return {
@@ -55,7 +57,7 @@ export default function TestingDashboard() {
   // Test: Database Connection
   const testDatabaseConnection = async (): Promise<TestResult> => {
     try {
-      const { error } = await supabase.from('profiles').select('id').limit(1);
+      const { error } = await backend.from('profiles').select('id').limit(1);
       if (error) throw error;
       return { name: 'Database Connection', status: 'pass', message: 'Connected successfully' };
     } catch (error) {
@@ -66,7 +68,7 @@ export default function TestingDashboard() {
   // Test: Work Types Exist
   const testWorkTypesExist = async (): Promise<TestResult> => {
     try {
-      const { data, error } = await supabase.from('work_types').select('id').eq('is_active', true);
+      const { data, error } = await backend.from('work_types').select('id').eq('is_active', true);
       if (error) throw error;
       if (!data?.length) {
         return { name: 'Work Types', status: 'fail', message: 'No active work types found' };
@@ -80,7 +82,7 @@ export default function TestingDashboard() {
   // Test: Courts Exist
   const testCourtsExist = async (): Promise<TestResult> => {
     try {
-      const { data, error } = await supabase.from('courts').select('id').eq('is_active', true);
+      const { data, error } = await backend.from('courts').select('id').eq('is_active', true);
       if (error) throw error;
       if (!data?.length) {
         return { name: 'Courts', status: 'fail', message: 'No active courts found' };
@@ -94,7 +96,7 @@ export default function TestingDashboard() {
   // Test: Payment Settings
   const testPaymentSettings = async (): Promise<TestResult> => {
     try {
-      const { data, error } = await supabase.from('payment_settings').select('setting_key');
+      const { data, error } = await backend.from('payment_settings').select('setting_key');
       if (error) throw error;
       
       const requiredSettings = ['upi_id', 'commission_percent'];
@@ -110,18 +112,14 @@ export default function TestingDashboard() {
     }
   };
 
-  // Test: OTP Edge Function
+  // Test: Demo OTP helper (no SMS provider is connected yet)
   const testOtpFunction = async (): Promise<TestResult> => {
     try {
-      const response = await supabase.functions.invoke('send-otp', {
-        body: { phone: '9999999999', action: 'send', role: 'advocate' }
-      });
-      
-      if (response.error) throw response.error;
-      if (!response.data?.demo_otp) {
-        return { name: 'OTP Function', status: 'fail', message: 'No demo OTP returned' };
+      const code = requestDemoOtp();
+      if (!verifyDemoOtp(code)) {
+        return { name: 'OTP Function', status: 'fail', message: 'Demo OTP did not verify' };
       }
-      return { name: 'OTP Function', status: 'pass', message: 'OTP sent successfully' };
+      return { name: 'OTP Function', status: 'pass', message: 'Demo OTP is working (no SMS provider connected)' };
     } catch (error) {
       return { name: 'OTP Function', status: 'fail', message: String(error) };
     }
@@ -130,7 +128,7 @@ export default function TestingDashboard() {
   // Test: User Roles Table
   const testUserRolesTable = async (): Promise<TestResult> => {
     try {
-      const { data, error } = await supabase.from('user_roles').select('role', { count: 'exact' });
+      const { data, error } = await backend.from('user_roles').select('role', { count: 'exact' });
       if (error) throw error;
       
       const advocateCount = data?.filter(r => r.role === 'advocate').length ?? 0;
@@ -199,42 +197,7 @@ export default function TestingDashboard() {
   // Seed demo data
   const seedDemoData = useMutation({
     mutationFn: async () => {
-      // Seed work types if none exist
-      const { data: existingWorkTypes } = await supabase.from('work_types').select('id').limit(1);
-      if (!existingWorkTypes?.length) {
-        await supabase.from('work_types').insert([
-          { name: 'Certified Copy', description: 'Get certified copies of documents', normal_price: 500, urgent_price: 800, is_active: true },
-          { name: 'Filing', description: 'File documents in court', normal_price: 300, urgent_price: 500, is_active: true },
-          { name: 'Caveat', description: 'File caveat petition', normal_price: 1000, urgent_price: 1500, is_active: true },
-          { name: 'Date Enquiry', description: 'Check case date', normal_price: 200, urgent_price: 350, is_active: true },
-        ]);
-      }
-
-      // Seed courts if none exist
-      const { data: existingCourts } = await supabase.from('courts').select('id').limit(1);
-      if (!existingCourts?.length) {
-        await supabase.from('courts').insert([
-          { name: 'Delhi High Court', code: 'DHC', court_type: 'high_court', is_active: true },
-          { name: 'Saket District Court', code: 'SDC', court_type: 'district', is_active: true },
-          { name: 'Tis Hazari Courts', code: 'THC', court_type: 'district', is_active: true },
-          { name: 'Karkardooma Courts', code: 'KKD', court_type: 'district', is_active: true },
-          { name: 'Dwarka Courts', code: 'DWK', court_type: 'district', is_active: true },
-          { name: 'Patiala House Courts', code: 'PHC', court_type: 'district', is_active: true },
-        ]);
-      }
-
-      // Seed payment settings if none exist
-      const { data: existingSettings } = await supabase.from('payment_settings').select('id').limit(1);
-      if (!existingSettings?.length) {
-        await supabase.from('payment_settings').insert([
-          { setting_key: 'upi_id', setting_value: 'advsewa@upi' },
-          { setting_key: 'bank_name', setting_value: 'State Bank of India' },
-          { setting_key: 'account_number', setting_value: '1234567890' },
-          { setting_key: 'ifsc_code', setting_value: 'SBIN0001234' },
-          { setting_key: 'account_holder', setting_value: 'Adv Sewa Services' },
-          { setting_key: 'commission_percent', setting_value: '18' },
-        ]);
-      }
+      await ensureSeedData();
     },
     onSuccess: () => {
       toast.success('Demo data seeded successfully!');

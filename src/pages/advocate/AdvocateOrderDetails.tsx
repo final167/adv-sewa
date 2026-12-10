@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { useAuth } from '@/hooks/useAuth';
 import BottomNav from '@/components/layout/BottomNav';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -48,7 +48,7 @@ export default function AdvocateOrderDetails() {
   const { data: order, isLoading } = useQuery({
     queryKey: ['advocate-order-details', orderId],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from('orders')
         .select(`
           *,
@@ -67,7 +67,7 @@ export default function AdvocateOrderDetails() {
   // Real-time subscription for this order + payment proofs
   useEffect(() => {
     if (!orderId) return;
-    const channel = supabase
+    const channel = backend
       .channel(`order-${orderId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `id=eq.${orderId}` }, () => {
         queryClient.invalidateQueries({ queryKey: ['advocate-order-details', orderId] });
@@ -76,14 +76,14 @@ export default function AdvocateOrderDetails() {
         queryClient.invalidateQueries({ queryKey: ['advocate-payment-proofs', orderId] });
       })
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => { backend.removeChannel(channel); };
   }, [orderId, queryClient]);
 
   // Fetch clerk proofs
   const { data: clerkProofs } = useQuery({
     queryKey: ['clerk-proofs', orderId],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from('order_proofs')
         .select('*')
         .eq('order_id', orderId)
@@ -98,7 +98,7 @@ export default function AdvocateOrderDetails() {
   const { data: paymentProofs } = useQuery({
     queryKey: ['advocate-payment-proofs', orderId],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from('advocate_payment_proofs')
         .select('*')
         .eq('order_id', orderId)
@@ -113,7 +113,7 @@ export default function AdvocateOrderDetails() {
   const { data: paymentSettings } = useQuery({
     queryKey: ['payment-settings'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from('payment_settings')
         .select('setting_key, setting_value');
       if (error) throw error;
@@ -174,22 +174,22 @@ export default function AdvocateOrderDetails() {
       if (!user || !orderId || selectedFiles.length === 0) return;
 
       // Delete old proofs first (replace, not accumulate)
-      await supabase.from('advocate_payment_proofs').delete().eq('order_id', orderId);
+      await backend.from('advocate_payment_proofs').delete().eq('order_id', orderId);
 
       const file = await compressImage(selectedFiles[0]);
       const fileExt = file.name.split('.').pop();
       const filePath = `${user.id}/${orderId}/payment-${Date.now()}.${fileExt}`;
 
-      const { error: uploadError } = await supabase.storage
+      const { error: uploadError } = await backend.storage
         .from('advocate-payments')
         .upload(filePath, file, { upsert: true });
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
+      const { data: { publicUrl } } = backend.storage
         .from('advocate-payments')
         .getPublicUrl(filePath);
 
-      const { error: proofError } = await supabase
+      const { error: proofError } = await backend
         .from('advocate_payment_proofs')
         .insert({
           order_id: orderId,
@@ -201,7 +201,7 @@ export default function AdvocateOrderDetails() {
       if (proofError) throw proofError;
 
       // Update order status to payment_verification_pending
-      const { error: updateError } = await supabase
+      const { error: updateError } = await backend
         .from('orders')
         .update({ status: 'payment_verification_pending' as never })
         .eq('id', orderId);
@@ -519,7 +519,8 @@ export default function AdvocateOrderDetails() {
 
         {/* Refund Section */}
         {(() => {
-          const canRequestRefund = order.status === 'payment_verified' && !order.clerk_id;
+          // Refund requests are temporarily hidden (planned for a later phase).
+          const canRequestRefund = false;
           const refundInProgress = ['refund_pending', 'refund_approved', 'refund_rejected', 'refunded'].includes(order.status);
           const clerkAssignedAndPaid = !!order.clerk_id && !refundInProgress;
 

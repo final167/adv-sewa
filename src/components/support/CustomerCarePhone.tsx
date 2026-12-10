@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Phone, Headphones } from 'lucide-react';
@@ -8,7 +8,7 @@ export function CustomerCarePhone() {
   const { data: phoneNumber } = useQuery({
     queryKey: ['customer-care-phone'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from('payment_settings')
         .select('setting_value')
         .eq('setting_key', 'customer_care_phone')

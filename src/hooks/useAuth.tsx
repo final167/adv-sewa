@@ -1,9 +1,10 @@
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { User, Session } from '@supabase/supabase-js';
+import { doc, getDoc } from 'firebase/firestore';
+import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
+import { auth, db } from '@/integrations/firebase/config';
 import { signOutFirebase } from '@/integrations/firebase/auth';
-
-type AppRole = 'advocate' | 'clerk' | 'admin';
+import { setBackendContext } from '@/integrations/firebase/backend';
+import type { AppRole } from '@/integrations/firebase/types';
 
 interface UserProfile {
   full_name: string | null;
@@ -12,9 +13,16 @@ interface UserProfile {
   avatar_url: string | null;
 }
 
+/** Minimal user shape the app pages rely on (`user.id` is the Firebase uid). */
+export interface AppUser {
+  id: string;
+  email: string | null;
+  user_metadata: { full_name?: string | null };
+}
+
 interface AuthContextType {
-  user: User | null;
-  session: Session | null;
+  user: AppUser | null;
+  session: { user: AppUser } | null;
   role: AppRole | null;
   profile: UserProfile | null;
   loading: boolean;
@@ -24,79 +32,112 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Lets login screens wait until the provider has loaded the role for a uid
+// (so route guards do not bounce a freshly signed-in admin).
+let loadedUid: string | null = null;
+const waiters = new Set<() => void>();
+
+export function waitForIdentity(uid: string, timeoutMs = 6000): Promise<void> {
+  if (loadedUid === uid) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => { waiters.delete(check); clearTimeout(timer); resolve(); };
+    const check = () => { if (loadedUid === uid) done(); };
+    const timer = setTimeout(done, timeoutMs);
+    waiters.add(check);
+  });
+}
+
+async function loadIdentity(fb: FirebaseUser): Promise<{ role: AppRole | null; profile: UserProfile | null }> {
+  if (!db) return { role: null, profile: null };
+  const [adminSnap, userSnap] = await Promise.all([
+    getDoc(doc(db, 'admins', fb.uid)).catch(() => null),
+    getDoc(doc(db, 'users', fb.uid)).catch(() => null),
+  ]);
+  const data = userSnap && userSnap.exists() ? userSnap.data() : null;
+  const isAdmin = !!adminSnap && adminSnap.exists();
+  const role: AppRole | null = isAdmin ? 'admin' : ((data?.role as AppRole | undefined) ?? null);
+  const profile: UserProfile | null = data
+    ? {
+        full_name: data.fullName ?? null,
+        phone_number: data.mobileNumber ?? '',
+        verification_status: data.verificationStatus ?? 'pending',
+        avatar_url: data.avatarUrl ?? null,
+      }
+    : null;
+  return { role, profile };
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<AppUser | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Set up auth state listener BEFORE checking session
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        if (session?.user) {
-          setLoading(true);
-          // Fetch user role and profile together
-          setTimeout(async () => {
-            const [roleResult, profileResult] = await Promise.all([
-              supabase.from('user_roles').select('role').eq('user_id', session.user.id).maybeSingle(),
-              supabase.from('profiles').select('full_name, phone_number, verification_status, avatar_url').eq('user_id', session.user.id).maybeSingle(),
-            ]);
-            setRole(roleResult.data?.role as AppRole ?? null);
-            if (profileResult.data) setProfile(profileResult.data);
-            setLoading(false);
-          }, 0);
-        } else {
-          setRole(null);
-          setProfile(null);
-          setLoading(false);
-        }
-      }
-    );
-
-    // Check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        Promise.all([
-          supabase.from('user_roles').select('role').eq('user_id', session.user.id).maybeSingle(),
-          supabase.from('profiles').select('full_name, phone_number, verification_status, avatar_url').eq('user_id', session.user.id).maybeSingle(),
-        ]).then(([roleResult, profileResult]) => {
-          setRole(roleResult.data?.role as AppRole ?? null);
-          if (profileResult.data) setProfile(profileResult.data);
-          setLoading(false);
-        });
-      } else {
+    if (!auth) {
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    const unsubscribe = onAuthStateChanged(auth, async (fb) => {
+      if (!fb) {
+        loadedUid = null;
+        setBackendContext(null, null);
+        setUser(null);
+        setRole(null);
+        setProfile(null);
         setLoading(false);
+        return;
       }
+      setLoading(true);
+      const appUser: AppUser = {
+        id: fb.uid,
+        email: fb.email,
+        user_metadata: { full_name: fb.displayName },
+      };
+      const identity = await loadIdentity(fb);
+      if (cancelled) return;
+      setBackendContext(fb.uid, identity.role);
+      setUser(appUser);
+      setRole(identity.role);
+      setProfile(identity.profile);
+      setLoading(false);
+      loadedUid = fb.uid;
+      waiters.forEach((fn) => fn());
     });
-
-    return () => subscription.unsubscribe();
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, []);
 
   const refreshProfile = async () => {
-    if (!user) return;
-    const { data } = await supabase.from('profiles').select('full_name, phone_number, verification_status, avatar_url').eq('user_id', user.id).maybeSingle();
-    if (data) setProfile(data);
+    if (!user || !db) return;
+    const snap = await getDoc(doc(db, 'users', user.id)).catch(() => null);
+    if (snap && snap.exists()) {
+      const d = snap.data();
+      setProfile({
+        full_name: d.fullName ?? null,
+        phone_number: d.mobileNumber ?? '',
+        verification_status: d.verificationStatus ?? 'pending',
+        avatar_url: d.avatarUrl ?? null,
+      });
+    }
   };
 
   const signOut = async () => {
     try { await signOutFirebase(); } catch { /* ignore */ }
-    await supabase.auth.signOut();
+    loadedUid = null;
+    setBackendContext(null, null);
     setUser(null);
-    setSession(null);
     setRole(null);
     setProfile(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, role, profile, loading, signOut, refreshProfile }}>
+    <AuthContext.Provider
+      value={{ user, session: user ? { user } : null, role, profile, loading, signOut, refreshProfile }}
+    >
       {children}
     </AuthContext.Provider>
   );

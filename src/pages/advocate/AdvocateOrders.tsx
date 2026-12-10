@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import BottomNav from '@/components/layout/BottomNav';
@@ -22,7 +22,7 @@ export default function AdvocateOrders() {
   const { data: orders, isLoading } = useQuery({
     queryKey: ['advocate-orders', user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from('orders')
         .select(`id, order_number, status, is_urgent, price, created_at, court:courts(name, code), work_type:work_types(name)`)
         .eq('advocate_id', user?.id)
@@ -36,13 +36,13 @@ export default function AdvocateOrders() {
   // Real-time subscription for advocate's orders
   useEffect(() => {
     if (!user?.id) return;
-    const channel = supabase
+    const channel = backend
       .channel('advocate-orders-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `advocate_id=eq.${user.id}` }, () => {
         queryClient.invalidateQueries({ queryKey: ['advocate-orders', user.id] });
       })
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => { backend.removeChannel(channel); };
   }, [user?.id, queryClient]);
 
   return (

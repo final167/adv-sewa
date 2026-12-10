@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
+import { deleteUser } from 'firebase/auth';
+import { doc, deleteDoc } from 'firebase/firestore';
+import { auth, db } from '@/integrations/firebase/config';
 import { useAuth } from '@/hooks/useAuth';
 import {
   AlertDialog, AlertDialogContent, AlertDialogDescription,
@@ -23,8 +25,19 @@ export function DeleteAccountDialog({ open, onOpenChange }: DeleteAccountDialogP
   const handleDelete = async () => {
     setDeleting(true);
     try {
-      const { error } = await supabase.functions.invoke('delete-account');
-      if (error) throw error;
+      const current = auth?.currentUser;
+      if (!current || !db) throw new Error('Please log in again to delete your account.');
+      try {
+        // Remove the profile first, then the login itself.
+        await deleteDoc(doc(db, 'users', current.uid));
+        await deleteUser(current);
+      } catch (err: unknown) {
+        const code = (err as { code?: string } | null)?.code ?? '';
+        if (code === 'auth/requires-recent-login') {
+          throw new Error('For security, please log out and log in again, then delete your account.');
+        }
+        throw err;
+      }
       await signOut();
       toast.success('Your account has been deleted successfully.');
       navigate('/login', { replace: true });

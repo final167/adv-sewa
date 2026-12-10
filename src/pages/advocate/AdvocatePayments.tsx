@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { useAuth } from '@/hooks/useAuth';
 import BottomNav from '@/components/layout/BottomNav';
 import { NativeHeader } from '@/components/layout/NativeHeader';
@@ -22,7 +22,7 @@ export default function AdvocatePayments() {
   const { data: orders } = useQuery({
     queryKey: ['advocate-payments', user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from('orders')
         .select(`id, order_number, status, price, commission, created_at, work_type:work_types(name)`)
         .eq('advocate_id', user?.id)
@@ -37,7 +37,7 @@ export default function AdvocatePayments() {
   const { data: paymentSettings } = useQuery({
     queryKey: ['payment-settings'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('payment_settings').select('setting_key, setting_value');
+      const { data, error } = await backend.from('payment_settings').select('setting_key, setting_value');
       if (error) throw error;
       const settingsMap: Record<string, string> = {};
       data?.forEach((s: PaymentSetting) => { settingsMap[s.setting_key] = s.setting_value; });

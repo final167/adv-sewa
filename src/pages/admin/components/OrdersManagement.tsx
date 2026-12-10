@@ -6,9 +6,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Clock, CheckCircle, AlertCircle, Eye, UserCheck, ShieldCheck, XCircle, Loader2, Image } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { toast } from 'sonner';
-import type { Database } from '@/integrations/supabase/types';
+import type { Database } from '@/integrations/firebase/types';
 import { AdminOrderDetailsDialog } from './AdminOrderDetailsDialog';
 import { getStatusInfo } from '@/lib/orderStatusConfig';
 import { useQuery } from '@tanstack/react-query';
@@ -71,7 +71,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
   const handleVerifyPayment = async (order: Order) => {
     setLoading(`verify_${order.id}`);
     try {
-      const { error } = await supabase
+      const { error } = await backend
         .from('orders')
         .update({ status: 'payment_verified' as never })
         .eq('id', order.id);
@@ -90,12 +90,12 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
     setLoading(`reject_${order.id}`);
     try {
       // Delete existing proofs so advocate can re-upload
-      await supabase
+      await backend
         .from('advocate_payment_proofs')
         .delete()
         .eq('order_id', order.id);
 
-      const { error } = await supabase
+      const { error } = await backend
         .from('orders')
         .update({ status: 'payment_failed' as never })
         .eq('id', order.id);
@@ -130,7 +130,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
 
     setLoading(orderToAssign.id);
     try {
-      const { error } = await supabase
+      const { error } = await backend
         .from('orders')
         .update({
           clerk_id: clerkToAssign.user_id,
@@ -473,7 +473,7 @@ function PaymentVerificationCard({ order, loading, onVerify, onReject, onViewPro
   const { data: paymentProofs } = useQuery({
     queryKey: ['admin-inline-payment-proofs', order.id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from('advocate_payment_proofs')
         .select('*')
         .eq('order_id', order.id)

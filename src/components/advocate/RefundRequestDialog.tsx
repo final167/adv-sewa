@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { AlertTriangle, Loader2 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { toast } from 'sonner';
 
 interface RefundRequestDialogProps {
@@ -41,14 +41,14 @@ export function RefundRequestDialog({ open, onOpenChange, orderId, userId, order
     }
     setSubmitting(true);
     try {
-      const { error: insErr } = await supabase.from('refund_requests').insert({
+      const { error: insErr } = await backend.from('refund_requests').insert({
         order_id: orderId,
         user_id: userId,
         reason: finalReason,
       });
       if (insErr) throw insErr;
 
-      const { error: updErr } = await supabase
+      const { error: updErr } = await backend
         .from('orders')
         .update({ status: 'refund_pending' as never })
         .eq('id', orderId);

@@ -1,6 +1,6 @@
  import { useState } from 'react';
  import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
- import { supabase } from '@/integrations/supabase/client';
+ import { backend } from '@/integrations/firebase/backend';
  import { useAuth } from '@/hooks/useAuth';
  import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
  import { Button } from '@/components/ui/button';
@@ -46,7 +46,7 @@
    const { data: categories } = useQuery({
      queryKey: ['ticket-categories'],
      queryFn: async () => {
-       const { data, error } = await supabase
+       const { data, error } = await backend
          .from('ticket_categories')
          .select('id, name')
          .eq('is_active', true);
@@ -58,7 +58,7 @@
    const { data: tickets, isLoading } = useQuery({
      queryKey: ['user-tickets', user?.id],
      queryFn: async () => {
-       const { data, error } = await supabase
+       const { data, error } = await backend
          .from('support_tickets')
          .select('*, category:ticket_categories(id, name)')
          .eq('user_id', user?.id)
@@ -72,7 +72,7 @@
    const { data: replies } = useQuery({
      queryKey: ['ticket-replies', selectedTicket?.id],
      queryFn: async () => {
-       const { data, error } = await supabase
+       const { data, error } = await backend
          .from('ticket_replies')
          .select('*')
          .eq('ticket_id', selectedTicket?.id)
@@ -86,7 +86,7 @@
    const createTicket = useMutation({
      mutationFn: async () => {
        if (!user) return;
-       const { error } = await supabase
+       const { error } = await backend
          .from('support_tickets')
          .insert({
            user_id: user.id,
@@ -110,7 +110,7 @@
    const addReply = useMutation({
      mutationFn: async () => {
        if (!user || !selectedTicket) return;
-       const { error } = await supabase
+       const { error } = await backend
          .from('ticket_replies')
          .insert({
            ticket_id: selectedTicket.id,

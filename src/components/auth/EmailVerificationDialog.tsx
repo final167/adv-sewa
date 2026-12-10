@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from '@/components/ui/button';
 import { Mail, Phone, RefreshCw, Headphones, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { resendVerificationEmail } from '@/integrations/firebase/resendVerification';
 
 interface Props {
@@ -27,7 +27,7 @@ export default function EmailVerificationDialog({ open, onOpenChange, email, pas
     queryKey: ['customer-care-phone'],
     enabled: open && isAdvanced,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data } = await backend
         .from('payment_settings')
         .select('setting_value')
         .eq('setting_key', 'customer_care_phone')

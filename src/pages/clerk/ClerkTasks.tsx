@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { useAuth } from '@/hooks/useAuth';
 import BottomNav from '@/components/layout/BottomNav';
 import { Button } from '@/components/ui/button';
@@ -46,7 +46,7 @@ export default function ClerkTasks() {
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ['clerk-profile', user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from('profiles')
         .select('verification_status')
         .eq('user_id', user?.id)
@@ -62,7 +62,7 @@ export default function ClerkTasks() {
   // Fetch commission rate from payment_settings
   useEffect(() => {
     const fetchCommission = async () => {
-      const { data } = await supabase
+      const { data } = await backend
         .from('payment_settings')
         .select('setting_value')
         .eq('setting_key', 'commission_percent')
@@ -84,7 +84,7 @@ export default function ClerkTasks() {
   const { data: tasks, isLoading } = useQuery({
     queryKey: ['clerk-tasks', user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from('orders')
         .select(`id, order_number, description, instructions, is_urgent, status, price, created_at, clerk_payment_received, admin_payment_proof_url, court:courts(name), work_type:work_types(name)`)
         .eq('clerk_id', user?.id)
@@ -106,7 +106,7 @@ export default function ClerkTasks() {
         updates.completed_at = new Date().toISOString();
       }
       
-      const { error } = await supabase
+      const { error } = await backend
         .from('orders')
         .update(updates)
         .eq('id', orderId);
@@ -150,16 +150,16 @@ export default function ClerkTasks() {
         const fileExt = file.name.split('.').pop();
         const filePath = `${selectedTask.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`;
 
-        const { error: uploadError } = await supabase.storage
+        const { error: uploadError } = await backend.storage
           .from('proofs')
           .upload(filePath, file);
         if (uploadError) throw uploadError;
 
-        const { data: { publicUrl } } = supabase.storage
+        const { data: { publicUrl } } = backend.storage
           .from('proofs')
           .getPublicUrl(filePath);
 
-        const { error: proofError } = await supabase
+        const { error: proofError } = await backend
           .from('order_proofs')
           .insert({
             order_id: selectedTask.id,

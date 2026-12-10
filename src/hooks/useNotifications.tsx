@@ -1,6 +1,6 @@
  import { useEffect } from 'react';
  import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
- import { supabase } from '@/integrations/supabase/client';
+ import { backend } from '@/integrations/firebase/backend';
  import { useAuth } from '@/hooks/useAuth';
  import { toast } from 'sonner';
  
@@ -21,7 +21,7 @@
    const { data: notifications, isLoading } = useQuery({
      queryKey: ['notifications', user?.id],
      queryFn: async () => {
-       const { data, error } = await supabase
+       const { data, error } = await backend
          .from('notifications')
          .select('*')
          .eq('user_id', user?.id)
@@ -37,7 +37,7 @@
  
    const markAsRead = useMutation({
      mutationFn: async (notificationId: string) => {
-       const { error } = await supabase
+       const { error } = await backend
          .from('notifications')
          .update({ is_read: true })
          .eq('id', notificationId);
@@ -51,7 +51,7 @@
    const markAllAsRead = useMutation({
      mutationFn: async () => {
        if (!user) return;
-       const { error } = await supabase
+       const { error } = await backend
          .from('notifications')
          .update({ is_read: true })
          .eq('user_id', user.id)
@@ -67,7 +67,7 @@
    useEffect(() => {
      if (!user?.id) return;
  
-     const channel = supabase
+     const channel = backend
        .channel(`notifications-${user.id}`)
        .on(
          'postgres_changes',
@@ -88,7 +88,7 @@
        .subscribe();
  
      return () => {
-       supabase.removeChannel(channel);
+       backend.removeChannel(channel);
      };
    }, [user?.id, queryClient]);
  

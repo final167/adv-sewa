@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +17,7 @@ import {
   XCircle, UserCheck, Building2, Briefcase, Phone, Hash
 } from 'lucide-react';
 import { format } from 'date-fns';
-import type { Database } from '@/integrations/supabase/types';
+import type { Database } from '@/integrations/firebase/types';
 import { getStatusInfo } from '@/lib/orderStatusConfig';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
@@ -66,7 +66,7 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
   // Real-time subscription for this specific order
   useEffect(() => {
     if (!order?.id || !open) return;
-    const channel = supabase
+    const channel = backend
       .channel(`admin-order-detail-${order.id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `id=eq.${order.id}` }, () => {
         queryClient.invalidateQueries({ queryKey: ['admin-order-live', order.id] });
@@ -79,14 +79,14 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
         queryClient.invalidateQueries({ queryKey: ['admin-clerk-proofs', order.id] });
       })
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => { backend.removeChannel(channel); };
   }, [order?.id, open, queryClient, onRefresh]);
 
   // Fetch live order data
   const { data: liveOrder } = useQuery({
     queryKey: ['admin-order-live', order?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from('orders')
         .select('*, court:courts(name), work_type:work_types(name)')
         .eq('id', order!.id)
@@ -101,7 +101,7 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
   const { data: clerkProofs } = useQuery({
     queryKey: ['admin-clerk-proofs', order?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from('order_proofs').select('*').eq('order_id', order!.id).order('created_at', { ascending: false });
+      const { data, error } = await backend.from('order_proofs').select('*').eq('order_id', order!.id).order('created_at', { ascending: false });
       if (error) throw error;
       return data;
     },
@@ -112,7 +112,7 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
   const { data: paymentProofs } = useQuery({
     queryKey: ['admin-payment-proofs', order?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from('advocate_payment_proofs').select('*').eq('order_id', order!.id).order('created_at', { ascending: false });
+      const { data, error } = await backend.from('advocate_payment_proofs').select('*').eq('order_id', order!.id).order('created_at', { ascending: false });
       if (error) throw error;
       return data;
     },
@@ -123,10 +123,10 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
   const { data: verifiedClerks } = useQuery({
     queryKey: ['verified-clerks-for-assign'],
     queryFn: async () => {
-      const { data: clerkRoles } = await supabase.from('user_roles').select('user_id').eq('role', 'clerk');
+      const { data: clerkRoles } = await backend.from('user_roles').select('user_id').eq('role', 'clerk');
       if (!clerkRoles?.length) return [];
       const clerkIds = clerkRoles.map(r => r.user_id);
-      const { data: profiles } = await supabase.from('profiles').select('user_id, full_name, phone_number, verification_status').in('user_id', clerkIds).eq('verification_status', 'verified');
+      const { data: profiles } = await backend.from('profiles').select('user_id, full_name, phone_number, verification_status').in('user_id', clerkIds).eq('verification_status', 'verified');
       return profiles || [];
     },
     enabled: open,
@@ -148,7 +148,7 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
   const handleAction = async (action: string, updateData: Record<string, unknown>) => {
     setLoading(action);
     try {
-      const { error } = await supabase.from('orders').update(updateData).eq('id', currentOrder.id);
+      const { error } = await backend.from('orders').update(updateData).eq('id', currentOrder.id);
       if (error) throw error;
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
       queryClient.invalidateQueries({ queryKey: ['admin-order-live', currentOrder.id] });
@@ -171,8 +171,8 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
   const handleRejectPayment = async () => {
     setLoading('reject');
     try {
-      await supabase.from('advocate_payment_proofs').delete().eq('order_id', currentOrder.id);
-      const { error } = await supabase.from('orders').update({ status: 'payment_failed' as never }).eq('id', currentOrder.id);
+      await backend.from('advocate_payment_proofs').delete().eq('order_id', currentOrder.id);
+      const { error } = await backend.from('orders').update({ status: 'payment_failed' as never }).eq('id', currentOrder.id);
       if (error) throw error;
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
       queryClient.invalidateQueries({ queryKey: ['admin-payment-proofs', currentOrder.id] });
@@ -208,9 +208,9 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
     setUploadingAdminProof(true);
     try {
       const filePath = `admin-clerk-proofs/${currentOrder.id}/${Date.now()}.${file.name.split('.').pop()}`;
-      const { error: uploadError } = await supabase.storage.from('admin-assets').upload(filePath, file);
+      const { error: uploadError } = await backend.storage.from('admin-assets').upload(filePath, file);
       if (uploadError) throw uploadError;
-      const { data: { publicUrl } } = supabase.storage.from('admin-assets').getPublicUrl(filePath);
+      const { data: { publicUrl } } = backend.storage.from('admin-assets').getPublicUrl(filePath);
       await handleAction('admin_proof', { admin_payment_proof_url: publicUrl });
       toast.success('Clerk payment proof uploaded');
     } catch (err: unknown) { toast.error(err instanceof Error ? err.message : 'Upload failed'); }

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { useAuth } from '@/hooks/useAuth';
 import BottomNav from '@/components/layout/BottomNav';
 import { NativeHeader } from '@/components/layout/NativeHeader';
@@ -20,7 +20,7 @@ export default function ClerkHome() {
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ['profile', user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from('profiles').select('*').eq('user_id', user?.id).maybeSingle();
+      const { data, error } = await backend.from('profiles').select('*').eq('user_id', user?.id).maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -49,7 +49,7 @@ export default function ClerkHome() {
     try {
       const updates: Record<string, unknown> = { contact_number: contact };
       if (fullName.trim() && fullName.trim() !== profile?.full_name) updates.full_name = fullName.trim();
-      const { error } = await supabase.from('profiles').update(updates as never).eq('user_id', user.id);
+      const { error } = await backend.from('profiles').update(updates as never).eq('user_id', user.id);
       if (error) throw error;
       toast.success('Profile updated successfully');
       queryClient.invalidateQueries({ queryKey: ['profile', user.id] });
@@ -63,10 +63,10 @@ export default function ClerkHome() {
   const { data: stats, isLoading } = useQuery({
     queryKey: ['clerk-stats', user?.id],
     queryFn: async () => {
-      const { data: assigned } = await supabase
+      const { data: assigned } = await backend
         .from('orders').select('id', { count: 'exact' })
         .eq('clerk_id', user?.id).in('status', ['assigned', 'in_process']);
-      const { data: completed } = await supabase
+      const { data: completed } = await backend
         .from('orders').select('id', { count: 'exact' })
         .eq('clerk_id', user?.id).in('status', ['completed', 'proof_uploaded', 'payment_initiated', 'payment_received']);
       return { pending: assigned?.length || 0, completed: completed?.length || 0 };

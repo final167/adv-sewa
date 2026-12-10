@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { useAuth } from '@/hooks/useAuth';
 import BottomNav from '@/components/layout/BottomNav';
 import { NativeHeader } from '@/components/layout/NativeHeader';
@@ -48,7 +48,7 @@ export default function AdvocateHome() {
   const { data: profile } = useQuery({
     queryKey: ['advocate-profile', user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from('profiles')
         .select('verification_status, first_order_discount_used, contact_number, phone_number')
         .eq('user_id', user?.id)
@@ -68,7 +68,7 @@ export default function AdvocateHome() {
   const { data: qrCodeUrl } = useQuery({
     queryKey: ['payment-qr-code'],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data } = await backend
         .from('payment_settings')
         .select('setting_value')
         .eq('setting_key', 'qr_code_url')
@@ -79,7 +79,7 @@ export default function AdvocateHome() {
 
   useEffect(() => {
     const fetchCommission = async () => {
-      const { data } = await supabase
+      const { data } = await backend
         .from('payment_settings')
         .select('setting_value')
         .eq('setting_key', 'commission_percent')
@@ -94,7 +94,7 @@ export default function AdvocateHome() {
   const { data: courts } = useQuery({
     queryKey: ['courts'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('courts').select('*').order('court_type', { ascending: false });
+      const { data, error } = await backend.from('courts').select('*').order('court_type', { ascending: false });
       if (error) throw error;
       return data;
     },
@@ -103,7 +103,7 @@ export default function AdvocateHome() {
   const { data: workTypes } = useQuery({
     queryKey: ['workTypes'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('work_types').select('*').order('name');
+      const { data, error } = await backend.from('work_types').select('*').order('name');
       if (error) throw error;
       return data;
     },
@@ -194,7 +194,7 @@ export default function AdvocateHome() {
     setSubmittingPayment(true);
     try {
       // Step 1: Create the order
-      const { data: orderData, error: orderError } = await supabase
+      const { data: orderData, error: orderError } = await backend
         .from('orders')
         .insert({
           advocate_id: user.id,
@@ -218,7 +218,7 @@ export default function AdvocateHome() {
 
       // Persist contact number on profile for future prefill
       if (profile?.contact_number !== contactNumber.trim()) {
-        await supabase.from('profiles').update({ contact_number: contactNumber.trim() } as never).eq('user_id', user.id);
+        await backend.from('profiles').update({ contact_number: contactNumber.trim() } as never).eq('user_id', user.id);
       }
 
 
@@ -227,17 +227,17 @@ export default function AdvocateHome() {
       const fileExt = compressedFile.name.split('.').pop();
       const filePath = `${user.id}/${orderData.id}/payment-${Date.now()}.${fileExt}`;
 
-      const { error: uploadError } = await supabase.storage
+      const { error: uploadError } = await backend.storage
         .from('advocate-payments')
         .upload(filePath, compressedFile, { upsert: true });
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
+      const { data: { publicUrl } } = backend.storage
         .from('advocate-payments')
         .getPublicUrl(filePath);
 
       // Step 3: Save proof record
-      const { error: proofError } = await supabase
+      const { error: proofError } = await backend
         .from('advocate_payment_proofs')
         .insert({
           order_id: orderData.id,
@@ -251,7 +251,7 @@ export default function AdvocateHome() {
 
       // Step 4: Apply first order discount if applicable
       if (canGetDiscount) {
-        await supabase.from('profiles').update({ first_order_discount_used: true }).eq('user_id', user.id);
+        await backend.from('profiles').update({ first_order_discount_used: true }).eq('user_id', user.id);
       }
 
       setPaymentSubmitted(true);

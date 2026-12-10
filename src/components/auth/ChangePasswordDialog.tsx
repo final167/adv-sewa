@@ -11,7 +11,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
+import { updatePassword } from 'firebase/auth';
+import { auth } from '@/integrations/firebase/config';
 import { Loader2, Lock, ShieldCheck } from 'lucide-react';
 
 type Step = 'request' | 'verify' | 'newPassword' | 'success';
@@ -101,10 +102,17 @@ export default function ChangePasswordDialog({
 
     setLoading(true);
     try {
-      const { error } = await supabase.auth.updateUser({
-        password: pwd,
-      });
-      if (error) throw error;
+      const current = auth?.currentUser;
+      if (!current) throw new Error('Please log in again to change your password.');
+      try {
+        await updatePassword(current, pwd);
+      } catch (err: unknown) {
+        const code = (err as { code?: string } | null)?.code ?? '';
+        if (code === 'auth/requires-recent-login') {
+          throw new Error('For security, please log out and log in again, then change your password.');
+        }
+        throw err;
+      }
 
       toast.success('Password changed successfully');
       setStep('success');

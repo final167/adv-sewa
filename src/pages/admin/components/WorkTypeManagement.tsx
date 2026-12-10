@@ -7,7 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Plus, Edit, IndianRupee } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/integrations/firebase/backend';
 import { toast } from 'sonner';
 
 interface WorkType {
@@ -76,7 +76,7 @@ export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementP
       };
 
       if (editingType) {
-        const { error } = await supabase
+        const { error } = await backend
           .from('work_types')
           .update(data)
           .eq('id', editingType.id);
@@ -84,7 +84,7 @@ export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementP
         if (error) throw error;
         toast.success('Work type updated');
       } else {
-        const { error } = await supabase
+        const { error } = await backend
           .from('work_types')
           .insert([data]);
 
@@ -104,7 +104,7 @@ export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementP
 
   const toggleActive = async (workType: WorkType) => {
     try {
-      const { error } = await supabase
+      const { error } = await backend
         .from('work_types')
         .update({ is_active: !workType.is_active })
         .eq('id', workType.id);

@@ -1,6 +1,6 @@
  import { useState, useRef, useEffect } from 'react';
  import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
- import { supabase } from '@/integrations/supabase/client';
+ import { backend } from '@/integrations/firebase/backend';
  import { useAuth } from '@/hooks/useAuth';
  import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
  import { Button } from '@/components/ui/button';
@@ -33,7 +33,7 @@
    const { data: paymentDetails, isLoading } = useQuery({
      queryKey: ['clerk-payment-details', targetClerkId],
      queryFn: async () => {
-       const { data, error } = await supabase
+       const { data, error } = await backend
          .from('clerk_payment_details')
          .select('*')
          .eq('clerk_id', targetClerkId)
@@ -62,7 +62,7 @@
        
        if (paymentDetails) {
          // Update existing
-         const { error } = await supabase
+         const { error } = await backend
            .from('clerk_payment_details')
            .update({
              account_holder_name: formData.account_holder_name || null,
@@ -74,7 +74,7 @@
          if (error) throw error;
        } else {
          // Insert new
-         const { error } = await supabase
+         const { error } = await backend
            .from('clerk_payment_details')
            .insert({
              clerk_id: targetClerkId,
@@ -110,33 +110,34 @@
        if (formData.qr_image_url) {
          const existingPath = formData.qr_image_url.split('/clerk-payment-qr/')[1]?.split('?')[0];
          if (existingPath) {
-           await supabase.storage.from('clerk-payment-qr').remove([existingPath]);
+           await backend.storage.from('clerk-payment-qr').remove([existingPath]);
          }
        }
  
        const fileExt = file.name.split('.').pop();
        const filePath = `${targetClerkId}/qr-code.${fileExt}`;
  
-       const { error: uploadError } = await supabase.storage
+       const { error: uploadError } = await backend.storage
          .from('clerk-payment-qr')
          .upload(filePath, file, { upsert: true });
  
        if (uploadError) throw uploadError;
  
-       const { data: { publicUrl } } = supabase.storage
+       const { data: { publicUrl } } = backend.storage
          .from('clerk-payment-qr')
          .getPublicUrl(filePath);
  
-       const urlWithCacheBuster = `${publicUrl}?t=${Date.now()}`;
+       // Images are stored inline (data URL), so no cache-buster suffix.
+       const urlWithCacheBuster = publicUrl;
  
        // Update or insert payment details with QR URL
        if (paymentDetails) {
-         await supabase
+         await backend
            .from('clerk_payment_details')
            .update({ qr_image_url: urlWithCacheBuster })
            .eq('clerk_id', targetClerkId);
        } else {
-         await supabase
+         await backend
            .from('clerk_payment_details')
            .insert({ clerk_id: targetClerkId, qr_image_url: urlWithCacheBuster });
        }
@@ -160,11 +161,11 @@
        if (formData.qr_image_url) {
          const existingPath = formData.qr_image_url.split('/clerk-payment-qr/')[1]?.split('?')[0];
          if (existingPath) {
-           await supabase.storage.from('clerk-payment-qr').remove([existingPath]);
+           await backend.storage.from('clerk-payment-qr').remove([existingPath]);
          }
        }
  
-       await supabase
+       await backend
          .from('clerk_payment_details')
          .update({ qr_image_url: null })
          .eq('clerk_id', targetClerkId);
