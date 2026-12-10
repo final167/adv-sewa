@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { CreditCard, Building2, QrCode, Percent, Save, Upload, Loader2, Trash2, Phone } from 'lucide-react';
 import { backend } from '@/integrations/firebase/backend';
 import { toast } from 'sonner';
+import { useAdminGate } from '@/components/admin/AdminPasswordGate';
 
 interface PaymentSetting {
   id: string;
@@ -20,6 +21,7 @@ interface PaymentSettingsProps {
 export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const { confirmAdmin, gateDialog } = useAdminGate();
   const [uploadingQr, setUploadingQr] = useState(false);
   const [settings, setSettings] = useState<Record<string, string>>({
     upi_id: '',
@@ -69,6 +71,7 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
       toast.error('Please upload an image file');
       return;
     }
+    if (!(await confirmAdmin())) return;
 
     setUploadingQr(true);
     try {
@@ -118,6 +121,7 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
   };
 
   const handleRemoveQr = async () => {
+    if (!(await confirmAdmin())) return;
     setUploadingQr(true);
     try {
       // Remove from storage
@@ -146,6 +150,7 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
   };
 
   const handleSave = async () => {
+    if (!(await confirmAdmin())) return;
     setSaving(true);
     try {
       // Update each setting except qr_code_url (handled separately)
@@ -184,6 +189,7 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
 
   return (
     <div className="space-y-4">
+      {gateDialog}
       {/* Customer Care Phone */}
       <Card>
         <CardHeader>

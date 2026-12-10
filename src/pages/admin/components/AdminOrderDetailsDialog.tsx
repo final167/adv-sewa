@@ -19,6 +19,7 @@ import {
 import { format } from 'date-fns';
 import type { Database } from '@/integrations/firebase/types';
 import { getStatusInfo } from '@/lib/orderStatusConfig';
+import { useAdminGate } from '@/components/admin/AdminPasswordGate';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
 
@@ -58,6 +59,7 @@ interface AdminOrderDetailsDialogProps {
 export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }: AdminOrderDetailsDialogProps) {
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState<string | null>(null);
+  const { confirmAdmin, gateDialog } = useAdminGate();
   const [proofViewerOpen, setProofViewerOpen] = useState(false);
   const [viewingProofUrl, setViewingProofUrl] = useState<string | null>(null);
   const [uploadingAdminProof, setUploadingAdminProof] = useState(false);
@@ -146,6 +148,7 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
 
   // Actions
   const handleAction = async (action: string, updateData: Record<string, unknown>) => {
+    if (!(await confirmAdmin())) return false;
     setLoading(action);
     try {
       const { error } = await backend.from('orders').update(updateData).eq('id', currentOrder.id);
@@ -169,6 +172,7 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
   };
 
   const handleRejectPayment = async () => {
+    if (!(await confirmAdmin())) { setConfirmAction(null); return; }
     setLoading('reject');
     try {
       await backend.from('advocate_payment_proofs').delete().eq('order_id', currentOrder.id);
@@ -205,6 +209,7 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
   const handleAdminProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!(await confirmAdmin())) return;
     setUploadingAdminProof(true);
     try {
       const filePath = `admin-clerk-proofs/${currentOrder.id}/${Date.now()}.${file.name.split('.').pop()}`;
@@ -221,6 +226,7 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
 
   return (
     <>
+      {gateDialog}
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>

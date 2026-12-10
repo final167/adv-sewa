@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Check, X, ExternalLink, User, Eye, ShieldCheck, ShieldX, ShieldAlert, Phone } from 'lucide-react';
 import { backend } from '@/integrations/firebase/backend';
 import { toast } from 'sonner';
+import { useAdminGate } from '@/components/admin/AdminPasswordGate';
 
 interface Profile {
   id: string;
@@ -31,9 +32,11 @@ interface UserVerificationProps {
 
 export function UserVerification({ advocates, clerks, onRefresh }: UserVerificationProps) {
   const [loading, setLoading] = useState<string | null>(null);
+  const { confirmAdmin, gateDialog } = useAdminGate();
   const [viewingDocument, setViewingDocument] = useState<{ url: string; name: string } | null>(null);
 
   const handleVerification = async (userId: string, status: 'verified' | 'rejected') => {
+    if (!(await confirmAdmin())) return;
     setLoading(userId);
     try {
       const { error } = await backend
@@ -199,6 +202,7 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
 
   return (
     <div className="space-y-4">
+      {gateDialog}
       <Card>
         <CardHeader>
           <CardTitle className="text-lg">User Verification</CardTitle>

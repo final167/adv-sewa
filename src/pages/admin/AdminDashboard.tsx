@@ -1,15 +1,22 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Shield, LogOut, Users, FileText, Settings, RefreshCw, CreditCard, Smartphone, Monitor } from 'lucide-react';
+import { Shield, LogOut, RefreshCw, Smartphone, Monitor } from 'lucide-react';
 import { backend } from '@/integrations/firebase/backend';
 import { AdminStats } from './components/AdminStats';
 import { UserVerification } from './components/UserVerification';
 import { OrdersManagement } from './components/OrdersManagement';
 import { WorkTypeManagement } from './components/WorkTypeManagement';
 import { PaymentSettings } from './components/PaymentSettings';
+import { CourtManagement, type Court } from './components/CourtManagement';
+import { OrderDesk } from './components/OrderDesk';
+import { ClerkPayouts } from './components/ClerkPayouts';
+import { lockAdminEdits } from '@/components/admin/AdminPasswordGate';
+import {
+  AWAITING_PAYMENT_CHECK, AWAITING_CLERK, IN_PROGRESS, WORK_DONE_REVIEW, CLOSED, PAYOUT_READY, PAID_BY_ADVOCATE, clerkPayout,
+} from '@/lib/orderMoney';
 import { NativeHeader } from '@/components/layout/NativeHeader';
 import { ensureSeedData } from '@/integrations/firebase/seed';
 import type { Database } from '@/integrations/firebase/types';
@@ -38,9 +45,12 @@ export default function AdminDashboard() {
   const [clerks, setClerks] = useState<Profile[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [workTypes, setWorkTypes] = useState<WorkType[]>([]);
+  const [courts, setCourts] = useState<Court[]>([]);
+  const [tab, setTab] = useState('overview');
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [viewMode, setViewMode] = useState<'mobile' | 'desktop'>(() => {
     if (typeof window === 'undefined') return 'mobile';
-    return (localStorage.getItem('admin_view_mode') as 'mobile' | 'desktop') || 'mobile';
+    return (localStorage.getItem('admin_view_mode') as 'mobile' | 'desktop') || (window.innerWidth >= 1024 ? 'desktop' : 'mobile');
   });
 
   useEffect(() => {
@@ -51,8 +61,9 @@ export default function AdminDashboard() {
   const containerCls = isDesktop ? 'max-w-7xl mx-auto px-6 py-6' : 'max-w-[420px] mx-auto px-4 py-4';
 
 
-  const fetchData = async () => {
-    setLoading(true);
+  // silent = refresh in the background without the spinner
+  const fetchData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const { data: roles } = await backend.from('user_roles').select('user_id, role');
       const advocateIds = roles?.filter(r => r.role === 'advocate').map(r => r.user_id) || [];
@@ -80,6 +91,8 @@ export default function AdminDashboard() {
       }
       const { data: workTypesData } = await backend.from('work_types').select('*').order('name');
       if (workTypesData) setWorkTypes(workTypesData);
+      const { data: courtsData } = await backend.from('courts').select('*').order('name');
+      if (courtsData) setCourts(courtsData as unknown as Court[]);
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {
@@ -87,38 +100,46 @@ export default function AdminDashboard() {
     }
   };
 
-  useEffect(() => { fetchData(); }, []);
-
   // Real-time subscription for orders and payment proofs
   // Add starter courts / work types / settings the first time an admin opens the panel.
   useEffect(() => {
-    ensureSeedData().then(() => fetchData());
+    ensureSeedData().catch(() => undefined).finally(() => fetchData());
   }, []);
 
+  // Live updates: any change in these tables refreshes the screen after a short pause
   useEffect(() => {
-    const ordersChannel = backend
-      .channel('admin-orders-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
-        fetchData();
-      })
-      .subscribe();
-    const proofsChannel = backend
-      .channel('admin-proofs-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'advocate_payment_proofs' }, () => {
-        fetchData();
-      })
-      .subscribe();
+    const scheduleRefresh = () => {
+      if (refreshTimer.current) clearTimeout(refreshTimer.current);
+      refreshTimer.current = setTimeout(() => fetchData(true), 500);
+    };
+    let channel = backend.channel('admin-live');
+    for (const table of ['orders', 'advocate_payment_proofs', 'profiles', 'courts', 'work_types']) {
+      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleRefresh);
+    }
+    channel.subscribe();
     return () => {
-      backend.removeChannel(ordersChannel);
-      backend.removeChannel(proofsChannel);
+      if (refreshTimer.current) clearTimeout(refreshTimer.current);
+      backend.removeChannel(channel);
     };
   }, []);
 
+  const inGroup = (o: Order, group: string[]) => group.includes(o.status);
+  const dueOrders = orders.filter(o => inGroup(o, PAYOUT_READY) && !!o.clerk_id && !o.clerk_payment_received);
+  const paidOrders = orders.filter(o => inGroup(o, PAID_BY_ADVOCATE));
   const stats = {
-    totalAdvocates: advocates.length, totalClerks: clerks.length,
+    totalAdvocates: advocates.length,
+    totalClerks: clerks.length,
     pendingVerifications: [...advocates, ...clerks].filter(u => u.verification_status === 'pending').length,
-    pendingOrders: orders.filter(o => o.status === 'pending').length,
-    completedOrders: orders.filter(o => ['completed', 'payment_initiated', 'payment_received'].includes(o.status)).length
+    toVerifyPayments: orders.filter(o => inGroup(o, AWAITING_PAYMENT_CHECK)).length,
+    awaitingClerk: orders.filter(o => inGroup(o, AWAITING_CLERK)).length,
+    inProgress: orders.filter(o => inGroup(o, IN_PROGRESS)).length,
+    toReview: orders.filter(o => inGroup(o, WORK_DONE_REVIEW)).length,
+    payoutsDueCount: dueOrders.length,
+    payoutsDueAmount: dueOrders.reduce((sum, o) => sum + clerkPayout(o), 0),
+    completedOrders: orders.filter(o => inGroup(o, CLOSED)).length,
+    totalOrders: orders.length,
+    revenue: paidOrders.reduce((sum, o) => sum + Number(o.price || 0), 0),
+    platformFee: paidOrders.reduce((sum, o) => sum + Number(o.platform_fee || 0), 0),
   };
 
   return (
@@ -140,10 +161,10 @@ export default function AdminDashboard() {
             >
               {isDesktop ? <Smartphone className="w-5 h-5" /> : <Monitor className="w-5 h-5" />}
             </Button>
-            <Button variant="ghost" size="icon" onClick={fetchData} disabled={loading} className="text-primary-foreground hover:bg-primary-foreground/10">
+            <Button variant="ghost" size="icon" onClick={() => fetchData()} disabled={loading} className="text-primary-foreground hover:bg-primary-foreground/10">
               <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
             </Button>
-            <Button variant="ghost" size="icon" onClick={async () => { await signOut(); navigate('/login', { replace: true }); }} className="text-primary-foreground hover:bg-primary-foreground/10">
+            <Button variant="ghost" size="icon" onClick={async () => { lockAdminEdits(); await signOut(); navigate('/login', { replace: true }); }} className="text-primary-foreground hover:bg-primary-foreground/10">
               <LogOut className="w-5 h-5" />
             </Button>
           </>
@@ -152,20 +173,33 @@ export default function AdminDashboard() {
 
       <div className={containerCls}>
 
-        <Tabs defaultValue="overview" className="w-full">
-          <TabsList className="grid w-full grid-cols-5 mb-4 h-10 rounded-2xl">
-            <TabsTrigger value="overview" className="text-[10px] px-1 rounded-xl">Home</TabsTrigger>
-            <TabsTrigger value="users" className="text-[10px] px-1 rounded-xl"><Users className="w-3 h-3 mr-0.5" />Users</TabsTrigger>
-            <TabsTrigger value="orders" className="text-[10px] px-1 rounded-xl"><FileText className="w-3 h-3 mr-0.5" />Orders</TabsTrigger>
-            <TabsTrigger value="settings" className="text-[10px] px-1 rounded-xl"><Settings className="w-3 h-3 mr-0.5" />Cfg</TabsTrigger>
-            <TabsTrigger value="payments" className="text-[10px] px-1 rounded-xl"><CreditCard className="w-3 h-3 mr-0.5" />Pay</TabsTrigger>
+        <Tabs value={tab} onValueChange={setTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-6 mb-4 h-10 rounded-2xl">
+            <TabsTrigger value="overview" className="text-xs px-1 rounded-xl">Home</TabsTrigger>
+            <TabsTrigger value="desk" className="text-xs px-1 rounded-xl">Desk</TabsTrigger>
+            <TabsTrigger value="orders" className="text-xs px-1 rounded-xl">Orders</TabsTrigger>
+            <TabsTrigger value="payouts" className="text-xs px-1 rounded-xl">Payouts</TabsTrigger>
+            <TabsTrigger value="users" className="text-xs px-1 rounded-xl">Users</TabsTrigger>
+            <TabsTrigger value="setup" className="text-xs px-1 rounded-xl">Setup</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="overview"><AdminStats stats={stats} /></TabsContent>
-          <TabsContent value="users"><UserVerification advocates={advocates} clerks={clerks} onRefresh={fetchData} /></TabsContent>
-          <TabsContent value="orders"><OrdersManagement orders={orders} clerks={clerks} onRefresh={fetchData} /></TabsContent>
-          <TabsContent value="settings"><WorkTypeManagement workTypes={workTypes} onRefresh={fetchData} /></TabsContent>
-          <TabsContent value="payments"><PaymentSettings onRefresh={fetchData} /></TabsContent>
+          <TabsContent value="overview"><AdminStats stats={stats} onNavigate={setTab} /></TabsContent>
+          <TabsContent value="desk"><OrderDesk orders={orders} onRefresh={() => fetchData(true)} /></TabsContent>
+          <TabsContent value="orders"><OrdersManagement orders={orders} clerks={clerks} onRefresh={() => fetchData(true)} /></TabsContent>
+          <TabsContent value="payouts"><ClerkPayouts clerks={clerks} orders={orders} onRefresh={() => fetchData(true)} /></TabsContent>
+          <TabsContent value="users"><UserVerification advocates={advocates} clerks={clerks} onRefresh={() => fetchData(true)} /></TabsContent>
+          <TabsContent value="setup">
+            <Tabs defaultValue="prices" className="w-full">
+              <TabsList className="grid w-full grid-cols-3 mb-4 h-9 rounded-2xl">
+                <TabsTrigger value="prices" className="text-xs px-1 rounded-xl">Prices</TabsTrigger>
+                <TabsTrigger value="courts" className="text-xs px-1 rounded-xl">Courts</TabsTrigger>
+                <TabsTrigger value="payment" className="text-xs px-1 rounded-xl">My payment</TabsTrigger>
+              </TabsList>
+              <TabsContent value="prices"><WorkTypeManagement workTypes={workTypes} onRefresh={() => fetchData(true)} /></TabsContent>
+              <TabsContent value="courts"><CourtManagement courts={courts} onRefresh={() => fetchData(true)} /></TabsContent>
+              <TabsContent value="payment"><PaymentSettings onRefresh={() => fetchData(true)} /></TabsContent>
+            </Tabs>
+          </TabsContent>
         </Tabs>
       </div>
     </div>

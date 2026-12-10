@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Plus, Edit, IndianRupee } from 'lucide-react';
 import { backend } from '@/integrations/firebase/backend';
 import { toast } from 'sonner';
+import { useAdminGate } from '@/components/admin/AdminPasswordGate';
 
 interface WorkType {
   id: string;
@@ -26,6 +27,7 @@ interface WorkTypeManagementProps {
 
 export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementProps) {
   const [loading, setLoading] = useState(false);
+  const { confirmAdmin, gateDialog } = useAdminGate();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingType, setEditingType] = useState<WorkType | null>(null);
   const [formData, setFormData] = useState({
@@ -64,6 +66,7 @@ export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementP
       toast.error('Name is required');
       return;
     }
+    if (!(await confirmAdmin())) return;
 
     setLoading(true);
     try {
@@ -103,6 +106,7 @@ export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementP
   };
 
   const toggleActive = async (workType: WorkType) => {
+    if (!(await confirmAdmin())) return;
     try {
       const { error } = await backend
         .from('work_types')
@@ -119,6 +123,7 @@ export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementP
 
   return (
     <div className="space-y-4">
+      {gateDialog}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-lg">Work Types & Pricing</CardTitle>
