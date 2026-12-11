@@ -149,7 +149,11 @@ export default function AdvocateProfile() {
       const { error: uploadError } = await backend.storage.from('clerk-ids').upload(filePath, file);
       if (uploadError) throw uploadError;
       const { data: { publicUrl } } = backend.storage.from('clerk-ids').getPublicUrl(filePath);
-      await updateProfile.mutateAsync({ clerk_id_url: publicUrl, verification_status: 'pending' });
+      // Only send the status when it really changes (a rejected user re-submitting)
+      await updateProfile.mutateAsync({
+        clerk_id_url: publicUrl,
+        ...(profile?.verification_status && profile.verification_status !== 'pending' ? { verification_status: 'pending' } : {}),
+      });
       toast.success('ID uploaded! Verification pending.');
     } catch (error: unknown) { toast.error(error instanceof Error ? error.message : 'Upload failed'); }
     finally { setUploading(null); }

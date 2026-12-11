@@ -9,7 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { AnimatedCard } from '@/components/ui/animated-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Loader2, FileText, ChevronRight, RotateCcw } from 'lucide-react';
+import { Loader2, FileText, ChevronRight, RotateCcw, Info } from 'lucide-react';
 import { format } from 'date-fns';
 import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner';
 import { getStatusInfo } from '@/lib/orderStatusConfig';
@@ -50,6 +50,15 @@ export default function AdvocateOrders() {
       <NativeHeader title="My Orders" subtitle="Track your court work requests" />
       <div className="px-4 py-4 max-w-[420px] mx-auto space-y-4">
         <PendingPaymentBanner />
+
+        {orders?.some(order => order.status === 'payment_verification_pending') && (
+          <div className="flex items-start gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3">
+            <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+            <p className="text-sm">
+              Your order is placed. We will contact you after your payment is verified.
+            </p>
+          </div>
+        )}
 
         {isLoading ? (
           <div className="flex items-center justify-center py-16">

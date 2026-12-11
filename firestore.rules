@@ -38,8 +38,12 @@ service cloud.firestore {
       allow create: if isOwner(uid)
         && request.resource.data.role in ['advocate', 'clerk']
         && !('verificationStatus' in request.resource.data);
+      // The owner may edit their own profile. They may never change their role or mark
+      // themselves verified; the only status they can set is "pending" (re-submitting an ID).
       allow update: if isAdmin()
-        || (isOwner(uid) && !changed().hasAny(['role', 'verificationStatus', 'uid']));
+        || (isOwner(uid) && !changed().hasAny(['role', 'uid'])
+            && (!changed().hasAny(['verificationStatus'])
+                || request.resource.data.verificationStatus == 'pending'));
       allow delete: if isOwner(uid) || isAdmin();
     }
 
@@ -133,6 +137,11 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow create: if isAdmin() && request.resource.data.actor_id == request.auth.uid;
       allow update, delete: if false;
+    }
+
+    match /court_types/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
     }
 
     match /courts/{id} {

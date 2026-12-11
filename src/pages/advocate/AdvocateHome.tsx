@@ -17,6 +17,7 @@ import { Building2, FileText, AlertCircle, ChevronRight, Loader2, Gift, QrCode, 
 import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner';
 import { UrgentSupportMessage } from '@/components/advocate/UrgentSupportMessage';
 import { CustomerCarePhone } from '@/components/support/CustomerCarePhone';
+import { useCourtTypes } from '@/lib/courtTypes';
 import { Disclaimer } from '@/components/legal/Disclaimer';
 
 type CreateStep = 'request' | 'confirm' | 'payment';
@@ -94,6 +95,8 @@ export default function AdvocateHome() {
     fetchCommission();
   }, []);
 
+  const { data: courtTypes } = useCourtTypes();
+
   const { data: courts } = useQuery({
     queryKey: ['courts'],
     queryFn: async () => {
@@ -135,11 +138,18 @@ export default function AdvocateHome() {
     }
   }, [courtType]);
 
-  const filteredCourts = courts?.filter(c => {
-    if (courtType === 'high_court') return c.court_type === 'high_court';
-    if (courtType === 'district_court') return c.court_type === 'district_court';
-    return false;
-  });
+  // Court type -> courts of that type -> work types meant for that court type
+  const filteredCourts = courts?.filter(c => !!courtType && c.is_active !== false && c.court_type === courtType);
+  const visibleWorkTypes = workTypes?.filter(w =>
+    !!courtType && w.is_active !== false && (!w.court_types?.length || w.court_types.includes(courtType)));
+
+  // If the chosen work type does not belong to the chosen court type, clear it
+  useEffect(() => {
+    if (selectedWorkType && visibleWorkTypes && !visibleWorkTypes.some(w => w.id === selectedWorkType)) {
+      setSelectedWorkType('');
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courtType, workTypes]);
 
   const selectedCourtData = courts?.find(c => c.id === selectedCourt);
   const selectedWorkTypeData = workTypes?.find(w => w.id === selectedWorkType);
@@ -339,8 +349,9 @@ export default function AdvocateHome() {
                   <Select value={courtType} onValueChange={setCourtType}>
                     <SelectTrigger><SelectValue placeholder="Select court type" /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="high_court">High Court</SelectItem>
-                      <SelectItem value="district_court">District Court</SelectItem>
+                      {courtTypes?.map(t => (
+                        <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -362,10 +373,10 @@ export default function AdvocateHome() {
 
                 <div className="space-y-2">
                   <Label className="text-[13px]">Work Type</Label>
-                  <Select value={selectedWorkType} onValueChange={setSelectedWorkType}>
-                    <SelectTrigger><SelectValue placeholder="Choose work type" /></SelectTrigger>
+                  <Select value={selectedWorkType} onValueChange={setSelectedWorkType} disabled={!selectedCourt}>
+                    <SelectTrigger><SelectValue placeholder={selectedCourt ? 'Choose work type' : 'Select court first'} /></SelectTrigger>
                     <SelectContent>
-                      {workTypes?.map(work => (
+                      {visibleWorkTypes?.map(work => (
                         <SelectItem key={work.id} value={work.id}>
                           <div className="flex justify-between items-center w-full">
                             <span>{work.name}</span>

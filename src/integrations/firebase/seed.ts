@@ -3,6 +3,7 @@
 // to call repeatedly. Existing documents are never changed or deleted.
 
 import { backend } from './backend';
+import { DEFAULT_COURT_TYPES } from '@/lib/courtTypes';
 
 const COURTS = [
   { name: 'Delhi High Court', code: 'DHC', court_type: 'high_court', address: 'Sher Shah Road, New Delhi' },
@@ -48,6 +49,12 @@ export function ensureSeedData(): Promise<void> {
 }
 
 async function runSeed() {
+  // Court types (Supreme Court, High Court, District Court, NCLT). Adds only the ones that are missing.
+  const { data: types } = await backend.from('court_types').select('id');
+  const haveTypes = new Set((types ?? []).map((t: { id: string }) => t.id));
+  const missingTypes = DEFAULT_COURT_TYPES.filter((t) => !haveTypes.has(t.id));
+  if (missingTypes.length) await backend.from('court_types').insert(missingTypes);
+
   const { data: courts } = await backend.from('courts').select('id').limit(1);
   if (!courts?.length) {
     await backend.from('courts').insert(COURTS.map((c) => ({ ...c, is_active: true })));

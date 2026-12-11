@@ -11,6 +11,7 @@ import { backend } from '@/integrations/firebase/backend';
 import { toast } from 'sonner';
 import { useAdminGate } from '@/components/admin/AdminPasswordGate';
 import { logActivity } from '@/lib/activityLog';
+import { useCourtTypes, courtTypeLabel } from '@/lib/courtTypes';
 
 interface WorkType {
   id: string;
@@ -19,6 +20,7 @@ interface WorkType {
   normal_price: number;
   urgent_price: number;
   is_active: boolean;
+  court_types?: string[] | null;
 }
 
 interface WorkTypeManagementProps {
@@ -29,6 +31,7 @@ interface WorkTypeManagementProps {
 export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementProps) {
   const [loading, setLoading] = useState(false);
   const { confirmAdmin, gateDialog } = useAdminGate();
+  const { data: courtTypes } = useCourtTypes(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingType, setEditingType] = useState<WorkType | null>(null);
   const [formData, setFormData] = useState({
@@ -36,7 +39,8 @@ export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementP
     description: '',
     normal_price: '',
     urgent_price: '',
-    is_active: true
+    is_active: true,
+    court_types: [] as string[]
   });
 
   const resetForm = () => {
@@ -45,7 +49,8 @@ export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementP
       description: '',
       normal_price: '',
       urgent_price: '',
-      is_active: true
+      is_active: true,
+      court_types: []
     });
     setEditingType(null);
   };
@@ -57,7 +62,8 @@ export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementP
       description: workType.description || '',
       normal_price: workType.normal_price.toString(),
       urgent_price: workType.urgent_price.toString(),
-      is_active: workType.is_active
+      is_active: workType.is_active,
+      court_types: workType.court_types ?? []
     });
     setDialogOpen(true);
   };
@@ -76,7 +82,8 @@ export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementP
         description: formData.description.trim() || null,
         normal_price: parseFloat(formData.normal_price) || 0,
         urgent_price: parseFloat(formData.urgent_price) || 0,
-        is_active: formData.is_active
+        is_active: formData.is_active,
+        court_types: formData.court_types
       };
 
       if (editingType) {
@@ -192,6 +199,32 @@ export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementP
                   </div>
                 </div>
 
+                <div>
+                  <Label>Shown for these court types</Label>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {courtTypes?.map(t => {
+                      const on = formData.court_types.includes(t.id);
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => setFormData(prev => ({
+                            ...prev,
+                            court_types: on ? prev.court_types.filter(x => x !== t.id) : [...prev.court_types, t.id],
+                          }))}
+                          className={`px-3 py-1 rounded-full border text-sm ${on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-foreground'}`}
+                        >
+                          {t.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Tap to choose. If none is chosen, this work shows for every court type.
+                  </p>
+                </div>
+
                 <div className="flex items-center justify-between">
                   <Label htmlFor="is_active">Active</Label>
                   <Switch
@@ -234,6 +267,9 @@ export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementP
                           {workType.description}
                         </p>
                       )}
+                      <p className="text-xs text-muted-foreground">
+                        For: {workType.court_types?.length ? workType.court_types.map(k => courtTypeLabel(courtTypes, k)).join(', ') : 'All court types'}
+                      </p>
                     </div>
                     <Button
                       size="icon"

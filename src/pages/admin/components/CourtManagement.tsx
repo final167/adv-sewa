@@ -10,6 +10,8 @@ import { Plus, Edit, Building2 } from 'lucide-react';
 import { backend } from '@/integrations/firebase/backend';
 import { toast } from 'sonner';
 import { useAdminGate } from '@/components/admin/AdminPasswordGate';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCourtTypes, courtTypeLabel, slugifyCourtType, COURT_TYPES_KEY } from '@/lib/courtTypes';
 import { logActivity } from '@/lib/activityLog';
 
 export interface Court {
@@ -26,15 +28,16 @@ interface CourtManagementProps {
   onRefresh: () => void;
 }
 
-const COURT_TYPES = [
-  { value: 'high_court', label: 'High Court' },
-  { value: 'district_court', label: 'District Court' },
-];
-
 const emptyForm = { name: '', code: '', court_type: 'district_court', address: '', is_active: true };
 
 export function CourtManagement({ courts, onRefresh }: CourtManagementProps) {
   const { confirmAdmin, gateDialog } = useAdminGate();
+  const queryClient = useQueryClient();
+  const { data: courtTypes } = useCourtTypes(true);
+  const [typeDialogOpen, setTypeDialogOpen] = useState(false);
+  const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
+  const [typeName, setTypeName] = useState('');
+  const [typeSaving, setTypeSaving] = useState(false);
   const [loading, setLoading] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Court | null>(null);
@@ -52,6 +55,50 @@ export function CourtManagement({ courts, onRefresh }: CourtManagementProps) {
       is_active: court.is_active,
     });
     setDialogOpen(true);
+  };
+
+  const saveType = async () => {
+    const name = typeName.trim();
+    if (!name) { toast.error('Type name is required'); return; }
+    if (!(await confirmAdmin())) return;
+    setTypeSaving(true);
+    try {
+      if (editingTypeId) {
+        const { error } = await backend.from('court_types').update({ name }).eq('id', editingTypeId);
+        if (error) throw error;
+        void logActivity('court_type_renamed', `Court type renamed to "${name}"`, { type: 'court_type', id: editingTypeId });
+      } else {
+        const id = slugifyCourtType(name);
+        if (!id) { toast.error('Please use letters or numbers in the name'); return; }
+        if (courtTypes?.some(t => t.id === id)) { toast.error('This court type already exists'); return; }
+        const { error } = await backend.from('court_types').insert({
+          id, name, is_active: true, sort_order: (courtTypes?.length ?? 0) + 1,
+        });
+        if (error) throw error;
+        void logActivity('court_type_added', `Court type "${name}" added`, { type: 'court_type', id });
+      }
+      toast.success('Court type saved');
+      setTypeDialogOpen(false);
+      setEditingTypeId(null);
+      setTypeName('');
+      await queryClient.invalidateQueries({ queryKey: COURT_TYPES_KEY });
+    } catch {
+      toast.error('Could not save court type');
+    } finally {
+      setTypeSaving(false);
+    }
+  };
+
+  const toggleType = async (id: string, name: string, active: boolean) => {
+    if (!(await confirmAdmin())) return;
+    try {
+      const { error } = await backend.from('court_types').update({ is_active: !active }).eq('id', id);
+      if (error) throw error;
+      void logActivity('court_type_toggled', `Court type "${name}" ${active ? 'disabled' : 'enabled'}`, { type: 'court_type', id });
+      await queryClient.invalidateQueries({ queryKey: COURT_TYPES_KEY });
+    } catch {
+      toast.error('Could not update court type');
+    }
   };
 
   const handleSubmit = async () => {
@@ -105,6 +152,46 @@ export function CourtManagement({ courts, onRefresh }: CourtManagementProps) {
       {gateDialog}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-lg">Court types</CardTitle>
+          <Button size="sm" onClick={() => { setEditingTypeId(null); setTypeName(''); setTypeDialogOpen(true); }}>
+            <Plus className="w-4 h-4 mr-1" />Add
+          </Button>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <p className="text-xs text-muted-foreground">
+            Advocates first pick a court type (for example Supreme Court, High Court, District Court, NCLT), then a court of that type.
+          </p>
+          {courtTypes?.map(t => (
+            <div key={t.id} className={`flex items-center justify-between p-2 rounded-lg border ${t.is_active === false ? 'opacity-60' : ''}`}>
+              <span className="font-medium text-sm">{t.name}</span>
+              <div className="flex items-center gap-1">
+                <Button size="icon" variant="ghost" onClick={() => { setEditingTypeId(t.id); setTypeName(t.name); setTypeDialogOpen(true); }}>
+                  <Edit className="w-4 h-4" />
+                </Button>
+                <Switch checked={t.is_active !== false} onCheckedChange={() => toggleType(t.id, t.name, t.is_active !== false)} />
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Dialog open={typeDialogOpen} onOpenChange={setTypeDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingTypeId ? 'Rename court type' : 'Add court type'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div>
+              <Label htmlFor="court_type_name">Name</Label>
+              <Input id="court_type_name" value={typeName} onChange={(e) => setTypeName(e.target.value)} placeholder="e.g. Tribunal" />
+            </div>
+            <Button className="w-full" onClick={saveType} disabled={typeSaving}>Save</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-lg">Courts</CardTitle>
           <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetForm(); }}>
             <DialogTrigger asChild>
@@ -133,7 +220,9 @@ export function CourtManagement({ courts, onRefresh }: CourtManagementProps) {
                     <Select value={formData.court_type} onValueChange={(v) => setFormData(p => ({ ...p, court_type: v }))}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        {COURT_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+                        {courtTypes?.filter(t => t.is_active !== false || t.id === formData.court_type).map(t => (
+                          <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -172,7 +261,7 @@ export function CourtManagement({ courts, onRefresh }: CourtManagementProps) {
                         {court.code && <span className="text-xs text-muted-foreground">({court.code})</span>}
                       </h4>
                       <p className="text-sm text-muted-foreground">
-                        {COURT_TYPES.find(t => t.value === court.court_type)?.label || 'Court'}
+                        {courtTypeLabel(courtTypes, court.court_type)}
                         {court.address ? ` • ${court.address}` : ''}
                       </p>
                     </div>
