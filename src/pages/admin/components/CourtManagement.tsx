@@ -21,16 +21,18 @@ export interface Court {
   court_type: string | null;
   address: string | null;
   is_active: boolean;
+  work_type_ids?: string[] | null;
 }
 
 interface CourtManagementProps {
   courts: Court[];
+  workTypes: { id: string; name: string; is_active: boolean }[];
   onRefresh: () => void;
 }
 
-const emptyForm = { name: '', code: '', court_type: 'district_court', address: '', is_active: true };
+const emptyForm = { name: '', code: '', court_type: 'district_court', address: '', is_active: true, work_type_ids: [] as string[] };
 
-export function CourtManagement({ courts, onRefresh }: CourtManagementProps) {
+export function CourtManagement({ courts, workTypes, onRefresh }: CourtManagementProps) {
   const { confirmAdmin, gateDialog } = useAdminGate();
   const queryClient = useQueryClient();
   const { data: courtTypes } = useCourtTypes(true);
@@ -53,6 +55,7 @@ export function CourtManagement({ courts, onRefresh }: CourtManagementProps) {
       court_type: court.court_type || 'district_court',
       address: court.address || '',
       is_active: court.is_active,
+      work_type_ids: court.work_type_ids ?? [],
     });
     setDialogOpen(true);
   };
@@ -112,6 +115,7 @@ export function CourtManagement({ courts, onRefresh }: CourtManagementProps) {
         court_type: formData.court_type,
         address: formData.address.trim() || null,
         is_active: formData.is_active,
+        work_type_ids: formData.work_type_ids,
       };
       if (editing) {
         const { error } = await backend.from('courts').update(data).eq('id', editing.id);
@@ -233,6 +237,31 @@ export function CourtManagement({ courts, onRefresh }: CourtManagementProps) {
                     onChange={(e) => setFormData(p => ({ ...p, address: e.target.value }))}
                     placeholder="Area, city" />
                 </div>
+                <div>
+                  <Label>Work types offered at this court</Label>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {workTypes.filter(w => w.is_active).map(w => {
+                      const on = formData.work_type_ids.includes(w.id);
+                      return (
+                        <button
+                          key={w.id}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => setFormData(p => ({
+                            ...p,
+                            work_type_ids: on ? p.work_type_ids.filter(x => x !== w.id) : [...p.work_type_ids, w.id],
+                          }))}
+                          className={`px-3 py-1 rounded-full border text-sm ${on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-foreground'}`}
+                        >
+                          {w.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Tap to choose. If none is chosen, this court shows the work types set for its court type.
+                  </p>
+                </div>
                 <div className="flex items-center justify-between">
                   <Label htmlFor="court_active">Active (advocates can pick it)</Label>
                   <Switch id="court_active" checked={formData.is_active}
@@ -263,6 +292,7 @@ export function CourtManagement({ courts, onRefresh }: CourtManagementProps) {
                       <p className="text-sm text-muted-foreground">
                         {courtTypeLabel(courtTypes, court.court_type)}
                         {court.address ? ` • ${court.address}` : ''}
+                        {court.work_type_ids?.length ? ` • ${court.work_type_ids.length} work types` : ''}
                       </p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">

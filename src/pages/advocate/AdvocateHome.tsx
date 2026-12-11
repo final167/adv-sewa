@@ -115,7 +115,11 @@ export default function AdvocateHome() {
     },
   });
 
-  useEffect(() => { setSelectedCourt(''); }, [courtType]);
+  // Changing the court type clears the court and work type (unless "Order again" is filling them in)
+  useEffect(() => {
+    setSelectedCourt('');
+    if (!pendingCourtRef.current) setSelectedWorkType('');
+  }, [courtType]);
 
   // "Order again" from My Orders: pre-fill the form from the earlier order
   useEffect(() => {
@@ -140,16 +144,22 @@ export default function AdvocateHome() {
 
   // Court type -> courts of that type -> work types meant for that court type
   const filteredCourts = courts?.filter(c => !!courtType && c.is_active !== false && c.court_type === courtType);
+  // The chosen court decides the work types. If the admin listed work types for that court, show
+  // exactly those; otherwise fall back to the work types set for its court type.
+  const offeredHere: string[] = courts?.find(c => c.id === selectedCourt)?.work_type_ids ?? [];
   const visibleWorkTypes = workTypes?.filter(w =>
-    !!courtType && w.is_active !== false && (!w.court_types?.length || w.court_types.includes(courtType)));
+    !!selectedCourt && w.is_active !== false &&
+    (offeredHere.length
+      ? offeredHere.includes(w.id)
+      : (!w.court_types?.length || w.court_types.includes(courtType))));
 
-  // If the chosen work type does not belong to the chosen court type, clear it
+  // If the chosen work type is not offered at the chosen court, clear it
   useEffect(() => {
-    if (selectedWorkType && visibleWorkTypes && !visibleWorkTypes.some(w => w.id === selectedWorkType)) {
+    if (selectedCourt && selectedWorkType && workTypes && !visibleWorkTypes?.some(w => w.id === selectedWorkType)) {
       setSelectedWorkType('');
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courtType, workTypes]);
+  }, [courtType, selectedCourt, workTypes, courts]);
 
   const selectedCourtData = courts?.find(c => c.id === selectedCourt);
   const selectedWorkTypeData = workTypes?.find(w => w.id === selectedWorkType);

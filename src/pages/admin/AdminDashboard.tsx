@@ -253,7 +253,7 @@ export default function AdminDashboard() {
                 <TabsTrigger value="log" className="text-xs px-1 rounded-xl">Log</TabsTrigger>
               </TabsList>
               <TabsContent value="prices"><WorkTypeManagement workTypes={workTypes} onRefresh={() => fetchData(true)} /></TabsContent>
-              <TabsContent value="courts"><CourtManagement courts={courts} onRefresh={() => fetchData(true)} /></TabsContent>
+              <TabsContent value="courts"><CourtManagement courts={courts} workTypes={workTypes} onRefresh={() => fetchData(true)} /></TabsContent>
               <TabsContent value="payment"><PaymentSettings onRefresh={() => fetchData(true)} /></TabsContent>
               <TabsContent value="log"><ActivityLog /></TabsContent>
             </Tabs>
