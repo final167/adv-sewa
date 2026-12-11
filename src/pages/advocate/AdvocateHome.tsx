@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { backend } from '@/integrations/firebase/backend';
 import { useAuth } from '@/hooks/useAuth';
@@ -25,8 +25,11 @@ const FIRST_ORDER_DISCOUNT = 0.20;
 
 export default function AdvocateHome() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const pendingCourtRef = useRef<string | null>(null);
   const { user } = useAuth();
   const [step, setStep] = useState<CreateStep>('request');
+  const submittingRef = useRef(false);
   const [courtType, setCourtType] = useState<string>('');
   const [selectedCourt, setSelectedCourt] = useState<string>('');
   const [selectedWorkType, setSelectedWorkType] = useState<string>('');
@@ -111,6 +114,27 @@ export default function AdvocateHome() {
 
   useEffect(() => { setSelectedCourt(''); }, [courtType]);
 
+  // "Order again" from My Orders: pre-fill the form from the earlier order
+  useEffect(() => {
+    const re = (location.state as { reorder?: { court_id?: string; court_type?: string; work_type_id?: string; is_urgent?: boolean; description?: string } } | null)?.reorder;
+    if (!re) return;
+    pendingCourtRef.current = re.court_id ?? null;
+    setCourtType(re.court_type || '');
+    setSelectedWorkType(re.work_type_id || '');
+    setIsUrgent(!!re.is_urgent);
+    setDescription(re.description || '');
+    window.history.replaceState({}, '');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Runs after the reset above, so the re-ordered court is not wiped
+  useEffect(() => {
+    if (pendingCourtRef.current) {
+      setSelectedCourt(pendingCourtRef.current);
+      pendingCourtRef.current = null;
+    }
+  }, [courtType]);
+
   const filteredCourts = courts?.filter(c => {
     if (courtType === 'high_court') return c.court_type === 'high_court';
     if (courtType === 'district_court') return c.court_type === 'district_court';
@@ -191,8 +215,15 @@ export default function AdvocateHome() {
       toast.error('Please complete payment and upload screenshot to continue.');
       return;
     }
+    // Block a second tap right away (state updates are too slow to stop a fast double tap)
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmittingPayment(true);
+    let createdOrderId: string | null = null;
     try {
+      // Prepare the screenshot first, so a bad image never leaves an order without proof
+      const compressedFile = await compressImage(screenshotFile);
+
       // Step 1: Create the order
       const { data: orderData, error: orderError } = await backend
         .from('orders')
@@ -215,6 +246,7 @@ export default function AdvocateHome() {
         .single();
 
       if (orderError) throw orderError;
+      createdOrderId = orderData.id;
 
       // Persist contact number on profile for future prefill
       if (profile?.contact_number !== contactNumber.trim()) {
@@ -223,7 +255,6 @@ export default function AdvocateHome() {
 
 
       // Step 2: Upload compressed screenshot
-      const compressedFile = await compressImage(screenshotFile);
       const fileExt = compressedFile.name.split('.').pop();
       const filePath = `${user.id}/${orderData.id}/payment-${Date.now()}.${fileExt}`;
 
@@ -257,9 +288,15 @@ export default function AdvocateHome() {
       setPaymentSubmitted(true);
       toast.success('Payment submitted successfully!');
     } catch (error) {
+      // If the order was created but the proof could not be saved, do not leave it
+      // waiting for verification with no proof: move it back to "payment pending".
+      if (createdOrderId) {
+        await backend.from('orders').update({ status: 'payment_pending' as never }).eq('id', createdOrderId);
+      }
       const msg = error instanceof Error ? error.message : 'Failed to submit payment';
-      toast.error(msg);
+      toast.error(createdOrderId ? `${msg}. Your order is saved. Please upload the payment proof again from Orders.` : msg);
     } finally {
+      submittingRef.current = false;
       setSubmittingPayment(false);
     }
   };

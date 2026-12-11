@@ -9,7 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { AnimatedCard } from '@/components/ui/animated-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Loader2, FileText, ChevronRight } from 'lucide-react';
+import { Loader2, FileText, ChevronRight, RotateCcw } from 'lucide-react';
 import { format } from 'date-fns';
 import { PendingPaymentBanner } from '@/components/advocate/PendingPaymentBanner';
 import { getStatusInfo } from '@/lib/orderStatusConfig';
@@ -24,7 +24,7 @@ export default function AdvocateOrders() {
     queryFn: async () => {
       const { data, error } = await backend
         .from('orders')
-        .select(`id, order_number, status, is_urgent, price, created_at, court:courts(name, code), work_type:work_types(name)`)
+        .select(`id, order_number, status, is_urgent, price, created_at, court_id, work_type_id, description, court:courts(name, code, court_type), work_type:work_types(name)`)
         .eq('advocate_id', user?.id)
         .order('created_at', { ascending: false });
       if (error) throw error;
@@ -115,7 +115,29 @@ export default function AdvocateOrders() {
                         )}
                       </div>
 
-                      <div className="flex justify-end mt-3 pt-3 border-t border-border">
+                      <div className="flex justify-end gap-1 mt-3 pt-3 border-t border-border">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-[13px] h-8 px-2"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate('/advocate', {
+                              state: {
+                                reorder: {
+                                  court_id: order.court_id,
+                                  court_type: order.court?.court_type ?? '',
+                                  work_type_id: order.work_type_id,
+                                  is_urgent: !!order.is_urgent,
+                                  description: order.description ?? '',
+                                },
+                              },
+                            });
+                          }}
+                        >
+                          <RotateCcw className="w-3.5 h-3.5 mr-1" />
+                          Order again
+                        </Button>
                         <Button variant="ghost" size="sm" className="text-primary text-[13px] h-8 px-2">
                           View Details
                           <ChevronRight className="w-4 h-4 ml-0.5" />

@@ -19,6 +19,8 @@ import { UrgentSupportMessage } from '@/components/advocate/UrgentSupportMessage
 import { CustomerCarePhone } from '@/components/support/CustomerCarePhone';
 import { Disclaimer } from '@/components/legal/Disclaimer';
 import { RefundRequestDialog } from '@/components/advocate/RefundRequestDialog';
+import { OrderTimeline } from '@/components/order/OrderTimeline';
+import { ClerkRatingCard } from '@/components/order/ClerkRatingCard';
 
 interface PaymentSetting {
   setting_key: string;
@@ -357,6 +359,20 @@ export default function AdvocateOrderDetails() {
             )}
           </CardContent>
         </Card>
+
+        <OrderTimeline
+          status={order.status}
+          createdAt={order.created_at}
+          assignedAt={order.assigned_at}
+          completedAt={order.completed_at}
+        />
+
+        <ClerkRatingCard
+          orderId={order.id}
+          advocateId={order.advocate_id}
+          clerkId={order.clerk_id ?? null}
+          status={order.status}
+        />
 
         {/* Clerk Work Proof Section */}
         <Card>

@@ -57,9 +57,31 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // A notification may be created only when the sender is an admin, when the
+    // receiver is an admin, or when both sender and receiver belong to the
+    // order that the notification is about (advocate <-> clerk of that order).
+    function notifyAllowed() {
+      let n = request.resource.data;
+      return isAdmin()
+        || exists(/databases/$(database)/documents/adminDirectory/$(n.user_id))
+        || ('order_id' in n.data
+            && exists(/databases/$(database)/documents/orders/$(n.data.order_id))
+            && (get(/databases/$(database)/documents/orders/$(n.data.order_id)).data.advocate_id == request.auth.uid
+                || get(/databases/$(database)/documents/orders/$(n.data.order_id)).data.get('clerk_id', null) == request.auth.uid)
+            && (get(/databases/$(database)/documents/orders/$(n.data.order_id)).data.advocate_id == n.user_id
+                || get(/databases/$(database)/documents/orders/$(n.data.order_id)).data.get('clerk_id', null) == n.user_id));
+    }
+
     match /notifications/{id} {
       allow read: if signedIn() && resource.data.user_id == request.auth.uid;
-      allow create: if signedIn() && request.resource.data.user_id is string;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['user_id', 'type', 'title', 'message', 'data', 'is_read', 'created_at'])
+        && request.resource.data.user_id is string
+        && request.resource.data.is_read == false
+        && request.resource.data.title is string && request.resource.data.title.size() <= 200
+        && request.resource.data.message is string && request.resource.data.message.size() <= 600
+        && request.resource.data.data is map
+        && notifyAllowed();
       allow update: if signedIn() && resource.data.user_id == request.auth.uid
         && changed().hasOnly(['is_read']);
       allow delete: if signedIn() && resource.data.user_id == request.auth.uid;
@@ -92,6 +114,18 @@ service cloud.firestore {
     // Admin-to-Clerk payout details: only that clerk and admins.
     match /clerk_payment_details/{clerkId} {
       allow read, write: if isAdmin() || isOwner(clerkId);
+    }
+
+    // One rating per order (document id = order id), written by the order's advocate.
+    match /order_ratings/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.advocate_id == request.auth.uid);
+      allow create: if signedIn()
+        && id == request.resource.data.order_id
+        && request.resource.data.advocate_id == request.auth.uid
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.order_id)).data.advocate_id == request.auth.uid;
+      allow update, delete: if isAdmin();
     }
 
     match /courts/{id} {
