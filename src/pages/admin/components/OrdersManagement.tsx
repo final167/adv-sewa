@@ -12,6 +12,7 @@ import type { Database } from '@/integrations/firebase/types';
 import { AdminOrderDetailsDialog } from './AdminOrderDetailsDialog';
 import { getStatusInfo } from '@/lib/orderStatusConfig';
 import { useQuery } from '@tanstack/react-query';
+import { logActivity } from '@/lib/activityLog';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
 
@@ -76,6 +77,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
         .update({ status: 'payment_verified' as never })
         .eq('id', order.id);
       if (error) throw error;
+      void logActivity('order_verify', `Order ${order.order_number}: payment verified`, { type: 'order', id: order.id });
       toast.success('Payment verified successfully');
       onRefresh();
     } catch {
@@ -100,6 +102,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
         .update({ status: 'payment_failed' as never })
         .eq('id', order.id);
       if (error) throw error;
+      void logActivity('order_reject', `Order ${order.order_number}: payment rejected`, { type: 'order', id: order.id });
       toast.success('Payment rejected. Advocate can re-upload.');
       onRefresh();
     } catch {
@@ -141,6 +144,7 @@ export function OrdersManagement({ orders, clerks, onRefresh }: OrdersManagement
 
       if (error) throw error;
 
+      void logActivity('order_assign', `Order ${orderToAssign.order_number}: assigned to ${clerkToAssign.full_name || clerkToAssign.user_id}`, { type: 'order', id: orderToAssign.id });
       toast.success('Clerk assigned successfully');
       setConfirmDialogOpen(false);
       setOrderToAssign(null);

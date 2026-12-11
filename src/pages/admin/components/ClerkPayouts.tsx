@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Copy, Pencil, Phone } from 'lucide-react';
+import { Copy, Pencil, Phone, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { backend } from '@/integrations/firebase/backend';
 import { ClerkPaymentDetails } from '@/components/clerk/ClerkPaymentDetails';
@@ -73,6 +73,16 @@ export function ClerkPayouts({ clerks, orders, onRefresh }: ClerkPayoutsProps) {
     },
   });
 
+  // Average advocate rating per clerk
+  const { data: ratingRows } = useQuery({
+    queryKey: ['admin-clerk-ratings'],
+    queryFn: async () => {
+      const { data, error } = await backend.from('order_ratings').select('clerk_id, rating');
+      if (error) throw error;
+      return (data ?? []) as unknown as { clerk_id: string; rating: number }[];
+    },
+  });
+
   // Live update when a clerk changes their bank details
   useEffect(() => {
     const channel = backend
@@ -91,11 +101,12 @@ export function ClerkPayouts({ clerks, orders, onRefresh }: ClerkPayoutsProps) {
     return {
       clerk,
       bank: bankRows?.find(b => b.clerk_id === clerk.user_id),
+      ratings: (ratingRows ?? []).filter(r => r.clerk_id === clerk.user_id).map(r => Number(r.rating)),
       due,
       dueAmount: due.reduce((s, o) => s + clerkPayout(o), 0),
       paidAmount: paid.reduce((s, o) => s + clerkPayout(o), 0),
     };
-  }).sort((a, b) => b.dueAmount - a.dueAmount), [clerks, orders, bankRows]);
+  }).sort((a, b) => b.dueAmount - a.dueAmount), [clerks, orders, bankRows, ratingRows]);
 
   const totalDue = summary.reduce((s, r) => s + r.dueAmount, 0);
 
@@ -112,11 +123,17 @@ export function ClerkPayouts({ clerks, orders, onRefresh }: ClerkPayoutsProps) {
           {summary.length === 0 && (
             <p className="text-center text-muted-foreground py-8">No clerks yet.</p>
           )}
-          {summary.map(({ clerk, bank, due, dueAmount, paidAmount }) => (
+          {summary.map(({ clerk, bank, ratings, due, dueAmount, paidAmount }) => (
             <div key={clerk.user_id} className="p-3 rounded-lg border space-y-2">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h4 className="font-medium truncate">{clerk.full_name || 'Unnamed clerk'}</h4>
+                  {ratings.length > 0 && (
+                    <p className="text-xs flex items-center gap-1 text-amber-600">
+                      <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                      {(ratings.reduce((a, r) => a + r, 0) / ratings.length).toFixed(1)} ({ratings.length})
+                    </p>
+                  )}
                   <a href={`tel:${clerk.phone_number}`} className="text-xs text-muted-foreground flex items-center gap-1">
                     <Phone className="w-3 h-3" />{clerk.phone_number}
                   </a>

@@ -7,6 +7,7 @@ import { CreditCard, Building2, QrCode, Percent, Save, Upload, Loader2, Trash2, 
 import { backend } from '@/integrations/firebase/backend';
 import { toast } from 'sonner';
 import { useAdminGate } from '@/components/admin/AdminPasswordGate';
+import { logActivity } from '@/lib/activityLog';
 
 interface PaymentSetting {
   id: string;
@@ -164,6 +165,7 @@ export function PaymentSettings({ onRefresh }: PaymentSettingsProps) {
         if (error) throw error;
       }
 
+      void logActivity('payment_settings_saved', 'Payment settings saved (UPI, bank, commission or phone)', { type: 'payment_settings' });
       toast.success('Payment settings saved');
       onRefresh();
     } catch (error) {

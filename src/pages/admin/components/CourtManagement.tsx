@@ -10,6 +10,7 @@ import { Plus, Edit, Building2 } from 'lucide-react';
 import { backend } from '@/integrations/firebase/backend';
 import { toast } from 'sonner';
 import { useAdminGate } from '@/components/admin/AdminPasswordGate';
+import { logActivity } from '@/lib/activityLog';
 
 export interface Court {
   id: string;
@@ -68,10 +69,12 @@ export function CourtManagement({ courts, onRefresh }: CourtManagementProps) {
       if (editing) {
         const { error } = await backend.from('courts').update(data).eq('id', editing.id);
         if (error) throw error;
+        void logActivity('court_updated', `Court "${formData.name.trim()}" updated`, { type: 'court', id: editing.id });
         toast.success('Court updated');
       } else {
         const { error } = await backend.from('courts').insert([data]);
         if (error) throw error;
+        void logActivity('court_added', `Court "${formData.name.trim()}" added`, { type: 'court' });
         toast.success('Court added');
       }
       setDialogOpen(false);
@@ -89,6 +92,7 @@ export function CourtManagement({ courts, onRefresh }: CourtManagementProps) {
     try {
       const { error } = await backend.from('courts').update({ is_active: !court.is_active }).eq('id', court.id);
       if (error) throw error;
+      void logActivity('court_toggled', `Court "${court.name}" ${court.is_active ? 'disabled' : 'enabled'}`, { type: 'court', id: court.id });
       toast.success(`Court ${court.is_active ? 'disabled' : 'enabled'}`);
       onRefresh();
     } catch {

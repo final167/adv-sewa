@@ -17,6 +17,9 @@ export interface AdminStatsData {
   totalOrders: number;
   revenue: number;
   platformFee: number;
+  todayOrders: number;
+  todayValue: number;
+  todayCompleted: number;
 }
 
 interface StatsProps {
@@ -58,6 +61,24 @@ export function AdminStats({ stats, onNavigate }: StatsProps) {
               </Card>
             </AnimatedCard>
           ))}
+        </div>
+      </div>
+
+      <div>
+        <h3 className="text-sm font-semibold mb-2">Today</h3>
+        <div className="grid grid-cols-3 gap-3">
+          <Card>
+            <CardHeader className="pb-1"><CardTitle className="text-xs font-medium text-muted-foreground">New orders</CardTitle></CardHeader>
+            <CardContent><p className="text-xl font-bold">{stats.todayOrders}</p></CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-1"><CardTitle className="text-xs font-medium text-muted-foreground">Order value</CardTitle></CardHeader>
+            <CardContent><p className="text-base font-bold">{inr(stats.todayValue)}</p></CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-1"><CardTitle className="text-xs font-medium text-muted-foreground">Completed</CardTitle></CardHeader>
+            <CardContent><p className="text-xl font-bold text-green-600">{stats.todayCompleted}</p></CardContent>
+          </Card>
         </div>
       </div>
 

@@ -128,6 +128,13 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // Admin activity log: admins can add and read lines, nobody can edit or delete them.
+    match /activity_log/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.actor_id == request.auth.uid;
+      allow update, delete: if false;
+    }
+
     match /courts/{id} {
       allow read: if signedIn();
       allow write: if isAdmin();

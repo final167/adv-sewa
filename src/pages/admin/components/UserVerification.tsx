@@ -8,6 +8,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Check, X, ExternalLink, User, Eye, ShieldCheck, ShieldX, ShieldAlert, Phone } from 'lucide-react';
 import { backend } from '@/integrations/firebase/backend';
 import { toast } from 'sonner';
+import { logActivity } from '@/lib/activityLog';
+import { format } from 'date-fns';
+import { Input } from '@/components/ui/input';
 
 interface Profile {
   id: string;
@@ -20,6 +23,7 @@ interface Profile {
   enrollment_number: string | null;
   clerk_id_url: string | null;
   verification_status: string | null;
+  created_at?: string | null;
 }
 
 
@@ -31,6 +35,7 @@ interface UserVerificationProps {
 
 export function UserVerification({ advocates, clerks, onRefresh }: UserVerificationProps) {
   const [loading, setLoading] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
   const [viewingDocument, setViewingDocument] = useState<{ url: string; name: string } | null>(null);
 
   const handleVerification = async (userId: string, status: 'verified' | 'rejected') => {
@@ -43,6 +48,8 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
 
       if (error) throw error;
 
+      const who = [...advocates, ...clerks].find(u => u.user_id === userId);
+      void logActivity('user_' + status, `${who?.full_name || 'User'} (${who?.phone_number || userId}) ${status}`, { type: 'user', id: userId });
       toast.success(`User ${status === 'verified' ? 'verified' : 'rejected'} successfully`);
       onRefresh();
     } catch (error) {
@@ -98,6 +105,9 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
             </div>
             
             <p className="text-sm text-muted-foreground">{profile.phone_number}</p>
+            {profile.created_at && (
+              <p className="text-xs text-muted-foreground">Joined {format(new Date(profile.created_at), 'dd MMM yyyy')}</p>
+            )}
 
             {profile.contact_number && (
               <div className="mt-1.5 flex items-center justify-between gap-2 p-2 rounded-md bg-primary/5">
@@ -194,8 +204,15 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
     </Card>
   );
 
-  const pendingAdvocates = advocates.filter(a => a.verification_status === 'pending');
-  const pendingClerks = clerks.filter(c => c.verification_status === 'pending');
+  // Search by name / phone / email, newest sign-ups first
+  const q = search.trim().toLowerCase();
+  const prep = (list: Profile[]) => [...list]
+    .filter(u => !q || [u.full_name, u.phone_number, u.contact_number, u.email].some(v => (v ?? '').toLowerCase().includes(q)))
+    .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''));
+  const shownAdvocates = prep(advocates);
+  const shownClerks = prep(clerks);
+  const pendingAdvocates = shownAdvocates.filter(a => a.verification_status === 'pending');
+  const pendingClerks = shownClerks.filter(c => c.verification_status === 'pending');
 
   return (
     <div className="space-y-4">
@@ -204,6 +221,13 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
           <CardTitle className="text-lg">User Verification</CardTitle>
         </CardHeader>
         <CardContent>
+          <Input
+            id="user-search"
+            className="mb-3"
+            placeholder="Search name, phone or email"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
           <Tabs defaultValue="pending" className="w-full">
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="pending">
@@ -241,22 +265,22 @@ export function UserVerification({ advocates, clerks, onRefresh }: UserVerificat
             </TabsContent>
 
             <TabsContent value="advocates" className="mt-4">
-              {advocates.length === 0 ? (
+              {shownAdvocates.length === 0 ? (
                 <p className="text-center text-muted-foreground py-8">
-                  No advocates registered
+                  No advocates found
                 </p>
               ) : (
-                advocates.map(a => renderUserCard(a, false))
+                shownAdvocates.map(a => renderUserCard(a, false))
               )}
             </TabsContent>
 
             <TabsContent value="clerks" className="mt-4">
-              {clerks.length === 0 ? (
+              {shownClerks.length === 0 ? (
                 <p className="text-center text-muted-foreground py-8">
-                  No clerks registered
+                  No clerks found
                 </p>
               ) : (
-                clerks.map(c => renderUserCard(c, true))
+                shownClerks.map(c => renderUserCard(c, true))
               )}
             </TabsContent>
           </Tabs>

@@ -19,6 +19,7 @@ import {
 import { format } from 'date-fns';
 import type { Database } from '@/integrations/firebase/types';
 import { getStatusInfo } from '@/lib/orderStatusConfig';
+import { logActivity } from '@/lib/activityLog';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
 
@@ -150,6 +151,7 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
     try {
       const { error } = await backend.from('orders').update(updateData).eq('id', currentOrder.id);
       if (error) throw error;
+      void logActivity('order_' + action, `Order ${currentOrder.order_number}: ${action.replace(/_/g, ' ')}${typeof updateData.status === 'string' ? ' (' + updateData.status + ')' : ''}`, { type: 'order', id: currentOrder.id });
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
       queryClient.invalidateQueries({ queryKey: ['admin-order-live', currentOrder.id] });
       onRefresh();
@@ -174,6 +176,7 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
       await backend.from('advocate_payment_proofs').delete().eq('order_id', currentOrder.id);
       const { error } = await backend.from('orders').update({ status: 'payment_failed' as never }).eq('id', currentOrder.id);
       if (error) throw error;
+      void logActivity('order_reject', `Order ${currentOrder.order_number}: payment rejected`, { type: 'order', id: currentOrder.id });
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
       queryClient.invalidateQueries({ queryKey: ['admin-payment-proofs', currentOrder.id] });
       onRefresh();

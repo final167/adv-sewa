@@ -10,6 +10,7 @@ import { Plus, Edit, IndianRupee } from 'lucide-react';
 import { backend } from '@/integrations/firebase/backend';
 import { toast } from 'sonner';
 import { useAdminGate } from '@/components/admin/AdminPasswordGate';
+import { logActivity } from '@/lib/activityLog';
 
 interface WorkType {
   id: string;
@@ -85,6 +86,7 @@ export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementP
           .eq('id', editingType.id);
 
         if (error) throw error;
+        void logActivity('work_type_updated', `Work type "${formData.name.trim()}" updated`, { type: 'work_type', id: editingType.id });
         toast.success('Work type updated');
       } else {
         const { error } = await backend
@@ -92,6 +94,7 @@ export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementP
           .insert([data]);
 
         if (error) throw error;
+        void logActivity('work_type_added', `Work type "${formData.name.trim()}" added`, { type: 'work_type' });
         toast.success('Work type created');
       }
 
@@ -114,6 +117,7 @@ export function WorkTypeManagement({ workTypes, onRefresh }: WorkTypeManagementP
         .eq('id', workType.id);
 
       if (error) throw error;
+      void logActivity('work_type_toggled', `Work type "${workType.name}" ${workType.is_active ? 'disabled' : 'enabled'}`, { type: 'work_type', id: workType.id });
       toast.success(`Work type ${workType.is_active ? 'disabled' : 'enabled'}`);
       onRefresh();
     } catch (error) {
