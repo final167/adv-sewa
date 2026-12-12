@@ -14,7 +14,28 @@
    created_at: string;
  }
  
- export function useNotifications() {
+ // Free alert on this device: phone/PC pop-up when the app is open in a background tab
+// (works without any server; the app must be open or in the background).
+export function showSystemAlert(title: string, body: string) {
+  try {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    if (Notification.permission !== 'granted' || !document.hidden) return;
+    new Notification(title, { body, icon: '/favicon.ico', tag: 'advsewa' });
+  } catch {
+    /* ignore */
+  }
+}
+
+export async function enableSystemAlerts(): Promise<'granted' | 'denied' | 'default' | 'unsupported'> {
+  try {
+    if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
+    return await Notification.requestPermission();
+  } catch {
+    return 'unsupported';
+  }
+}
+
+export function useNotifications() {
    const { user } = useAuth();
    const queryClient = useQueryClient();
  
@@ -82,6 +103,7 @@
            toast(newNotification.title, {
              description: newNotification.message,
            });
+           showSystemAlert(newNotification.title, newNotification.message);
            queryClient.invalidateQueries({ queryKey: ['notifications', user.id] });
          }
        )

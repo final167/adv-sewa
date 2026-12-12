@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { useNotifications } from '@/hooks/useNotifications';
+import { useNotifications, enableSystemAlerts } from '@/hooks/useNotifications';
+import { useState } from 'react';
 import { NativeHeader } from '@/components/layout/NativeHeader';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Bell, CheckCheck, Loader2 } from 'lucide-react';
@@ -10,6 +11,9 @@ export default function NotificationsPage() {
   const navigate = useNavigate();
   const { user, role, loading: authLoading } = useAuth();
   const { notifications, isLoading, unreadCount, markAsRead, markAllAsRead } = useNotifications();
+  const [perm, setPerm] = useState<string>(
+    typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported',
+  );
 
   const handleClick = (n: { id: string; is_read: boolean; data: Record<string, unknown> }) => {
     if (!n.is_read) markAsRead(n.id);
@@ -53,6 +57,12 @@ export default function NotificationsPage() {
       />
 
       <div className="max-w-[420px] mx-auto px-3 py-3">
+        {perm === 'default' && (
+          <div className="mb-3 rounded-lg border bg-card p-3 flex items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">Naye order/payment update ka pop-up alert chalu karein.</p>
+            <Button size="sm" onClick={async () => setPerm(await enableSystemAlerts())}>Turn on</Button>
+          </div>
+        )}
         {authLoading || isLoading ? (
           <div className="flex justify-center py-16">
             <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
