@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useNotifications, enableSystemAlerts } from '@/hooks/useNotifications';
+import { registerPush } from '@/lib/pushNotifications';
 import { useState } from 'react';
 import { NativeHeader } from '@/components/layout/NativeHeader';
 import { Button } from '@/components/ui/button';
@@ -60,7 +61,7 @@ export default function NotificationsPage() {
         {perm === 'default' && (
           <div className="mb-3 rounded-lg border bg-card p-3 flex items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground">Naye order/payment update ka pop-up alert chalu karein.</p>
-            <Button size="sm" onClick={async () => setPerm(await enableSystemAlerts())}>Turn on</Button>
+            <Button size="sm" onClick={async () => { const r = await enableSystemAlerts(); setPerm(r); if (r === 'granted' && user) void registerPush(user.id); }}>Turn on</Button>
           </div>
         )}
         {authLoading || isLoading ? (

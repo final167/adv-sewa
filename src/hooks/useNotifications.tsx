@@ -3,6 +3,7 @@
  import { backend } from '@/integrations/firebase/backend';
  import { useAuth } from '@/hooks/useAuth';
  import { toast } from 'sonner';
+import { registerPush } from '@/lib/pushNotifications';
  
  interface Notification {
    id: string;
@@ -29,7 +30,8 @@ export function showSystemAlert(title: string, body: string) {
 export async function enableSystemAlerts(): Promise<'granted' | 'denied' | 'default' | 'unsupported'> {
   try {
     if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
-    return await Notification.requestPermission();
+    const result = await Notification.requestPermission();
+    return result;
   } catch {
     return 'unsupported';
   }
@@ -83,6 +85,11 @@ export function useNotifications() {
        queryClient.invalidateQueries({ queryKey: ['notifications', user?.id] });
      },
    });
+ 
+   // Keep this device's push token fresh (only if alerts were already allowed)
+   useEffect(() => {
+     if (user?.id) void registerPush(user.id);
+   }, [user?.id]);
  
    // Real-time subscription
    useEffect(() => {

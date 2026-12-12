@@ -76,6 +76,15 @@ service cloud.firestore {
                 || get(/databases/$(database)/documents/orders/$(n.data.order_id)).data.get('clerk_id', null) == n.user_id));
     }
 
+    // Push tokens: each device saves its own; server (Cloud Function) reads them.
+    match /fcm_tokens/{token} {
+      allow read: if signedIn() && resource.data.user_id == request.auth.uid;
+      allow create, update: if signedIn()
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.keys().hasOnly(['user_id', 'token', 'updated_at']);
+      allow delete: if signedIn() && resource.data.user_id == request.auth.uid;
+    }
+
     match /notifications/{id} {
       allow read: if signedIn() && resource.data.user_id == request.auth.uid;
       allow create: if signedIn()
