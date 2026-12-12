@@ -143,7 +143,9 @@ export default function AdvocateHome() {
   }, [courtType]);
 
   // Court type -> courts of that type -> work types meant for that court type
-  const filteredCourts = courts?.filter(c => !!courtType && c.is_active !== false && c.court_type === courtType);
+  // Compare loosely so older values like "Supreme Court" or "supreme" still match "supreme_court"
+  const normType = (v: string | null | undefined) => (v ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const filteredCourts = courts?.filter(c => !!courtType && c.is_active !== false && normType(c.court_type) === normType(courtType));
   // The chosen court decides the work types. If the admin listed work types for that court, show
   // exactly those; otherwise fall back to the work types set for its court type.
   const offeredHere: string[] = courts?.find(c => c.id === selectedCourt)?.work_type_ids ?? [];
@@ -374,6 +376,9 @@ export default function AdvocateHome() {
                       {filteredCourts?.map(court => (
                         <SelectItem key={court.id} value={court.id}>{court.name}</SelectItem>
                       ))}
+                      {courtType && !filteredCourts?.length && (
+                        <div className="px-3 py-2 text-xs text-muted-foreground">No court added for this type yet.</div>
+                      )}
                     </SelectContent>
                   </Select>
                   {selectedCourtData?.address && (

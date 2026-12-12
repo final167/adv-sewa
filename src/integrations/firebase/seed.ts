@@ -60,6 +60,8 @@ async function runSeed() {
     await backend.from('courts').insert(COURTS.map((c) => ({ ...c, is_active: true })));
   }
 
+  await fixSupremeAndNclt();
+
   const { data: workTypes } = await backend.from('work_types').select('id').limit(1);
   if (!workTypes?.length) {
     await backend.from('work_types').insert(WORK_TYPES.map((w) => ({ ...w, is_active: true })));
@@ -73,4 +75,35 @@ async function runSeed() {
   if (missing.length) {
     await backend.from('payment_settings').insert(missing);
   }
+}
+
+// One-time repair: courts named "Supreme Court ..." or "NCLT ..." that were saved under the wrong
+// court type get the right type, and a Supreme Court / NCLT court is added if none exists at all.
+// A marker row makes sure this runs only once, so later manual changes by the admin are respected.
+async function fixSupremeAndNclt() {
+  const MARK = 'migration_court_types_v1';
+  const { data: mark } = await backend.from('payment_settings').select('setting_key').eq('setting_key', MARK);
+  if (mark?.length) return;
+
+  const { data: all } = await backend.from('courts').select('id,name,court_type');
+  const courts = (all ?? []) as { id: string; name: string; court_type: string | null }[];
+  const isSupreme = (n: string) => /supreme\s*court/i.test(n);
+  const isNclt = (n: string) => /\bnclt\b|national company law tribunal/i.test(n);
+
+  for (const c of courts) {
+    const want = isSupreme(c.name) ? 'supreme_court' : isNclt(c.name) ? 'nclt' : null;
+    if (want && c.court_type !== want) {
+      await backend.from('courts').update({ court_type: want }).eq('id', c.id);
+    }
+  }
+  const add: Record<string, unknown>[] = [];
+  if (!courts.some((c) => isSupreme(c.name))) {
+    add.push({ name: 'Supreme Court of India', code: 'SCI', court_type: 'supreme_court', address: 'Tilak Marg, New Delhi', is_active: true });
+  }
+  if (!courts.some((c) => isNclt(c.name))) {
+    add.push({ name: 'NCLT New Delhi', code: 'NCLT', court_type: 'nclt', address: 'New Delhi', is_active: true });
+  }
+  if (add.length) await backend.from('courts').insert(add);
+
+  await backend.from('payment_settings').insert({ setting_key: MARK, setting_value: 'done' });
 }
