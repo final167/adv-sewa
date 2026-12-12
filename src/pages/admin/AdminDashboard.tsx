@@ -14,6 +14,7 @@ import { CourtManagement, type Court } from './components/CourtManagement';
 import { OrderDesk } from './components/OrderDesk';
 import { ClerkPayouts } from './components/ClerkPayouts';
 import { ActivityLog } from './components/ActivityLog';
+import { FreshStart } from './components/FreshStart';
 import { lockAdminEdits } from '@/components/admin/AdminPasswordGate';
 import {
   AWAITING_PAYMENT_CHECK, AWAITING_CLERK, IN_PROGRESS, WORK_DONE_REVIEW, CLOSED, PAYOUT_READY, PAID_BY_ADVOCATE, clerkPayout,
@@ -246,16 +247,18 @@ export default function AdminDashboard() {
           <TabsContent value="users"><UserVerification advocates={advocates} clerks={clerks} onRefresh={() => fetchData(true)} /></TabsContent>
           <TabsContent value="setup">
             <Tabs defaultValue="prices" className="w-full">
-              <TabsList className="grid w-full grid-cols-4 mb-4 h-9 rounded-2xl">
+              <TabsList className="grid w-full grid-cols-5 mb-4 h-9 rounded-2xl">
                 <TabsTrigger value="prices" className="text-xs px-1 rounded-xl">Prices</TabsTrigger>
                 <TabsTrigger value="courts" className="text-xs px-1 rounded-xl">Courts</TabsTrigger>
                 <TabsTrigger value="payment" className="text-xs px-1 rounded-xl">My payment</TabsTrigger>
                 <TabsTrigger value="log" className="text-xs px-1 rounded-xl">Log</TabsTrigger>
+                <TabsTrigger value="reset" className="text-xs px-1 rounded-xl">Reset</TabsTrigger>
               </TabsList>
               <TabsContent value="prices"><WorkTypeManagement workTypes={workTypes} onRefresh={() => fetchData(true)} /></TabsContent>
               <TabsContent value="courts"><CourtManagement courts={courts} workTypes={workTypes} onRefresh={() => fetchData(true)} /></TabsContent>
               <TabsContent value="payment"><PaymentSettings onRefresh={() => fetchData(true)} /></TabsContent>
               <TabsContent value="log"><ActivityLog /></TabsContent>
+              <TabsContent value="reset"><FreshStart onRefresh={() => fetchData(true)} /></TabsContent>
             </Tabs>
           </TabsContent>
         </Tabs>

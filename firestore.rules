@@ -78,15 +78,15 @@ service cloud.firestore {
 
     // Push tokens: each device saves its own; server (Cloud Function) reads them.
     match /fcm_tokens/{token} {
-      allow read: if signedIn() && resource.data.user_id == request.auth.uid;
+      allow read: if isAdmin() || (signedIn() && resource.data.user_id == request.auth.uid);
       allow create, update: if signedIn()
         && request.resource.data.user_id == request.auth.uid
         && request.resource.data.keys().hasOnly(['user_id', 'token', 'updated_at']);
-      allow delete: if signedIn() && resource.data.user_id == request.auth.uid;
+      allow delete: if isAdmin() || (signedIn() && resource.data.user_id == request.auth.uid);
     }
 
     match /notifications/{id} {
-      allow read: if signedIn() && resource.data.user_id == request.auth.uid;
+      allow read: if isAdmin() || (signedIn() && resource.data.user_id == request.auth.uid);
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['user_id', 'type', 'title', 'message', 'data', 'is_read', 'created_at'])
         && request.resource.data.user_id is string
@@ -97,7 +97,7 @@ service cloud.firestore {
         && notifyAllowed();
       allow update: if signedIn() && resource.data.user_id == request.auth.uid
         && changed().hasOnly(['is_read']);
-      allow delete: if signedIn() && resource.data.user_id == request.auth.uid;
+      allow delete: if isAdmin() || (signedIn() && resource.data.user_id == request.auth.uid);
     }
 
     // Advocate payment screenshots: only the uploader and admins can see them.
