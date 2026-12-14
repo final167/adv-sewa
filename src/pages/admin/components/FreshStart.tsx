@@ -156,7 +156,7 @@ export function FreshStart({ onRefresh }: { onRefresh: () => void }) {
           <div className="rounded-lg bg-amber-50 dark:bg-amber-950/30 p-3 text-amber-900 dark:text-amber-200">
             <p className="font-medium">Step 3 (important): Firebase console</p>
             <p>
-              Authentication → Users: select everyone except <b>admin@advsewa.app</b> and delete them.
+              Authentication → Users: select everyone except your admin account (<b>advsewa@gmail.com</b> / admin@advsewa.app) and delete them.
               Otherwise old numbers cannot sign up again ("already in use").
             </p>
           </div>

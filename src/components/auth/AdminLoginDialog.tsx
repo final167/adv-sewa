@@ -14,7 +14,9 @@ import { Eye, EyeOff, Shield, Loader2 } from 'lucide-react';
 
 // Internal Firebase account used for the password-only admin screen.
 // The admin never types this; only the password is entered in the dialog.
-const ADMIN_LOGIN_EMAIL = 'admin@advsewa.app';
+// The new address is tried first; the old one stays as a fallback so the admin can never be locked out
+// while the new account is being created. Remove the old one once the new account works.
+const ADMIN_LOGIN_EMAILS = ['advsewa@gmail.com', 'admin@advsewa.app'];
 
 interface AdminLoginDialogProps {
   open: boolean;
@@ -31,19 +33,29 @@ export default function AdminLoginDialog({ open, onOpenChange }: AdminLoginDialo
     if (!password || loading) return;
     setLoading(true);
     try {
-      const fbUser = await signInWithEmail(ADMIN_LOGIN_EMAIL, password);
-
       // Admin access is granted only if an `admins/{uid}` document exists
       // (created manually in the Firebase console, never from the app).
-      let isAdmin = false;
-      if (db) {
-        const adminSnap = await getDoc(doc(db, 'admins', fbUser.uid));
-        isAdmin = adminSnap.exists();
+      let fbUser: Awaited<ReturnType<typeof signInWithEmail>> | null = null;
+      let lastError: unknown = null;
+      for (const email of ADMIN_LOGIN_EMAILS) {
+        try {
+          const u = await signInWithEmail(email, password);
+          let isAdmin = false;
+          if (db) {
+            const adminSnap = await getDoc(doc(db, 'admins', u.uid));
+            isAdmin = adminSnap.exists();
+          }
+          if (isAdmin) { fbUser = u; break; }
+          await signOutFirebase();
+          lastError = new Error('This account is not authorized for admin access');
+        } catch (e) {
+          lastError = e;
+          const c = (e as { code?: string } | null)?.code ?? '';
+          // Only move on to the next address when this one simply did not accept the login
+          if (!/invalid-credential|wrong-password|user-not-found|invalid-email/i.test(c)) throw e;
+        }
       }
-      if (!isAdmin) {
-        await signOutFirebase();
-        throw new Error('This account is not authorized for admin access');
-      }
+      if (!fbUser) throw lastError ?? new Error('Admin login failed');
 
       await registerAdminDirectory(fbUser.uid);
       await waitForIdentity(fbUser.uid);

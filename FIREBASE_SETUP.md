@@ -12,7 +12,7 @@ Firestore Database -> Rules tab -> `firestore.rules` file ka poora text paste ka
 
 ## 3. Admin account banayein (ek baar)
 1. Authentication -> Users -> Add user
-   - Email: `admin@advsewa.app`
+   - Email: `advsewa@gmail.com` (the app also still accepts the older `admin@advsewa.app`)
    - Password: aapka admin password (yehi app mein 3-tap par poocha jayega)
 2. Us user ka **User UID** copy karein.
 3. Firestore Database -> Start collection -> Collection ID: `admins`
