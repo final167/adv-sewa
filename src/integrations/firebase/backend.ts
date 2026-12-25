@@ -195,6 +195,44 @@ async function notifyAdmins(type: string, title: string, message: string, data: 
   }
 }
 
+/** Lets other modules send one notification (used by the invite/reward screens). */
+export const notifyUser = writeNotification;
+
+/**
+ * Invite programme: when the payment of an invited advocate's order is verified for the first time,
+ * tell the inviter and the admins that a reward is due. Runs once per invited user.
+ */
+async function referralOnPaymentVerified(order: Row) {
+  try {
+    const database = ensureDb();
+    const inviteeRef = doc(database, 'users', order.advocate_id);
+    const inviteeSnap = await getDoc(inviteeRef);
+    const invitee = inviteeSnap.data() as Row | undefined;
+    if (!invitee?.referredBy || invitee.referralNotified) return;
+
+    const found = await getDocs(fsQuery(collection(database, 'users'), where('referralCode', '==', invitee.referredBy)));
+    const inviterDoc = found.docs[0];
+    // Mark first, so a second verification of another order never notifies again
+    await setDoc(inviteeRef, { referralNotified: true }, { merge: true });
+    if (!inviterDoc || inviterDoc.id === order.advocate_id) return;
+
+    const who = invitee.fullName || 'Your invited colleague';
+    const data = { code: invitee.referredBy, invitee_id: order.advocate_id };
+    await writeNotification(
+      inviterDoc.id, 'referral_success', 'Your invite worked!',
+      `${who} placed an order and the payment is verified. Contact the Adv Sewa team with your code ${invitee.referredBy} to get your reward.`,
+      data,
+    );
+    await notifyAdmins(
+      'referral_due', 'Referral reward due',
+      `${(inviterDoc.data() as Row).fullName || 'A user'} invited ${who} (code ${invitee.referredBy}). Check Setup > Invites.`,
+      data,
+    );
+  } catch (e) {
+    console.warn('[referral] could not send invite notifications', e);
+  }
+}
+
 /** Registers the signed-in admin so other users' actions can notify them. */
 export async function registerAdminDirectory(uid: string) {
   try {
@@ -229,6 +267,7 @@ async function orderWorkflowNotify(op: 'insert' | 'update', neu: Row, old?: Row)
     switch (neu.status) {
       case 'payment_verified':
         await writeNotification(neu.advocate_id, 'payment_verified', 'Payment Accepted', 'Your payment has been verified. Your order is active now.', data);
+        await referralOnPaymentVerified(neu);
         break;
       case 'payment_failed':
         await writeNotification(neu.advocate_id, 'payment_failed', 'Payment Needs Attention', 'Your payment proof could not be verified. Please upload a valid proof again.', data);

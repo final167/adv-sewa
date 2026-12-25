@@ -55,7 +55,7 @@ export function InviteCard() {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
-          Share your code. Your colleague gets a first-order discount. When their first order is complete,
+          Share your code. Your colleague gets a first-order discount. When their first order payment is verified,
           contact the Adv Sewa team with your code for your reward.
         </p>
         <div className="rounded-xl border bg-muted/40 px-3 py-2 flex items-center justify-between">

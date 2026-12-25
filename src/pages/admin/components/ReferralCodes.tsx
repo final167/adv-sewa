@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import { AlertTriangle, Copy, Loader2, RefreshCw } from 'lucide-react';
 import { db } from '@/integrations/firebase/config';
 import { normalizeReferralCode } from '@/lib/referral';
-import { CLOSED, PAID_BY_ADVOCATE, inr } from '@/lib/orderMoney';
+import { PAID_BY_ADVOCATE, inr } from '@/lib/orderMoney';
+import { notifyUser } from '@/integrations/firebase/backend';
 import { logActivity } from '@/lib/activityLog';
 
 interface UserDoc { fullName?: string; mobileNumber?: string; contactNumber?: string; role?: string; referralCode?: string; referredBy?: string; createdAt?: { toDate?: () => Date } }
@@ -23,10 +24,13 @@ interface Row {
   joined: number;
 }
 
+// Reward becomes due once the invited advocate's payment is verified (statuses after verification).
+const VERIFIED = PAID_BY_ADVOCATE.filter((x) => x !== 'payment_initiated');
+
 const STATE_TEXT: Record<Row['state'], { label: string; cls: string }> = {
   no_order: { label: 'No order yet', cls: 'text-muted-foreground' },
-  in_progress: { label: 'First order in progress', cls: 'text-amber-600' },
-  eligible: { label: 'First order complete: reward due', cls: 'text-green-600 font-medium' },
+  in_progress: { label: 'Order placed, payment not verified yet', cls: 'text-amber-600' },
+  eligible: { label: 'Payment verified: reward due', cls: 'text-green-600 font-medium' },
   rewarded: { label: 'Reward given', cls: 'text-primary' },
   not_advocate: { label: 'Clerk (no order rule): check manually', cls: 'text-muted-foreground' },
 };
@@ -84,8 +88,8 @@ export function ReferralCodes() {
         let state: Row['state'];
         if (reward) state = 'rewarded';
         else if (u.role !== 'advocate') state = 'not_advocate';
-        else if (statuses.some((s) => CLOSED.includes(s))) state = 'eligible';
-        else if (statuses.some((s) => PAID_BY_ADVOCATE.includes(s))) state = 'in_progress';
+        else if (statuses.some((s) => VERIFIED.includes(s))) state = 'eligible';
+        else if (statuses.length > 0) state = 'in_progress';
         else state = 'no_order';
         return {
           invitee, inviter, code: u.referredBy as string, state, reward,
@@ -134,6 +138,11 @@ export function ReferralCodes() {
         created_at: serverTimestamp(),
       });
       void logActivity('referral_reward', `Reward ${inr(amt)} (${type === 'upi' ? 'UPI' : 'free order'}) for ${r.inviter.name}, code ${r.code}`, { type: 'user', id: r.inviter.uid });
+      void notifyUser(
+        r.inviter.uid, 'referral_reward', 'Invite reward sent',
+        `Your reward of ${inr(amt)} (${type === 'upi' ? 'UPI' : 'free order'}) for inviting ${r.invitee.name} has been marked as given. Thank you!`,
+        { code: r.code },
+      );
       toast.success('Marked as given');
       await load();
     } catch (e) {
@@ -156,7 +165,7 @@ export function ReferralCodes() {
         </CardHeader>
         <CardContent className="space-y-3 text-xs">
           <p className="text-muted-foreground">
-            Type an invite code, a name or a phone number to check it. A reward is due only after the invited advocate's first order is complete.
+            Type an invite code, a name or a phone number to check it. A reward is due once the invited advocate's order payment is verified.
             Pay the reward by UPI to the inviter, then press "Mark given". One invited user can be rewarded only once.
           </p>
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Code (ADV1A2B3), name or phone" className="h-9" />

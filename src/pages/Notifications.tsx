@@ -16,8 +16,13 @@ export default function NotificationsPage() {
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported',
   );
 
-  const handleClick = (n: { id: string; is_read: boolean; data: Record<string, unknown> }) => {
+  const handleClick = (n: { id: string; is_read: boolean; type?: string; data: Record<string, unknown> }) => {
     if (!n.is_read) markAsRead(n.id);
+    if ((n as { type?: string }).type?.startsWith('referral')) {
+      if (role === 'admin') navigate('/admin');
+      else navigate(role === 'clerk' ? '/clerk/profile' : '/advocate/profile');
+      return;
+    }
     const orderId = (n.data as { order_id?: string })?.order_id;
     if (orderId && role === 'advocate') {
       navigate(`/advocate/orders/${orderId}`);
