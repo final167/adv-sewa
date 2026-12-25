@@ -7,6 +7,7 @@ export interface AdminStatsData {
   totalAdvocates: number;
   totalClerks: number;
   pendingVerifications: number;
+  quoteNeeded: number;
   toVerifyPayments: number;
   awaitingClerk: number;
   inProgress: number;
@@ -29,6 +30,7 @@ interface StatsProps {
 
 export function AdminStats({ stats, onNavigate }: StatsProps) {
   const todo = [
+    { label: 'Quote needed', value: stats.quoteNeeded, tab: 'orders', icon: FileText, color: 'text-blue-600' },
     { label: 'Payments to verify', value: stats.toVerifyPayments, tab: 'orders', icon: CreditCard, color: 'text-amber-500' },
     { label: 'Orders need a clerk', value: stats.awaitingClerk, tab: 'orders', icon: UserCheck, color: 'text-blue-500' },
     { label: 'Work done, check it', value: stats.toReview, tab: 'orders', icon: ClipboardCheck, color: 'text-green-600' },

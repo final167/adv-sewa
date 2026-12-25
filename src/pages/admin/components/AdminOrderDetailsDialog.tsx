@@ -4,6 +4,7 @@ import { backend } from '@/integrations/firebase/backend';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import {
@@ -134,6 +135,7 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
   });
 
   const [selectedClerkId, setSelectedClerkId] = useState('');
+  const [quoteInput, setQuoteInput] = useState('');
   const [confirmAction, setConfirmAction] = useState<'verify' | 'reject' | null>(null);
 
   const currentOrder = liveOrder || order;
@@ -144,6 +146,24 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
   const hasPaymentProof = paymentProofs && paymentProofs.length > 0;
   const isPaymentVerificationPending = currentOrder.status === 'payment_verification_pending';
   const canAssignClerk = currentOrder.status === 'payment_verified';
+
+  const needsQuote = currentOrder.status === 'payment_pending' && !(Number(currentOrder.price) > 0);
+
+  const handleSetPrice = async () => {
+    const amount = Math.round(Number(quoteInput));
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toast.error('Enter a valid price.');
+      return;
+    }
+    const { data: cs } = await backend.from('payment_settings').select('setting_value').eq('setting_key', 'commission_percent').maybeSingle();
+    const pct = parseFloat(cs?.setting_value ?? '18');
+    const rate = Number.isFinite(pct) ? pct / 100 : 0.18;
+    const fee = Math.round(amount * rate * 100) / 100;
+    if (await handleAction('set_price', { price: amount, total_amount: amount, platform_fee: fee })) {
+      setQuoteInput('');
+      toast.success(`Price set to ₹${amount}. Advocate notified.`);
+    }
+  };
 
   // Actions
   const handleAction = async (action: string, updateData: Record<string, unknown>) => {
@@ -301,6 +321,17 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
                   <span className="text-muted-foreground">Amount</span>
                   <span className="font-medium">₹{Number(currentOrder.price)}</span>
                 </div>
+                {needsQuote && (
+                  <div className="p-3 rounded-lg border border-blue-200 bg-blue-50 space-y-2">
+                    <p className="text-sm font-medium text-blue-800">Quote needed. Talk to the advocate, then set the price.</p>
+                    <div className="flex gap-2">
+                      <Input type="number" inputMode="numeric" min={1} placeholder="Price in ₹" value={quoteInput} onChange={(e) => setQuoteInput(e.target.value)} />
+                      <Button onClick={handleSetPrice} disabled={loading === 'set_price'}>
+                        {loading === 'set_price' ? 'Saving...' : 'Set price'}
+                      </Button>
+                    </div>
+                  </div>
+                )}
                 {(currentOrder.platform_fee ?? 0) > 0 && (
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-muted-foreground">Platform Fee (18%)</span>

@@ -247,11 +247,20 @@ async function orderWorkflowNotify(op: 'insert' | 'update', neu: Row, old?: Row)
   const data = { order_id: neu.id, order_number: label, status: neu.status };
 
   if (op === 'insert') {
+    if (!(Number(neu.price) > 0)) {
+      await notifyAdmins('order_submitted', 'Quote needed', 'An advocate asked for a price on custom work. Please call and set the price.', data);
+      await writeNotification(neu.advocate_id, 'order_submitted', 'Quote Requested', 'Our team will share the price with you shortly.', data);
+      return;
+    }
     await notifyAdmins('order_submitted', 'New Order Received', 'A new order is waiting for review.', data);
     await writeNotification(neu.advocate_id, 'order_submitted', 'Order Submitted', 'Your order has been submitted successfully.', data);
     return;
   }
   if (!old) return;
+
+  if (!(Number(old.price) > 0) && Number(neu.price) > 0 && neu.status === 'payment_pending') {
+    await writeNotification(neu.advocate_id, 'quote_ready', 'Your quote is ready', `Your quote is ready: ₹${Number(neu.price)}. Please pay to start.`, data);
+  }
 
   if ((neu.clerk_id ?? null) !== (old.clerk_id ?? null)) {
     if (old.clerk_id) {

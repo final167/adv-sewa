@@ -45,6 +45,7 @@ export default function AdvocateHome() {
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
   const [submittingPayment, setSubmittingPayment] = useState(false);
   const [paymentSubmitted, setPaymentSubmitted] = useState(false);
+  const [quoteRequested, setQuoteRequested] = useState(false);
   const screenshotInputRef = useRef<HTMLInputElement>(null);
 
   const { data: profile } = useQuery({
@@ -179,6 +180,8 @@ export default function AdvocateHome() {
   const discountPercent = Math.round(commissionRate * 100);
   const totalAmount = price;
   const canContinue = selectedCourt && selectedWorkType;
+  // Price 0 = custom work (e.g. Misc work): no payment now, admin team gives a quote first
+  const isQuoteOnly = !!selectedWorkTypeData && basePrice === 0;
 
   // Move to payment step WITHOUT creating order
   const handleProceedToPayment = () => {
@@ -194,7 +197,55 @@ export default function AdvocateHome() {
       toast.error('Please enter a valid 10-digit mobile number.');
       return;
     }
+    if (isQuoteOnly) {
+      handleRequestQuote();
+      return;
+    }
     setStep('payment');
+  };
+
+  // Custom-priced work: create the order with price 0 (no payment, no screenshot).
+  // The first-order discount is NOT used here. Admin sets the price later.
+  const handleRequestQuote = async () => {
+    if (!user || !selectedCourt || !selectedWorkType) return;
+    if (!description.trim()) {
+      toast.error('Please describe the work so our team can give you a price.');
+      return;
+    }
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmittingPayment(true);
+    try {
+      const { error } = await backend
+        .from('orders')
+        .insert({
+          advocate_id: user.id,
+          court_id: selectedCourt,
+          work_type_id: selectedWorkType,
+          description: description.trim(),
+          instructions: instructions || null,
+          is_urgent: isUrgent,
+          price: 0,
+          platform_fee: 0,
+          total_amount: 0,
+          commission: 0,
+          order_number: `ADV${Date.now()}`,
+          status: 'payment_pending' as never,
+          contact_number: contactNumber.trim(),
+        } as never);
+      if (error) throw error;
+      if (profile?.contact_number !== contactNumber.trim()) {
+        await backend.from('profiles').update({ contact_number: contactNumber.trim() } as never).eq('user_id', user.id);
+      }
+      setQuoteRequested(true);
+      setStep('payment');
+      toast.success('Quote request sent!');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to send request');
+    } finally {
+      submittingRef.current = false;
+      setSubmittingPayment(false);
+    }
   };
 
 
@@ -410,10 +461,14 @@ export default function AdvocateHome() {
                     {selectedWorkTypeData.description && (
                       <p className="text-muted-foreground">{selectedWorkTypeData.description}</p>
                     )}
+                    {isQuoteOnly ? (
+                      <p className="pt-2 font-medium">Price on request. Our team will quote after you submit.</p>
+                    ) : (
                     <div className="flex justify-between pt-2 font-medium">
                       <span>Normal: ₹{selectedWorkTypeData.normal_price}</span>
                       <span className="text-destructive">Urgent: ₹{selectedWorkTypeData.urgent_price}</span>
                     </div>
+                    )}
                   </div>
                 )}
 
@@ -510,7 +565,7 @@ export default function AdvocateHome() {
                   </div>
                 </div>
 
-                {canGetDiscount && (
+                {canGetDiscount && !isQuoteOnly && (
                   <div className="p-4 bg-success/5 rounded-2xl flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center">
                       <Gift className="w-5 h-5 text-success" />
@@ -525,9 +580,9 @@ export default function AdvocateHome() {
                 <div className="space-y-2 p-4 bg-muted rounded-2xl">
                   <div className="flex justify-between text-sm">
                     <span>Work Charges</span>
-                    <span>₹{basePrice.toFixed(2)}</span>
+                    <span>{isQuoteOnly ? 'Price on request' : `₹${basePrice.toFixed(2)}`}</span>
                   </div>
-                  {canGetDiscount && (
+                  {canGetDiscount && !isQuoteOnly && (
                     <div className="flex justify-between text-sm text-success">
                       <span>First Order Discount ({discountPercent}%)</span>
                       <span>-₹{discount.toFixed(2)}</span>
@@ -535,7 +590,7 @@ export default function AdvocateHome() {
                   )}
                   <div className="flex justify-between font-semibold text-lg pt-2 border-t border-border">
                     <span>Total</span>
-                    <span>₹{price.toFixed(2)}</span>
+                    <span>{isQuoteOnly ? 'To be quoted' : `₹${price.toFixed(2)}`}</span>
                   </div>
                 </div>
 
@@ -551,8 +606,10 @@ export default function AdvocateHome() {
                   <Button variant="outline" onClick={() => setStep('request')} className="flex-1">
                     Back
                   </Button>
-                  <Button onClick={handleProceedToPayment} className="flex-1">
-                    Proceed to Payment <ChevronRight className="w-4 h-4 ml-1" />
+                  <Button onClick={handleProceedToPayment} disabled={submittingPayment} className="flex-1">
+                    {isQuoteOnly
+                      ? (submittingPayment ? 'Sending...' : 'Request Quote')
+                      : <>Proceed to Payment <ChevronRight className="w-4 h-4 ml-1" /></>}
                   </Button>
                 </div>
               </CardContent>
@@ -561,6 +618,28 @@ export default function AdvocateHome() {
         );
 
       case 'payment':
+        if (quoteRequested) {
+          return (
+            <AnimatedCard index={0}>
+              <Card>
+                <CardContent className="py-10 text-center space-y-4">
+                  <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
+                    <CheckCircle2 className="w-8 h-8 text-green-600" />
+                  </div>
+                  <h3 className="text-lg font-semibold">Request Received!</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Hamari team aapko is kaam ka price batayegi. Price milne ke baad aap order se payment kar sakte hain.
+                  </p>
+                  <p className="text-sm font-medium">You can talk to us about this work right now:</p>
+                  <CustomerCarePhone />
+                  <Button onClick={() => navigate('/advocate/orders')} className="w-full">
+                    Go to My Orders
+                  </Button>
+                </CardContent>
+              </Card>
+            </AnimatedCard>
+          );
+        }
         if (paymentSubmitted) {
           return (
             <AnimatedCard index={0}>

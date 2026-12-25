@@ -185,6 +185,7 @@ export default function AdminDashboard() {
     totalAdvocates: advocates.length,
     totalClerks: clerks.length,
     pendingVerifications: [...advocates, ...clerks].filter(u => u.verification_status === 'pending').length,
+    quoteNeeded: orders.filter(o => o.status === 'payment_pending' && !(Number(o.price) > 0)).length,
     toVerifyPayments: orders.filter(o => inGroup(o, AWAITING_PAYMENT_CHECK)).length,
     awaitingClerk: orders.filter(o => inGroup(o, AWAITING_CLERK)).length,
     inProgress: orders.filter(o => inGroup(o, IN_PROGRESS)).length,

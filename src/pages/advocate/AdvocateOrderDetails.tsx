@@ -279,7 +279,8 @@ export default function AdvocateOrderDetails() {
   const status = getStatusInfo(order.status);
   const StatusIcon = status.icon;
   const hasClerkProof = clerkProofs && clerkProofs.length > 0;
-  const canMakePayment = order.status === 'payment_pending';
+  const awaitingQuote = order.status === 'payment_pending' && !(Number(order.price) > 0);
+  const canMakePayment = order.status === 'payment_pending' && !awaitingQuote;
   const existingPaymentProofCount = paymentProofs?.length || 0;
   const canReuploadPayment = order.status === 'payment_failed';
   const isPaymentLocked = order.status === 'payment_verification_pending' || order.status === 'payment_verified' || order.status === 'payment_initiated' || order.status === 'payment_received';
@@ -313,6 +314,15 @@ export default function AdvocateOrderDetails() {
             <Bell className="h-4 w-4 text-amber-600 flex-shrink-0" />
             <p className="text-sm text-amber-800 dark:text-amber-200">
               Kindly complete your payment for this order
+            </p>
+          </div>
+        )}
+
+        {awaitingQuote && (
+          <div className="p-4 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg space-y-1">
+            <p className="text-sm font-semibold text-blue-800 dark:text-blue-200">Waiting for quote</p>
+            <p className="text-sm text-blue-700 dark:text-blue-300">
+              Hamari team aapko price batayegi. Aap abhi neeche diye number par baat bhi kar sakte hain. Price set hote hi aapko notification milega aur yahin se payment kar sakte hain.
             </p>
           </div>
         )}
