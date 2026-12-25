@@ -445,7 +445,7 @@ export default function TestingDashboard() {
                     <ChecklistItem text="Orders page shows all advocate orders" />
                     <ChecklistItem text="Payment details visible in Payments tab" />
                     <ChecklistItem text="Profile update works (name, email)" />
-                    <ChecklistItem text="20% discount shown for verified advocates" />
+                    <ChecklistItem text="First-order discount (platform fee waived) shown for verified advocates" />
                   </div>
                 </div>
 

@@ -22,8 +22,6 @@ import { Disclaimer } from '@/components/legal/Disclaimer';
 
 type CreateStep = 'request' | 'confirm' | 'payment';
 
-const FIRST_ORDER_DISCOUNT = 0.20;
-
 export default function AdvocateHome() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -172,9 +170,13 @@ export default function AdvocateHome() {
   const basePrice = selectedWorkTypeData 
     ? (isUrgent ? Number(selectedWorkTypeData.urgent_price) : Number(selectedWorkTypeData.normal_price))
     : 0;
-  const discount = canGetDiscount ? basePrice * FIRST_ORDER_DISCOUNT : 0;
+  // First order: the platform waives its own fee and passes it on as the discount, so the
+  // clerk is still paid in full (same as on a normal order).
+  const normalFee = Math.round(basePrice * commissionRate * 100) / 100;
+  const discount = canGetDiscount ? normalFee : 0;
   const price = basePrice - discount;
-  const platformFee = Math.round(price * commissionRate * 100) / 100;
+  const platformFee = canGetDiscount ? 0 : normalFee;
+  const discountPercent = Math.round(commissionRate * 100);
   const totalAmount = price;
   const canContinue = selectedCourt && selectedWorkType;
 
@@ -514,7 +516,7 @@ export default function AdvocateHome() {
                       <Gift className="w-5 h-5 text-success" />
                     </div>
                     <div>
-                      <p className="font-semibold text-success text-[15px]">20% First Order Discount!</p>
+                      <p className="font-semibold text-success text-[15px]">{discountPercent}% First Order Discount!</p>
                       <p className="text-xs text-success/70">Verified advocate benefit</p>
                     </div>
                   </div>
@@ -527,7 +529,7 @@ export default function AdvocateHome() {
                   </div>
                   {canGetDiscount && (
                     <div className="flex justify-between text-sm text-success">
-                      <span>First Order Discount (20%)</span>
+                      <span>First Order Discount ({discountPercent}%)</span>
                       <span>-₹{discount.toFixed(2)}</span>
                     </div>
                   )}
