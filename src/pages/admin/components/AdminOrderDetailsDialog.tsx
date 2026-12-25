@@ -136,6 +136,9 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
 
   const [selectedClerkId, setSelectedClerkId] = useState('');
   const [quoteInput, setQuoteInput] = useState('');
+  const [quoteMode, setQuoteMode] = useState<'page' | 'fixed'>('page');
+  const [quotePages, setQuotePages] = useState('');
+  const [quoteRate, setQuoteRate] = useState('');
   const [confirmAction, setConfirmAction] = useState<'verify' | 'reject' | null>(null);
 
   const currentOrder = liveOrder || order;
@@ -150,7 +153,9 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
   const needsQuote = currentOrder.status === 'payment_pending' && !(Number(currentOrder.price) > 0);
 
   const handleSetPrice = async () => {
-    const amount = Math.round(Number(quoteInput));
+    const amount = quoteMode === 'page'
+      ? Math.round(Number(quotePages) * Number(quoteRate))
+      : Math.round(Number(quoteInput));
     if (!Number.isFinite(amount) || amount <= 0) {
       toast.error('Enter a valid price.');
       return;
@@ -161,6 +166,8 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
     const fee = Math.round(amount * rate * 100) / 100;
     if (await handleAction('set_price', { price: amount, total_amount: amount, platform_fee: fee })) {
       setQuoteInput('');
+      setQuotePages('');
+      setQuoteRate('');
       toast.success(`Price set to ₹${amount}. Advocate notified.`);
     }
   };
@@ -325,11 +332,25 @@ export function AdminOrderDetailsDialog({ order, open, onOpenChange, onRefresh }
                   <div className="p-3 rounded-lg border border-blue-200 bg-blue-50 space-y-2">
                     <p className="text-sm font-medium text-blue-800">Quote needed. Talk to the advocate, then set the price.</p>
                     <div className="flex gap-2">
-                      <Input type="number" inputMode="numeric" min={1} placeholder="Price in ₹" value={quoteInput} onChange={(e) => setQuoteInput(e.target.value)} />
-                      <Button onClick={handleSetPrice} disabled={loading === 'set_price'}>
-                        {loading === 'set_price' ? 'Saving...' : 'Set price'}
-                      </Button>
+                      <Button type="button" size="sm" variant={quoteMode === 'page' ? 'default' : 'outline'} onClick={() => setQuoteMode('page')}>Per page</Button>
+                      <Button type="button" size="sm" variant={quoteMode === 'fixed' ? 'default' : 'outline'} onClick={() => setQuoteMode('fixed')}>Fixed price</Button>
                     </div>
+                    {quoteMode === 'page' ? (
+                      <div className="space-y-2">
+                        <div className="flex gap-2">
+                          <Input type="number" inputMode="numeric" min={1} placeholder="Pages" value={quotePages} onChange={(e) => setQuotePages(e.target.value)} />
+                          <Input type="number" inputMode="numeric" min={1} placeholder="₹ per page" value={quoteRate} onChange={(e) => setQuoteRate(e.target.value)} />
+                        </div>
+                        <p className="text-sm text-blue-800">
+                          Total: ₹{Math.round(Number(quotePages) * Number(quoteRate)) || 0}
+                        </p>
+                      </div>
+                    ) : (
+                      <Input type="number" inputMode="numeric" min={1} placeholder="Price in ₹" value={quoteInput} onChange={(e) => setQuoteInput(e.target.value)} />
+                    )}
+                    <Button onClick={handleSetPrice} disabled={loading === 'set_price'} className="w-full">
+                      {loading === 'set_price' ? 'Saving...' : 'Set price'}
+                    </Button>
                   </div>
                 )}
                 {(currentOrder.platform_fee ?? 0) > 0 && (
