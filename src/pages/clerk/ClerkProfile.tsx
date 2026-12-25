@@ -24,6 +24,7 @@ import { toast } from 'sonner';
 import { User, Phone, Camera, LogOut, Shield, Upload, Loader2, CheckCircle2, Clock, XCircle, KeyRound, Mail, MapPin, CreditCard, MessageSquare, Pencil, Save, X, Trash2 } from 'lucide-react';
 import { ImageCropDialog } from '@/components/profile/ImageCropDialog';
 import { DeleteAccountDialog } from '@/components/profile/DeleteAccountDialog';
+import { InviteCard } from '@/components/profile/InviteCard';
 
 export default function ClerkProfile() {
   const navigate = useNavigate();
@@ -250,6 +251,8 @@ export default function ClerkProfile() {
                 </CardContent>
               </Card>
             </AnimatedCard>
+
+            <InviteCard />
 
             {/* Profile Details */}
             <AnimatedCard index={1}>

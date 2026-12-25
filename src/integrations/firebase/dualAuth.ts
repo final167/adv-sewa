@@ -18,6 +18,8 @@ export interface DualSignUpInput {
   role: FirebaseUserRole;
   /** Mobile-first signup: no real mailbox, so skip the verification email. */
   skipEmailVerification?: boolean;
+  /** Optional invite code entered at signup. */
+  referredBy?: string;
 }
 
 export async function dualSignUp(input: DualSignUpInput): Promise<void> {
@@ -37,6 +39,7 @@ export async function dualSignUp(input: DualSignUpInput): Promise<void> {
       role: input.role,
       mobileNumber: phone,
       contactNumber: phone,
+      referredBy: input.referredBy,
     });
   } catch (e) {
     try { await signOutFirebase(); } catch { /* ignore */ }

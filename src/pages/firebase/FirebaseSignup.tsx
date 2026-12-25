@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,10 +17,20 @@ import { User, Briefcase, ArrowLeft, Phone } from 'lucide-react';
 import DemoOtpDialog from '@/components/auth/DemoOtpDialog';
 import { type FirebaseUserRole } from '@/integrations/firebase/userProfile';
 import { dualSignUp, dualSignIn } from '@/integrations/firebase/dualAuth';
+import { normalizeReferralCode } from '@/lib/referral';
 import { isValidMobile, mobileToLoginEmail, normalizeMobile } from '@/integrations/firebase/mobileAuth';
 
 export default function FirebaseSignup() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [inviteCode, setInviteCode] = useState(() => {
+    const fromLink = normalizeReferralCode(searchParams.get('ref'));
+    if (fromLink) {
+      try { localStorage.setItem('adv_sewa_ref', fromLink); } catch { /* ignore */ }
+      return fromLink;
+    }
+    try { return normalizeReferralCode(localStorage.getItem('adv_sewa_ref')); } catch { return ''; }
+  });
   // mobile -> (demo OTP) -> password
   const [step, setStep] = useState<'mobile' | 'password'>('mobile');
   const [mobile, setMobile] = useState('');
@@ -72,12 +82,14 @@ export default function FirebaseSignup() {
         phone,
         role,
         skipEmailVerification: true,
+        referredBy: inviteCode,
       });
       // Sign the new user straight in and route by role.
       const { role: resolvedRole } = await dualSignIn(loginEmail, password, {
         demoOtpVerified: true,
       });
       toast.success('Account created successfully!');
+      try { localStorage.removeItem('adv_sewa_ref'); } catch { /* ignore */ }
       goToDashboard(resolvedRole ?? role);
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Signup failed';
@@ -199,6 +211,10 @@ export default function FirebaseSignup() {
                     </div>
                   </div>
 
+                  <div className="space-y-2">
+                    <Label htmlFor="inviteCode" className="text-[13px]">Invite code (optional)</Label>
+                    <Input id="inviteCode" value={inviteCode} onChange={(e) => setInviteCode(normalizeReferralCode(e.target.value))} placeholder="e.g. ADV1A2B3" />
+                  </div>
                   <div className="space-y-2">
                     <Label htmlFor="password" className="text-[13px]">Create Password</Label>
                     <Input id="password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" />

@@ -141,6 +141,11 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // Referral rewards: one document per invited user (id = invited user's id). Admin only.
+    match /referral_rewards/{id} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
     // Admin activity log: admins can add and read lines, nobody can edit or delete them.
     match /activity_log/{id} {
       allow read: if isAdmin();

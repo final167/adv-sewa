@@ -3,6 +3,7 @@
 
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from './config';
+import { makeReferralCode, normalizeReferralCode } from '@/lib/referral';
 
 export type FirebaseUserRole = 'advocate' | 'clerk';
 
@@ -34,8 +35,11 @@ export async function createUserProfile(profile: {
   role: FirebaseUserRole;
   mobileNumber?: string;
   contactNumber?: string;
+  referredBy?: string;
 }): Promise<void> {
   const database = ensureDb();
+  const myCode = makeReferralCode(profile.uid);
+  const invitedBy = normalizeReferralCode(profile.referredBy);
   await setDoc(
     doc(database, 'users', profile.uid),
     {
@@ -45,6 +49,8 @@ export async function createUserProfile(profile: {
       role: profile.role,
       mobileNumber: profile.mobileNumber || '',
       contactNumber: profile.contactNumber || profile.mobileNumber || '',
+      referralCode: myCode,
+      ...(invitedBy && invitedBy !== myCode ? { referredBy: invitedBy } : {}),
       createdAt: serverTimestamp(),
     },
     { merge: true }

@@ -23,6 +23,7 @@ import { toast } from 'sonner';
 import { User, Mail, Phone, FileText, Camera, LogOut, CheckCircle2, Loader2, KeyRound, MapPin, MessageSquare, Pencil, Save, X, Shield, Upload, Clock, XCircle, Trash2 } from 'lucide-react';
 import { ImageCropDialog } from '@/components/profile/ImageCropDialog';
 import { DeleteAccountDialog } from '@/components/profile/DeleteAccountDialog';
+import { InviteCard } from '@/components/profile/InviteCard';
 
 export default function AdvocateProfile() {
   const navigate = useNavigate();
@@ -271,6 +272,8 @@ export default function AdvocateProfile() {
                 </CardContent>
               </Card>
             </AnimatedCard>
+
+            <InviteCard />
 
             {/* Profile Details */}
             <AnimatedCard index={1}>
