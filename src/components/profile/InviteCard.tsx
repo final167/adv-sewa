@@ -54,10 +54,14 @@ export function InviteCard() {
         <CardTitle className="text-base">Invite a colleague</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-xs text-muted-foreground">
-          Share your code. Your colleague gets a first-order discount. When their first order payment is verified,
-          contact the Adv Sewa team with your code for your reward.
-        </p>
+        <div className="text-xs text-muted-foreground space-y-1.5">
+          <p><span className="font-medium text-foreground">How it works</span></p>
+          <p>1. Share your code or link. Your colleague signs up with it.</p>
+          <p>2. Their first order has no platform fee (after their profile is verified).</p>
+          <p>3. When their first order payment is verified by Adv Sewa, you get a notification.</p>
+          <p>4. Your reward: ₹100 by UPI, or a free order. The Adv Sewa team will choose and contact you on your registered number to send it.</p>
+          <p>One reward per invited person. Rewards are given only after the payment is verified.</p>
+        </div>
         <div className="rounded-xl border bg-muted/40 px-3 py-2 flex items-center justify-between">
           <span className="font-mono font-semibold tracking-wider text-lg">{code}</span>
           <span className="text-[11px] text-muted-foreground truncate max-w-[55%]">{inviteLink(code)}</span>
