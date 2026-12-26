@@ -16,10 +16,10 @@ export function inviteLink(code: string): string {
   return `${origin}/firebase-signup?ref=${encodeURIComponent(code)}`;
 }
 
-export function inviteMessage(code: string): string {
+export function inviteMessage(code: string, discountPercent = 20): string {
   return (
     `I use Adv Sewa for court work (e-filing, vakalatnama, Supreme Court defect curing, typing and more) through verified clerks.\n\n` +
-    `Sign up with my code ${code}: your first order has no platform fee (once your profile is verified).\n` +
+    `Sign up with my code ${code}: get ${discountPercent}% off your first order (once your profile is verified).\n` +
     `Sign up here: ${inviteLink(code)}`
   );
 }

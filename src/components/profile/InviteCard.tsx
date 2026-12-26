@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Copy, Share2 } from 'lucide-react';
 import { db } from '@/integrations/firebase/config';
+import { backend } from '@/integrations/firebase/backend';
 import { useAuth } from '@/hooks/useAuth';
 import { inviteLink, inviteMessage, makeReferralCode } from '@/lib/referral';
 
@@ -12,6 +13,18 @@ import { inviteLink, inviteMessage, makeReferralCode } from '@/lib/referral';
 export function InviteCard() {
   const { user } = useAuth();
   const [code, setCode] = useState('');
+  // First-order discount = the platform commission %, so the message always matches the app
+  const [percent, setPercent] = useState(20);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const { data } = await backend.from('payment_settings').select('setting_value').eq('setting_key', 'commission_percent').maybeSingle();
+        const n = Math.round(parseFloat(data?.setting_value ?? ''));
+        if (Number.isFinite(n) && n > 0) setPercent(n);
+      } catch { /* keep default */ }
+    })();
+  }, []);
 
   useEffect(() => {
     if (!user?.id || !db) return;
@@ -38,14 +51,14 @@ export function InviteCard() {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(inviteMessage(code));
+      await navigator.clipboard.writeText(inviteMessage(code, percent));
       toast.success('Invite message copied');
     } catch {
       toast.error('Could not copy. Please share the code manually.');
     }
   };
   const whatsapp = () => {
-    window.open(`https://wa.me/?text=${encodeURIComponent(inviteMessage(code))}`, '_blank', 'noopener');
+    window.open(`https://wa.me/?text=${encodeURIComponent(inviteMessage(code, percent))}`, '_blank', 'noopener');
   };
 
   return (
@@ -57,7 +70,7 @@ export function InviteCard() {
         <div className="text-xs text-muted-foreground space-y-1.5">
           <p><span className="font-medium text-foreground">How it works</span></p>
           <p>1. Share your code or link. Your colleague signs up with it.</p>
-          <p>2. Their first order has no platform fee (after their profile is verified).</p>
+          <p>2. They get {percent}% off their first order (after their profile is verified).</p>
           <p>3. When their first order payment is verified by Adv Sewa, you get a notification.</p>
           <p>4. Your reward: ₹100 by UPI, or a free order. The Adv Sewa team will choose and contact you on your registered number to send it.</p>
           <p>One reward per invited person. Rewards are given only after the payment is verified.</p>
